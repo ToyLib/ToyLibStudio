@@ -28,9 +28,12 @@ public:
     const EventRegistry& Refresh();
     void Scan();
     void Save();
-    bool Dirty() const { return file.Dirty() && (existed || !file.data.events.empty()); }
+    bool Dirty() const { return file.Dirty() && (existed || !file.data.events.empty() || !file.data.progressKeys.empty()); }
     const EventRegistry& Registry() const { return saved; }
     std::vector<EventDesc>& Definitions() { return file.data.events; }
+    std::vector<ProgressKeyDesc>& ProgressKeys() { return file.data.progressKeys; }
+    EventRegistry Preview() const { return file.data.Build(); }
+    std::map<std::string, std::vector<std::string>> progressReferences;
     std::vector<CatalogReference> references;
     std::vector<ScenarioTransition> transitions;
     std::vector<std::string> errors;

@@ -679,7 +679,7 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
                     return GetScenario(id).eventID == id;
                 });
             }
-            mPhases.Start(std::move(*phases), std::exchange(mEntryPhase, {}));
+            mPhases.Start(std::move(*phases), std::exchange(mEntryPhase, {}), mEvents->Registry().ProgressUpdates());
         }
     }
     catch (const std::exception& e)

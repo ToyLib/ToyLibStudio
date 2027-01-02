@@ -81,7 +81,30 @@
         }
       ]
     },
+    "PeachResonance": {
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "PeachResonance", "delay": 0.0}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "PeachResonance"}, "next": "Revisit"}
+      ],
+      "npcs": {
+        "MountainGuardian": "Present"
+      },
+      "time": {
+        "duration": 0.0,
+        "hour": 20,
+        "minute": 0
+      }
+    },
     "Revisit": {
+      "transitions": [
+        {
+          "event": "OniTaiji.RegionPurified",
+          "all": [{"key": "PurifiedRegions", "op": "AtLeast", "value": 3}],
+          "next": "PeachResonance"
+        }
+      ],
       "npcs": {
         "MountainGuardian": "Present"
       },

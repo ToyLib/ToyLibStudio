@@ -17,6 +17,40 @@ EventRegistry::EventRegistry()
     }
 }
 
+void EventRegistry::RegisterProgressKey(const std::string& key, const std::string& label,
+                                        const std::vector<ProgressUpdate>& updates)
+{
+    if (key.empty() || key.find_first_of(" \t\r\n") != std::string::npos ||
+        label.find_first_not_of(" \t\r\n") == std::string::npos)
+    {
+        throw std::invalid_argument("Invalid progress key or label: " + key);
+    }
+    for (auto it = updates.begin(); it != updates.end(); ++it)
+    {
+        it->when.Validate(this);
+        if (it->when.count != 1 || (it->operation != ProgressUpdate::Operation::Add &&
+            it->operation != ProgressUpdate::Operation::Set))
+        {
+            throw std::invalid_argument("Invalid progress update: " + key);
+        }
+        if (std::any_of(updates.begin(), it, [&](const auto& other)
+        {
+            return other.when == it->when;
+        }))
+        {
+            throw std::invalid_argument("Duplicate progress update: " + key + " / " + it->when.event);
+        }
+    }
+    if (!mProgressKeys.emplace(key, label).second)
+    {
+        throw std::invalid_argument("Duplicate progress key: " + key);
+    }
+    if (!updates.empty())
+    {
+        mProgressUpdates.emplace(key, updates);
+    }
+}
+
 void EventRegistry::Register(EventDesc definition)
 {
     definition.Validate();

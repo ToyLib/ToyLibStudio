@@ -14,9 +14,18 @@ struct ScenarioDesc;
 namespace runtime { struct StateGraph; }
 
 // 定義データ/Events.json はゲーム固有の定義だけを保持する。
+struct ProgressKeyDesc
+{
+    std::string key;
+    std::string label;
+    std::vector<ProgressUpdate> updates{};
+    bool operator==(const ProgressKeyDesc&) const = default;
+};
+
 struct EventDocument
 {
     std::vector<EventDesc> events;
+    std::vector<ProgressKeyDesc> progressKeys{};
     bool operator==(const EventDocument&) const = default;
     EventRegistry Build(EventRegistry base = {}) const;
     void Validate() const;

@@ -72,7 +72,8 @@ const EventRegistry& EventCatalog::Refresh()
 
 namespace {
 // ソースは補助情報。静的に読めるリテラルと同じファイルの文字列定数だけを扱う。
-void ScanSource(const fs::path& path, const std::string& location, std::vector<CatalogReference>& refs)
+void ScanSource(const fs::path& path, const std::string& location, std::vector<CatalogReference>& refs,
+                std::map<std::string, std::vector<std::string>>& progressReferences)
 {
     std::ifstream in(path);
     if (!in)
@@ -81,7 +82,7 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<C
     }
     const bool lua = path.extension() == ".lua";
     static const std::regex literal(R"re((?:constexpr\s+auto|local)\s+(\w+)\s*=\s*["']([A-Za-z0-9_.]+)["'])re");
-    static const std::regex call(R"re(\b(EmitSignal|emitSignal|ConnectSlot)\s*\(\s*(?:(?:(?:toy::kit::)?EventEmissionDesc\s*)?\{\s*\.event\s*=\s*)?(?:["']([^"']+)["']|(?:toy::kit::)?Events::(\w+)::(\w+)|(\w+))\s*[,}\)])re");
+    static const std::regex call(R"re(\b(EmitSignal|emitSignal|ConnectSlot|SetPhaseProgress)\s*\(\s*(?:(?:(?:toy::kit::)?EventEmissionDesc\s*)?\{\s*\.event\s*=\s*)?(?:["']([^"']+)["']|(?:toy::kit::)?Events::(\w+)::(\w+)|(\w+))\s*[,}\)])re");
     std::map<std::string,std::string> constants;
     std::string line;
     int number = 0;
@@ -127,7 +128,8 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<C
         {
             constants[match[1]] = match[2];
         }
-        if (line.find("Signal") == line.npos && line.find("ConnectSlot") == line.npos)
+        if (line.find("Signal") == line.npos && line.find("ConnectSlot") == line.npos &&
+            line.find("SetPhaseProgress") == line.npos)
         {
             continue;
         }
@@ -148,6 +150,11 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<C
                 }
                 name = value->second;
             }
+            if (m[1] == "SetPhaseProgress")
+            {
+                progressReferences[name].push_back(location + ":" + std::to_string(number));
+                continue;
+            }
             refs.push_back({{name,m[1] == "ConnectSlot" ? EventUse::Slot : EventUse::Signal,{}},
                             path,location,number});
         }
@@ -158,6 +165,7 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<C
 void EventCatalog::Scan()
 {
     references.clear();
+    progressReferences.clear();
     transitions.clear();
     FlowProject project;
     errors.clear();
@@ -201,6 +209,19 @@ void EventCatalog::Scan()
             if (auto phases = LoadPhases(path))
             {
                 collect(file, *phases, path);
+                for (const auto& [phaseId, phase] : phases->phases)
+                {
+                    for (const auto& route : phase.transitions)
+                    {
+                        for (const auto& condition : route.conditions)
+                        {
+                            if (!condition.IsObjective())
+                            {
+                                progressReferences[condition.key].push_back(id + " / " + phaseId + " → " + route.next);
+                            }
+                        }
+                    }
+                }
                 project.scenes[id].phases = std::move(phases);
             }
         });
@@ -257,7 +278,7 @@ void EventCatalog::Scan()
         const auto ext = path.extension();
         if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
         {
-            inspect(path, [&](const auto& file) { ScanSource(path,file,references); });
+            inspect(path, [&](const auto& file) { ScanSource(path, file, references, progressReferences); });
         }
     }
     std::ranges::sort(references, [](const auto& a, const auto& b) {
@@ -268,8 +289,23 @@ void EventCatalog::Scan()
 
 void EventCatalog::Save()
 {
-    auto candidate = file.data.Build();
+    auto candidate = Preview();
     Scan();
+    for (const auto& [key, label] : saved.ProgressKeys())
+    {
+        if (candidate.ProgressKeys().contains(key))
+        {
+            continue;
+        }
+        if (const auto it = progressReferences.find(key); it != progressReferences.end())
+        {
+            throw std::invalid_argument("Progress key in use: " + key + " / " + it->second.front());
+        }
+        if (!errors.empty())
+        {
+            throw std::invalid_argument("Incomplete progress reference scan: " + errors.front());
+        }
+    }
     // 走査できないファイルがある間も、未定義イベントを補う追加は許可する。
     if (!errors.empty())
     {

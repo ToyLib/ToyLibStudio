@@ -175,7 +175,7 @@ void PhaseDesc::Validate() const
             throw std::invalid_argument("empty phase ID");
         }
         std::set<std::string> cuts;
-        std::vector<EventFilter> seen;
+        std::vector<const PhaseTransition*> seen;
         for (const auto& route : phase.transitions)
         {
             if (!phases.contains(route.next))
@@ -183,6 +183,28 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
             }
             route.when.Validate();
+            if ((route.matchAny && route.conditions.empty()) ||
+                (!route.conditions.empty() && (!route.objective.empty() || !route.afterCut.empty())))
+            {
+                throw std::invalid_argument("invalid progress conditions in " + id);
+            }
+            for (const auto& condition : route.conditions)
+            {
+                if (condition.key.find_first_not_of(" \t\r\n") == std::string::npos)
+                {
+                    throw std::invalid_argument("empty condition reference in " + id);
+                }
+                if (condition.IsObjective())
+                {
+                    using Comparison = ProgressCondition::Comparison;
+                    if ((condition.comparison != Comparison::Set && condition.comparison != Comparison::Unset) ||
+                        condition.value != 0 || std::ranges::find(phase.transitions, condition.key,
+                            &PhaseTransition::objective) == phase.transitions.end())
+                    {
+                        throw std::invalid_argument(id + ": Invalid objective condition: " + condition.key);
+                    }
+                }
+            }
             if (!route.afterCut.empty() &&
                 (route.when.event != Events::Scenario::Finished || route.when.count != 1 ||
                  route.when.filter.size() != 1 || phase.ScenarioAfterCut(route.afterCut).empty() ||
@@ -227,11 +249,15 @@ void PhaseDesc::Validate() const
                 }
                 continue;
             }
-            if (std::ranges::find(seen, route.when) != seen.end())
+            if (std::ranges::any_of(seen, [&](const auto* previous)
+            {
+                return previous->when == route.when && (previous->conditions.empty() ||
+                    (previous->conditions == route.conditions && previous->matchAny == route.matchAny));
+            }))
             {
                 throw std::invalid_argument("duplicate transition in " + id);
             }
-            seen.push_back(route.when);
+            seen.push_back(&route);
         }
         auto validateStates = [&](const auto& states, const auto& choices) {
             for (const auto& [target, state] : states)
@@ -525,6 +551,19 @@ void PhaseDesc::ValidateDependencies(const EventRegistry& registry,
 {
     Validate();
     ValidateEventReferences(registry,*this);
+    for (const auto& [id, phase] : phases)
+    {
+        for (const auto& route : phase.transitions)
+        {
+            for (const auto& condition : route.conditions)
+            {
+                if (!condition.IsObjective() && !registry.ProgressKeys().contains(condition.key))
+                {
+                    throw std::invalid_argument(id + ": Unknown progress key: " + condition.key);
+                }
+            }
+        }
+    }
     std::set<std::string> checked;
     ValidateReferences(spawnerIds,npcIds,[&](const std::string& id) {
         if (!checked.insert(id).second)

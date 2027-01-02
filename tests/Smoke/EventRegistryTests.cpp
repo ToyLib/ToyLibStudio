@@ -4,6 +4,7 @@
 #include "KitCore/Flow/FlowJson.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitScenario/Phase/PhaseJson.h"
+#include "KitScenario/Phase/PhaseController.h"
 #include "../../Game/ProjectData.h"
 #include "KitCore/Flow/GameFlow.h"
 #include "KitCore/Flow/FlowProject.h"
@@ -182,6 +183,44 @@ void EventDocuments()
             {"name":"grade","type":"String","choices":["A","B"]}]},
         {"name":"Trial.Ready","scope":"Phase"}]})");
     CHECK(ParseEvents(EventsJson(document)) == document);
+    using Op = ProgressUpdate::Operation;
+    document.progressKeys = {
+        {"Regions", "浄化済み地域数", {
+            {{"Trial.Finished", {{"grade", "A"}}}, Op::Add, 2},
+            {{"Trial.Finished"}, Op::Add, 1},
+            {{"Scenario.Finished", {{"eventID", "Reset"}}}, Op::Set, 0}}},
+        {"Joined", "仲間に加入", {{{"Trial.Finished"}, Op::Set, 1}}}
+    };
+    auto invalidUpdates = document;
+    invalidUpdates.progressKeys[0].updates.push_back({{"Trial.Finished"}});
+    CHECK(Rejects([&] { invalidUpdates.Build(); }));
+    invalidUpdates.progressKeys[0].updates.back().when.event = "Trial.Missing";
+    CHECK(Rejects([&] { invalidUpdates.Build(); }));
+    CHECK(Rejects([] { ParseEvents(R"({"events":[],"progressKeys":[{"key":"A","label":"A",
+        "updates":[{"event":"Character.Died","operation":"Add","value":1.5}]}]})"); }));
+    {
+        PhaseController controller;
+        const auto registry = document.Build();
+        controller.Start(ParsePhases(R"({"initial":"Run","phases":{"Run":{}}})"), "Run", registry.ProgressUpdates());
+        const Event completed{.name = "Trial.Finished", .payload = {{"grade", "A"}}};
+        controller.HandleEvent(completed, false);
+        CHECK(!controller.ProgressValue("Regions"));
+        controller.HandleEvent(completed);
+        CHECK(controller.ProgressValue("Regions") == 2 && controller.ProgressValue("Joined") == 1);
+        controller.HandleEvent({.name = "Trial.Finished", .payload = {{"grade", "B"}}});
+        CHECK(controller.ProgressValue("Regions") == 3);
+        controller.HandleEvent({.name = "Scenario.Finished", .payload = {{"eventID", "Other"}}});
+        CHECK(controller.ProgressValue("Regions") == 3);
+        controller.HandleEvent({.name = "Scenario.Finished", .payload = {{"eventID", "Reset"}}});
+        CHECK(controller.ProgressValue("Regions") == 0);
+        controller.SetProgressValue("Regions", std::numeric_limits<int>::max());
+        controller.HandleEvent(completed);
+        CHECK(controller.ProgressValue("Regions") == std::numeric_limits<int>::max());
+    }
+    CHECK(ParseEvents(EventsJson(document)) == document);
+    CHECK(Rejects([&] { document.Build().RegisterProgressKey("Regions", "重複"); }));
+    CHECK(Rejects([&] { document.Build().RegisterProgressKey("", "空のキー"); }));
+    CHECK(Rejects([&] { document.Build().RegisterProgressKey("Empty", " "); }));
     EventFile draft;
     draft.Open(file);
     draft.data = document;
@@ -195,6 +234,7 @@ void EventDocuments()
         std::ofstream(game / "Trial.cpp") << R"(EmitSignal("Trial.Ready");)";
         EventCatalog catalog(paths);
         catalog.Open();
+        CHECK(catalog.Registry().ProgressKeys().at("Regions") == "浄化済み地域数");
         catalog.Definitions().pop_back();
         CHECK(Rejects([&] { catalog.Save(); }));
         CHECK(catalog.Dirty() && catalog.Registry().Find("Trial.Ready"));
@@ -227,12 +267,15 @@ void EventDocuments()
     draft.Save(game_entry::ProjectData(game));
     CHECK(fs::exists(file.string() + ".bak01"));
     concurrent.data.events.clear();
+    CHECK(Rejects([&] { concurrent.data.Validate(); }));
+    concurrent.data.progressKeys.clear();
     try { concurrent.Save(game_entry::ProjectData(game)); CHECK(false); } catch (const std::runtime_error&) {}
     CHECK(concurrent.Dirty() && ReadEvents(file) == draft.data);
 
     EventBus bus;
     bus.Registry() = ProjectEvents(game_entry::ProjectData(game));
     CHECK(bus.Registry().Make("Trial.Ready").scope == EventScope::Phase);
+    CHECK(bus.Registry().ProgressKeys().at("Joined") == "仲間に加入");
     EventRegistry conflict;
     conflict.Register({"Trial.Ready"});
     CHECK(Rejects([&] { document.Build(conflict); }));

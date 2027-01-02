@@ -1,4 +1,13 @@
 {
+  "progressKeys": [
+    {
+      "key": "PurifiedRegions",
+      "label": "浄化済み地域数",
+      "updates": [
+        { "event": "OniTaiji.RegionPurified", "operation": "Add", "value": 1 }
+      ]
+    }
+  ],
   "events": [
     { "name": "OniTaiji.CoreExposed", "description": "災いの胸から赤い核が露出した", "scope": "Phase" },
     { "name": "OniTaiji.CorePeach", "description": "災いの核に桃の力を注いだ", "scope": "Phase" },
@@ -78,6 +87,7 @@
     { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
     { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" },
     { "name": "OniTaiji.StartMountainDuel", "description": "山頂で猿吉に挑む" },
+    { "name": "OniTaiji.RegionPurified", "description": "守護獣との会話が終わり地域を新たに浄化した" },
     { "name": "OniTaiji.GuardianDefeated", "description": "今回の中ボスを倒して生還した" }
   ]
 }

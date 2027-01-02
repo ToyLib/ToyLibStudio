@@ -484,6 +484,8 @@ protected:
         difficulty.Validate();
         mCodeDifficulty = difficulty;
     }
+    // 進行を通知するイベントの発行前に、シーン内で共有する判定値を更新する。
+    void SetPhaseProgress(const std::string& key, int value) { mPhases.SetProgressValue(key, value); }
     // DefineWorld で指定した場合は Phases.json を読まず、確定した配置に対して検証する。
     void SetPhases(PhaseDesc phases);
     // DefineWorld で開始地点だけを指定する。GameFlow の明示的な再開指定を優先する。

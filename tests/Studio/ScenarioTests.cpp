@@ -191,6 +191,12 @@ void EventDefinitions()
     catalog.Open();
     catalog.Scan();
     CHECK(catalog.errors.empty());
+    const auto& uses = catalog.progressReferences.at("PurifiedRegions");
+    CHECK(std::ranges::find(uses, "Field / Revisit → PeachResonance") != uses.end());
+    CHECK(std::ranges::any_of(uses, [](const auto& location)
+    {
+        return location.find("FieldScene.cpp:") != std::string::npos;
+    }));
     for (auto name : {"OniTaiji.GoSnow","Cactoro.Arrived"})
         for (bool signal : {true,false})
             CHECK(std::ranges::any_of(catalog.references,[&](const auto& ref) {
@@ -225,6 +231,46 @@ void EventDefinitions()
     catalog = EventCatalog{game_entry::ProjectData(game)};
     catalog.Open();
     CHECK(!catalog.Dirty());
+    catalog.ProgressKeys().push_back({"Regions", "地域数"});
+    CHECK(catalog.Dirty() && catalog.Registry().ProgressKeys().empty());
+    CHECK(catalog.Preview().ProgressKeys().at("Regions") == "地域数");
+    catalog.Save();
+    catalog.Open();
+    CHECK(catalog.Registry().ProgressKeys().at("Regions") == "地域数");
+    catalog.ProgressKeys().front() = {"Cleared", "達成数"};
+    catalog.Save();
+    catalog.Open();
+    CHECK(catalog.Registry().ProgressKeys().at("Cleared") == "達成数");
+    const auto scene = game / "KitGear/Scenes/Test";
+    fs::create_directories(scene);
+    PhaseDesc phases;
+    phases.initial = "Start";
+    phases.phases["Start"].transitions.push_back({"Done", {"Character.Died"}});
+    phases.phases["Start"].transitions.front().conditions.push_back({"Cleared"});
+    phases.phases["Done"] = {};
+    std::ofstream(scene / "Phases.json") << PhasesJson(phases);
+    catalog.ProgressKeys().front().label = "完了数";
+    catalog.ProgressKeys().front().updates.push_back({{"Character.Died"}, ProgressUpdate::Operation::Add, 2});
+    catalog.Save();
+    catalog.ProgressKeys().clear();
+    bool inUse{};
+    try
+    {
+        catalog.Save();
+    }
+    catch (const std::invalid_argument& e)
+    {
+        inUse = std::string(e.what()).find("Cleared") != std::string::npos;
+    }
+    CHECK(inUse && catalog.Dirty());
+    catalog.Open();
+    CHECK(catalog.Registry().ProgressKeys().at("Cleared") == "完了数");
+    CHECK(catalog.Registry().ProgressUpdates().at("Cleared").front().value == 2);
+    fs::remove(scene / "Phases.json");
+    catalog.ProgressKeys().clear();
+    catalog.Save();
+    catalog.Open();
+    CHECK(catalog.Registry().ProgressKeys().empty());
     catalog.Definitions().push_back({"Test.Choice",{},EventScope::Scene,
         {{"kind",EventFieldType::String,true,{"A","B"}},{"count",EventFieldType::Integer,false}}});
     CHECK(catalog.Dirty() && !catalog.Registry().Find("Test.Choice"));
@@ -529,7 +575,7 @@ void IntegratedWorkspace()
     CHECK(!work.error && !work.doc.Dirty() && work.FlowDirty() && work.phases.draft.Dirty());
     Workspace reopened(game, "Definitions/Scenes/Field/Phases.json");
     CHECK(!reopened.error && reopened.view == View::Scene && !reopened.flowOpened);
-    CHECK(reopened.phases.Order().size() == 4 && reopened.phases.draft.data.phases.contains("Revisit"));
+    CHECK(reopened.phases.Order().size() == 5 && reopened.phases.draft.data.phases.contains("Revisit"));
     reopened.ShowFlow();
     CHECK(reopened.flow.flow == *work.flow.original);
     // ファイル一覧の先頭に依存せず、保存した台本を論理パスから開く。
@@ -733,7 +779,7 @@ void PhaseEditing()
     PhaseEditor editor;
     editor.ScanScenes(game_entry::ProjectData(root.parent_path()));
     editor.Open(game_entry::ProjectData(root.parent_path()), root / "Scenes/Field");
-    CHECK(editor.Order().size() == 4 && editor.selected == "Exploration");
+    CHECK(editor.Order().size() == 5 && editor.selected == "Exploration");
     CHECK(editor.draft.source && ParsePhases(*editor.draft.source) == editor.draft.data);
     CHECK(LoadPhases(editor.draft.file) == editor.draft.data);
     auto* context = ImGui::CreateContext();
@@ -872,11 +918,32 @@ void PhaseEditing()
     talk.SetState("BunnyCamp",SpawnerState::Once);
     CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
     talk.SetState("BunnyCamp",SpawnerState::Inactive);
+    auto& condition = draft.data.phases.at("Revisit").transitions.at(0).conditions.at(0);
+    condition.key.clear();
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
+    condition.key = "UnknownRegions";
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
+    const auto events = ScenarioEventsForTests();
+    CHECK(events.ProgressKeys().at("PurifiedRegions") == "浄化済み地域数");
+    condition.key = events.ProgressKeys().find("PurifiedRegions")->first;
+    condition.value = 2;
+    auto& fieldRoutes = draft.data.phases.at("Field").transitions;
+    PhaseTransition checkGoal{"MidBoss", {"Test.Done"}};
+    checkGoal.conditions.push_back({"Peaches", ProgressCondition::Comparison::Unset, 0,
+                                    ProgressCondition::Source::Objective});
+    fieldRoutes.push_back(checkGoal);
+    fieldRoutes.front().objective = "Other";
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
+    fieldRoutes.front().objective = "Peaches";
     CHECK(rejects([&] { draft.Save(toy::kit::DefinitionPaths(temp, {temp, {{"Scenarios", "Missing"}}}), ScenarioEventsForTests()); }));
     draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(phasePaths, scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 1);
+    CHECK(draft.data.phases.at("Field").transitions.back() == checkGoal);
+    const auto& savedCondition = draft.data.phases.at("Revisit").transitions.at(0).conditions.at(0);
+    CHECK(savedCondition.key == "PurifiedRegions" && savedCondition.value == 2);
+    CHECK(savedCondition.comparison == ProgressCondition::Comparison::AtLeast);
     CHECK(draft.data.phases.at("Field").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);

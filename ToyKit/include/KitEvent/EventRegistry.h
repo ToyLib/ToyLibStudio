@@ -1,14 +1,29 @@
 #pragma once
-#include "KitEvent/EventDesc.h"
+#include "KitEvent/EventFilter.h"
 #include <string_view>
 
 namespace toy::kit {
+
+struct ProgressUpdate
+{
+    enum class Operation { Add, Set };
+    EventFilter when;
+    Operation operation{Operation::Add};
+    int value{1};
+    bool operator==(const ProgressUpdate&) const = default;
+};
+
+using ProgressUpdateRules = std::map<std::string, std::vector<ProgressUpdate>>;
 
 class EventRegistry
 {
 public:
     EventRegistry();
     void Register(EventDesc definition);
+    void RegisterProgressKey(const std::string& key, const std::string& label,
+                             const std::vector<ProgressUpdate>& updates = {});
+    const auto& ProgressUpdates() const { return mProgressUpdates; }
+    const auto& ProgressKeys() const { return mProgressKeys; }
     const EventDesc* Find(std::string_view name) const;
     const EventDesc& Get(std::string_view name) const;
     const auto& Definitions() const { return definitions; }
@@ -21,6 +36,8 @@ public:
     static void ValidateAddress(const Event& event);
 
 private:
+    ProgressUpdateRules mProgressUpdates;
+    std::map<std::string, std::string> mProgressKeys;
     std::map<std::string, EventDesc, std::less<>> definitions;
 };
 

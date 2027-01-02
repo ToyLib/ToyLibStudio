@@ -1,10 +1,77 @@
 #include "KitScenario/Phase/PhaseController.h"
+#include <algorithm>
+#include <limits>
 
 namespace toy::kit {
 
-void PhaseController::Start(PhaseDesc desc, std::string entry)
+bool ProgressCondition::Matches(int actual) const
+{
+    switch (comparison)
+    {
+    case Comparison::Equal: return actual == value;
+    case Comparison::NotEqual: return actual != value;
+    case Comparison::AtLeast: return actual >= value;
+    case Comparison::AtMost: return actual <= value;
+    case Comparison::Set: return actual != 0;
+    case Comparison::Unset: return actual == 0;
+    }
+    return false;
+}
+
+bool PhaseController::MeetsConditions(const PhaseTransition& route) const
+{
+    for (const auto& condition : route.conditions)
+    {
+        // 目標の達成状況はこのイベントを集計した後の状態を直接参照する。
+        const auto actual = condition.IsObjective()
+            ? std::optional<int>{mObjectives.at(condition.key).Complete() ? 1 : 0}
+            : ProgressValue(condition.key);
+        const bool matches = actual && condition.Matches(*actual);
+        if (matches == route.matchAny)
+        {
+            return matches;
+        }
+    }
+    return !route.matchAny;
+}
+
+std::optional<int> PhaseController::ProgressValue(const std::string& key) const
+{
+    const auto it = mProgress.find(key);
+    return it == mProgress.end() ? std::nullopt : std::optional<int>{it->second};
+}
+
+void PhaseController::ApplyUpdates(const Event& event)
+{
+    for (const auto& [key, rules] : mUpdates)
+    {
+        for (const auto& rule : rules)
+        {
+            if (!rule.when.Matches(event))
+            {
+                continue;
+            }
+            auto& current = mProgress[key];
+            if (rule.operation == ProgressUpdate::Operation::Set)
+            {
+                current = rule.value;
+            }
+            else
+            {
+                const auto sum = static_cast<std::int64_t>(current) + rule.value;
+                current = static_cast<int>(std::clamp<std::int64_t>(sum,
+                    std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
+            }
+            // 同じキーに複数の条件が一致しても、先頭の規則だけを適用する。
+            break;
+        }
+    }
+}
+
+void PhaseController::Start(PhaseDesc desc, std::string entry, ProgressUpdateRules updates)
 {
     desc.Validate();
+    mUpdates = std::move(updates);
     mGroups.clear();
     mDesc = std::move(desc);
     // 選択後のファイル変更で指定先が消えていたら通常の開始位置を使う。
@@ -175,6 +242,8 @@ bool PhaseController::HandleEvent(const Event& event, bool samePhase)
     {
         return false;
     }
+    // 受け取ったイベント自身の遷移条件にも更新後の値を使う。
+    ApplyUpdates(event);
     const auto& routes = State()->transitions;
     bool all = !mObjectives.empty();
     for (const auto& route : routes)
@@ -192,7 +261,9 @@ bool PhaseController::HandleEvent(const Event& event, bool samePhase)
     }
     for (size_t i = 0; i < routes.size(); ++i)
     {
-        if (routes[i].objective.empty() ? routes[i].when.Advance(event, mCounts[i]) : all)
+        if (routes[i].objective.empty()
+            ? MeetsConditions(routes[i]) && routes[i].when.Advance(event, mCounts[i])
+            : all)
         {
             Transition(routes[i].next);
             return true;

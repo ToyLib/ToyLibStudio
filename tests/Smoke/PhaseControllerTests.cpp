@@ -29,7 +29,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         }
     }
     for (const auto& item : layout->desc.npcs) npcs.push_back(item.targetId);
-    document.ValidateReferences(enemies, npcs, [&](const auto& id) { return id == scenario; });
+    document.ValidateReferences(enemies, npcs, [&](const auto& id) { return id == scenario || id == "PeachResonance"; });
     CHECK(ParsePhases(PhasesJson(document)) == document);
     const auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
     CHECK(master.interaction && !master.interaction->enabled);
@@ -52,9 +52,9 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         CHECK(layout->desc.dropPools.size() == 1 && layout->desc.dropPools.front().count == 1);
         ValidateDropPhases(document, layout->desc.dropPools, interactions);
     }
-    document.ValidateInteractions(interactions, {{"Object/Peach", "Object/Peach"}}, [&](const auto& id) { return id == scenario; });
+    document.ValidateInteractions(interactions, {{"Object/Peach", "Object/Peach"}}, [&](const auto& id) { return id == scenario || id == "PeachResonance"; });
     for (const auto& [id, phase] : document.phases)
-        CHECK(phase.events.size() == (id == "MasterEvent" ? 1u : 0u));
+        CHECK(phase.events.size() == ((id == "MasterEvent" || id == "PeachResonance") ? 1u : 0u));
 
     PhaseController phases;
     phases.Start(document, "MasterEvent");
@@ -300,6 +300,44 @@ int main()
         CHECK(rejected);
     }
     {
+        // 同じイベントで達成した目標と、同名の進行キーを区別する。
+        auto goals = ParsePhases(R"({"initial":"A","phases":{
+            "A":{"transitions":[
+                {"event":"Test.Visit","next":"Special","all":[
+                    {"objective":"One","complete":true},
+                    {"objective":"Two","complete":false},
+                    {"key":"One","op":"Equal","value":0}]},
+                {"event":"Test.Visit","objective":"One","next":"Done"},
+                {"event":"Test.Visit","count":2,"objective":"Two","next":"Done"}]},
+            "Special":{"transitions":[{"event":"Test.Back","next":"A"}]},
+            "Done":{}}})");
+        CHECK(ParsePhases(PhasesJson(goals)) == goals);
+        PhaseController run;
+        run.SetProgressValue("One", 0);
+        run.Start(goals);
+        const Event visit{.name = "Test.Visit"};
+        CHECK(!run.HandleEvent(visit, false));
+        CHECK(run.HandleEvent(visit) && run.Current() == "Special");
+        CHECK(run.HandleEvent({.name = "Test.Back"}));
+        CHECK(!run.Objectives().at("One").Complete());
+        run.SetProgressValue("One", 1);
+        CHECK(!run.HandleEvent(visit));
+        CHECK(run.HandleEvent(visit) && run.Current() == "Done");
+
+        auto& route = goals.phases.at("A").transitions.front();
+        route.matchAny = true;
+        route.conditions.erase(route.conditions.begin() + 1);
+        run.Start(goals);
+        CHECK(run.HandleEvent(visit) && run.Current() == "Special");
+        // 全達成と同時に成立した場合も、通常遷移を先頭に置けば優先できる。
+        route.matchAny = false;
+        route.conditions.resize(1);
+        route.conditions.front().key = "Two";
+        run.Start(goals);
+        CHECK(!run.HandleEvent(visit));
+        CHECK(run.HandleEvent(visit) && run.Current() == "Special");
+    }
+    {
         PhaseDesc goals;
         goals.initial = "A";
         goals.phases["B"] = {};
@@ -409,13 +447,43 @@ int main()
     clock.Update(1);
     CHECK(clock.GetMinute() == 1);
 
+    for (const std::string scene : {"Field", "Snow", "Mountain"})
+    {
+        auto document = ReadPhases("Game/OniTaiji/KitGear/Scenes/" + scene + "/Phases.json");
+        PhaseController controller;
+        controller.Start(document, "Revisit");
+        const Event purified{.name = "OniTaiji.RegionPurified"};
+        CHECK(!controller.HandleEvent(purified));
+        for (int count : {1, 2, 3})
+        {
+            controller.SetProgressValue("PurifiedRegions", count);
+            CHECK(controller.HandleEvent(purified) == (count == 3));
+        }
+        CHECK(controller.AdvanceScenario(0.f) == "PeachResonance");
+        CHECK(!controller.AdvanceScenario(1.f));
+        CHECK(controller.HandleEvent({.name = "Scenario.Finished", .payload = {{"eventID", "PeachResonance"}}}));
+        CHECK(controller.Current() == "Revisit");
+
+        auto& routes = document.phases.at("Revisit").transitions;
+        routes.front().conditions.push_back({"Skip", ProgressCondition::Comparison::Unset});
+        routes.push_back({"MasterEvent", routes.front().when});
+        controller.Start(document, "Revisit");
+        CHECK(controller.HandleEvent(purified) && controller.Current() == "MasterEvent");
+        controller.SetProgressValue("Skip", 0);
+        controller.Start(document, "Revisit");
+        CHECK(controller.HandleEvent(purified) && controller.Current() == "PeachResonance");
+        routes.front().matchAny = true;
+        controller.SetProgressValue("PurifiedRegions", 1);
+        controller.Start(ParsePhases(PhasesJson(document)), "Revisit");
+        CHECK(controller.HandleEvent(purified) && controller.Current() == "PeachResonance");
+    }
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
     {
         const auto mountain = ReadPhases("Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json");
         for (const auto& [id, phase] : mountain.phases)
         {
-            CHECK(phase.Present("MountainGuardian") == (id == "Revisit"));
+            CHECK(phase.Present("MountainGuardian") == (id == "Revisit" || id == "PeachResonance"));
         }
         CHECK(ParsePhases(PhasesJson(mountain)) == mountain);
         PhaseController phases;
@@ -498,6 +566,8 @@ int main()
     CHECK(phases.AdvanceScenario(.5f) == "Intro");
     CHECK(!phases.AdvanceScenario(1.f));
     for (const auto* invalid : {
+        R"({"transitions":[{"event":"Test.A","all":[{"objective":"Missing","complete":false}],"next":"A"}]})",
+        R"({"transitions":[{"event":"Test.A","all":[{"objective":"Goal","key":"Goal","complete":true}],"next":"A"}]})",
         R"({"transitions":[{"objective":"","event":"Test.A","next":"A"}]})",
         R"({"transitions":[{"objective":"X","event":"Test.A","next":"A"},{"objective":"X","event":"Test.B","next":"A"}]})",
         R"({"spawners":{"Camp":"Once"},"transitions":[{"objective":"X","spawner":"Camp","event":"Character.Died","next":"A"}]})",

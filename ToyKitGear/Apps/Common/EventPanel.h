@@ -167,6 +167,120 @@ class EventPanel
         }
     }
 
+    void ProgressUpdates(const EventRegistry& registry, std::vector<ProgressUpdate>& rules)
+    {
+        ImGui::PushID("updates");
+        if (ImGui::SmallButton("イベントによる自動更新を追加"))
+        {
+            rules.emplace_back();
+            status.clear();
+        }
+        if (rules.size() > 1)
+        {
+            ImGui::TextDisabled("上から最初に一致した更新だけを適用します。");
+        }
+        for (size_t i = 0; i < rules.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            auto& rule = rules[i];
+            ImGui::Text("イベント %zu", i + 1);
+            ImGui::SameLine();
+            const bool remove = ImGui::SmallButton("更新を削除");
+            bool moveUp{};
+            if (i > 0)
+            {
+                ImGui::SameLine();
+                moveUp = ImGui::SmallButton(Label("Move up"));
+            }
+            if (PickEvent(registry, rule.when.event, EventUse::PhaseTransition))
+            {
+                rule.when.filter.clear();
+                status.clear();
+            }
+            if (const auto* event = registry.Find(rule.when.event))
+            {
+                if (EditEventFields(*event, rule.when.filter, false))
+                {
+                    status.clear();
+                }
+            }
+            int operation = static_cast<int>(rule.operation);
+            if (ImGui::Combo("操作", &operation, "加算\0代入\0"))
+            {
+                rule.operation = static_cast<ProgressUpdate::Operation>(operation);
+                status.clear();
+            }
+            if (ImGui::InputInt("値", &rule.value))
+            {
+                status.clear();
+            }
+            ImGui::PopID();
+            if (remove)
+            {
+                rules.erase(rules.begin() + i);
+                status.clear();
+                break;
+            }
+            if (moveUp)
+            {
+                std::swap(rules[i - 1], rules[i]);
+                status.clear();
+            }
+        }
+        ImGui::PopID();
+    }
+
+    void ProgressKeys(const EventRegistry& registry)
+    {
+        auto& rows = catalog->ProgressKeys();
+        if (ImGui::Button("進行キーを追加"))
+        {
+            rows.emplace_back();
+            status.clear();
+        }
+        ImGui::TextWrapped("イベントによる自動更新は、同じイベントのフェーズ遷移を判定する前に適用されます。");
+        ImGui::BeginChild("ProgressKeys");
+        for (size_t i = 0; i < rows.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::Separator();
+            auto& row = rows[i];
+            const auto refs = catalog->progressReferences.find(row.key);
+            const bool used = refs != catalog->progressReferences.end();
+            const bool locked = used && catalog->Registry().ProgressKeys().contains(row.key) &&
+                std::ranges::count(rows, row.key, &ProgressKeyDesc::key) == 1;
+            ImGui::BeginDisabled(locked);
+            if (ImGui::InputTextWithHint("進行キー", "QuestCount", &row.key))
+            {
+                status.clear();
+            }
+            ImGui::SameLine();
+            const bool remove = ImGui::SmallButton(Label("Remove"));
+            ImGui::EndDisabled();
+            if (ImGui::InputTextWithHint("表示名", "達成したクエスト数", &row.label))
+            {
+                status.clear();
+            }
+            ProgressUpdates(registry, row.updates);
+            if (locked)
+            {
+                ImGui::TextDisabled("参照先（使用中のキーは改名・削除できません）");
+                for (const auto& location : refs->second)
+                {
+                    ImGui::BulletText("%s", location.c_str());
+                }
+            }
+            ImGui::PopID();
+            if (remove)
+            {
+                rows.erase(rows.begin() + i);
+                status.clear();
+                break;
+            }
+        }
+        ImGui::EndChild();
+    }
+
     void Definitions(const EventRegistry& registry)
     {
         auto& rows = catalog->Definitions();
@@ -308,8 +422,19 @@ public:
         }
         EventRegistry preview;
         std::string issue = error;
-        try { preview = EventDocument{catalog->Definitions()}.Build(); }
-        catch (const std::exception& e) { issue = e.what(); }
+        try
+        {
+            // 更新先のキーやイベントが未選択でも、編集中のイベントを候補に残す。
+            preview = EventDocument{catalog->Definitions()}.Build();
+            for (const auto& key : catalog->ProgressKeys())
+            {
+                preview.RegisterProgressKey(key.key, key.label, key.updates);
+            }
+        }
+        catch (const std::exception& e)
+        {
+            issue = e.what();
+        }
         const bool dirty = catalog->Dirty();
         ImGui::Text("%s%s", studio::Utf8(DefinitionPaths::Events()).c_str(), dirty ? " *" : "");
         ImGui::SameLine();
@@ -351,6 +476,11 @@ public:
             if (ImGui::BeginTabItem(Label("Definitions")))
             {
                 Definitions(preview);
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("進行キー"))
+            {
+                ProgressKeys(preview);
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem(Label("Signal / Slot")))

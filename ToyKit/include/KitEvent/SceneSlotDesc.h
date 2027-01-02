@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitEvent/EventFilter.h"
+#include "KitEvent/EventRegistry.h"
 
 namespace toy::kit {
 

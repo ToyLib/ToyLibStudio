@@ -40,7 +40,7 @@ public:
                 progress.BringPeachHome();
             }
         }
-        else if (phase == "Revisit")
+        else if (phase == "Revisit" || phase == "PeachResonance")
         {
             progress.RecordRiverMemory();
             progress.UnlockPeachPowers();
@@ -55,6 +55,10 @@ public:
             if (current && phase == "Exploration")
             {
                 break;
+            }
+            if (phase == "PeachResonance")
+            {
+                progress.Purify(guardian.id);
             }
             progress.RecordPeach(guardian.id);
             ++peaches;

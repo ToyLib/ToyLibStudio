@@ -11,6 +11,8 @@ namespace {
 using Json = nlohmann::json;
 using detail::CheckKeys;
 
+constexpr std::array<std::string_view, 6> kComparisons{"Equal", "NotEqual", "AtLeast", "AtMost", "Set", "Unset"};
+
 std::string Name(const Json& object, const char* key)
 {
     auto name = object.at(key).get<std::string>();
@@ -146,6 +148,19 @@ std::string PhasesJson(const PhaseDesc& document)
         {
             Json item{{"next",route.next}};
             detail::WriteFilter(item, route.when);
+            for (const auto& condition : route.conditions)
+            {
+                auto& list = item[route.matchAny ? "any" : "all"];
+                if (condition.IsObjective())
+                {
+                    list.push_back({{"objective", condition.key},
+                                    {"complete", condition.comparison == ProgressCondition::Comparison::Set}});
+                    continue;
+                }
+                list.push_back({{"key", condition.key},
+                                {"op", kComparisons.at(static_cast<size_t>(condition.comparison))},
+                                {"value", condition.value}});
+            }
             if (!route.afterCut.empty())
             {
                 item["afterCut"] = route.afterCut;
@@ -262,11 +277,40 @@ PhaseDesc ParsePhases(const std::string& json)
         for (const auto& route : List(value, "transitions"))
         {
             const auto next = Name(route, "next");
-            CheckKeys(route, {"event", "filter", "count", "next", "objective", "spawner", "afterCut"});
+            CheckKeys(route, {"event", "filter", "count", "next", "objective", "spawner", "afterCut", "all", "any"});
             phase.transitions.push_back({next, detail::ReadFilter(route),
                 route.contains("objective") ? Name(route, "objective") : "",
                 route.contains("spawner") ? Name(route, "spawner") : "",
                 route.contains("afterCut") ? Name(route, "afterCut") : ""});
+            auto& transition = phase.transitions.back();
+            transition.matchAny = route.contains("any");
+            if (route.contains("all") && (transition.matchAny || route.at("all").empty()))
+            {
+                throw std::invalid_argument("expected one nonempty condition group");
+            }
+            for (const auto& entry : List(route, transition.matchAny ? "any" : "all"))
+            {
+                if (entry.contains("objective"))
+                {
+                    CheckKeys(entry, {"objective", "complete"});
+                    using Comparison = ProgressCondition::Comparison;
+                    transition.conditions.push_back({Name(entry, "objective"),
+                        entry.at("complete").get<bool>() ? Comparison::Set : Comparison::Unset,
+                        0, ProgressCondition::Source::Objective});
+                    continue;
+                }
+                CheckKeys(entry, {"key", "op", "value"});
+                const auto op = std::ranges::find(kComparisons, Name(entry, "op"));
+                const auto& value = entry.at("value");
+                if (op == kComparisons.end() || !value.is_number_integer() ||
+                    value.get<double>() < std::numeric_limits<int>::min() ||
+                    value.get<double>() > std::numeric_limits<int>::max())
+                {
+                    throw std::invalid_argument("invalid progress comparison");
+                }
+                transition.conditions.push_back({Name(entry, "key"),
+                    static_cast<ProgressCondition::Comparison>(op - kComparisons.begin()), value.get<int>()});
+            }
         }
     }
     document.Validate();

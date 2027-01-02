@@ -1,7 +1,9 @@
 #pragma once
-#include "KitEvent/EventRegistry.h"
+#include "KitEvent/EventDesc.h"
 
 namespace toy::kit {
+class EventRegistry;
+
 struct EventFilter
 {
     std::string event;

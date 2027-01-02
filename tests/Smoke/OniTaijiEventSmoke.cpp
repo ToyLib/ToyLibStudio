@@ -1812,6 +1812,11 @@ int main(int argc, char** argv)
                     {
                         auto* mark = scene->PlacedActor("ShadowSeal").Resolve();
                         CHECK(mark && !mark->GetComponent<toy::MeshComponent>()->IsVisible());
+                        if (phase == "PeachResonance")
+                        {
+                            CHECK(app.Progress().AllPurified() && app.Progress().CanRevisit());
+                            continue;
+                        }
                         if (phase == "Revisit")
                         {
                             CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
@@ -4093,6 +4098,10 @@ int main(int argc, char** argv)
                     app.Progress().GrandmotherFound() ? "GrandmotherFound" :
                     (app.Progress().AllPurified() ? "SilentVillage" : "RevisitLands");
                 CHECK(scene->Phases().Current() == (destination == "Village" ? home : "Revisit"));
+                if (destination != "Village")
+                {
+                    CHECK(scene->Phases().ProgressValue("PurifiedRegions") == app.Progress().PurifiedCount());
+                }
                 CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
                 CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
                 CHECK(enemies().empty() && scene->DropPlacements().empty());
@@ -4710,6 +4719,7 @@ int main(int argc, char** argv)
                     const auto region = !guest ? onitaiji::Guardian::Inumaru :
                         (snow ? onitaiji::Guardian::Hisui : onitaiji::Guardian::Sarukichi);
                     CHECK(app.Progress().IsPurified(region));
+                    CHECK(scene->Phases().ProgressValue("PurifiedRegions") == app.Progress().PurifiedCount());
                     checkParty({"Momotaro", "InumaruCompanion"});
                     CHECK(!mesh->IsVisible() && app.Items().Count("Peach") == 3);
                     CHECK(scene->Phases().Current() == "Revisit");

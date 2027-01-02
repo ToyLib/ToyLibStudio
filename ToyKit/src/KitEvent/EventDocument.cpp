@@ -1,4 +1,5 @@
 #include "KitEvent/EventDocument.h"
+#include "EventFilterJson.h"
 #include "../KitStudio/Document/JsonDocument.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include "../JsonKeys.h"
@@ -15,6 +16,10 @@ EventRegistry EventDocument::Build(EventRegistry base) const
     {
         base.Register(event);
     }
+    for (const auto& entry : progressKeys)
+    {
+        base.RegisterProgressKey(entry.key, entry.label, entry.updates);
+    }
     return base;
 }
 
@@ -26,8 +31,35 @@ void EventDocument::Validate() const
 EventDocument ParseEvents(const std::string& json)
 {
     const auto root = Json::parse(json);
-    detail::CheckKeys(root, {"events"});
+    detail::CheckKeys(root, {"events", "progressKeys"});
     EventDocument document;
+    if (root.contains("progressKeys"))
+    {
+        for (const auto& entry : root.at("progressKeys").get_ref<const Json::array_t&>())
+        {
+            detail::CheckKeys(entry, {"key", "label", "updates"});
+            ProgressKeyDesc key{entry.at("key").get<std::string>(), entry.at("label").get<std::string>()};
+            if (entry.contains("updates"))
+            {
+                for (const auto& rule : entry.at("updates").get_ref<const Json::array_t&>())
+                {
+                    detail::CheckKeys(rule, {"event", "filter", "operation", "value"});
+                    const auto op = rule.at("operation").get<std::string>();
+                    const auto& value = rule.at("value");
+                    if ((op != "Add" && op != "Set") || !value.is_number_integer() ||
+                        value.get<double>() < std::numeric_limits<int>::min() ||
+                        value.get<double>() > std::numeric_limits<int>::max())
+                    {
+                        throw std::invalid_argument("Invalid progress update: " + key.key);
+                    }
+                    key.updates.push_back({detail::ReadFilter(rule),
+                        op == "Add" ? ProgressUpdate::Operation::Add : ProgressUpdate::Operation::Set,
+                        value.get<int>()});
+                }
+            }
+            document.progressKeys.push_back(std::move(key));
+        }
+    }
     for (const auto& item : root.at("events").get_ref<const Json::array_t&>())
     {
         detail::CheckKeys(item, {"name","description","scope","fields"});
@@ -79,7 +111,20 @@ std::string EventsJson(const EventDocument& document)
         }
         events.push_back(std::move(item));
     }
-    return Json{{"events",std::move(events)}}.dump(2);
+    Json root{{"events", std::move(events)}};
+    for (const auto& entry : document.progressKeys)
+    {
+        Json key{{"key", entry.key}, {"label", entry.label}};
+        for (const auto& update : entry.updates)
+        {
+            Json rule{{"operation", update.operation == ProgressUpdate::Operation::Add ? "Add" : "Set"},
+                      {"value", update.value}};
+            detail::WriteFilter(rule, update.when);
+            key["updates"].push_back(std::move(rule));
+        }
+        root["progressKeys"].push_back(std::move(key));
+    }
+    return root.dump(2);
 }
 
 EventDocument ReadEvents(const std::filesystem::path& file)

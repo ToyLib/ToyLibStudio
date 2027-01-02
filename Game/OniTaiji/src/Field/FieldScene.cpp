@@ -113,8 +113,14 @@ void FieldScene::SpawnCharacters()
             }
         });
     BindGuardian();
-    if (Phases().Current() == "Revisit")
+    if (Phases().Current() == "Revisit" || Phases().Current() == "PeachResonance")
     {
+        // 入場時だけ地域別の記録から復元し、新規浄化の加算はイベント定義に任せる。
+        SetPhaseProgress("PurifiedRegions", mProgress->PurifiedCount());
+        SetPhaseScenarioPlayer([this](const std::string& scenario)
+        {
+            StartResonance(scenario);
+        });
         return;
     }
     if (mDirectStart && mGuardian && Phases().Current() != "Exploration")
@@ -193,12 +199,6 @@ void FieldScene::UnloadScene()
 
 void FieldScene::Update(float deltaTime)
 {
-    // 守護獣の会話用カメラが完全に復帰してから、次の会話を開始する。
-    if (mResonancePending && Dialogue() && !Dialogue()->IsPlaying())
-    {
-        StartResonance();
-        return;
-    }
     if (mPeachNotice > 0.f)
     {
         mPeachNotice -= deltaTime;

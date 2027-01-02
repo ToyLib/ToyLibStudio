@@ -22,7 +22,9 @@ class PhaseController
 public:
     // 不正な定義は遷移前に例外で通知し、実行中のフェーズは保持する。
     void SetOnTransition(std::function<void(const std::string&, const std::string&)> callback) { onTransition = std::move(callback); }
-    void Start(PhaseDesc desc, std::string entry = {});
+    void SetProgressValue(const std::string& key, int value) { mProgress[key] = value; }
+    void Start(PhaseDesc desc, std::string entry = {}, ProgressUpdateRules updates = {});
+    std::optional<int> ProgressValue(const std::string& key) const;
     const PhaseDefinition* State() const { return mCurrent.empty() ? nullptr : &mDesc.phases.at(mCurrent); }
     const std::string& Current() const { return mCurrent; }
     const PhaseDesc& Desc() const { return mDesc; }
@@ -53,6 +55,10 @@ private:
     PhaseDesc mDesc;
     std::string mCurrent;
     std::function<void(const std::string&, const std::string&)> onTransition;
+    ProgressUpdateRules mUpdates;
+    void ApplyUpdates(const Event& event);
+    std::map<std::string, int> mProgress;
+    bool MeetsConditions(const PhaseTransition& route) const;
     std::vector<int> mCounts;
 };
 

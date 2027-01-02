@@ -33,7 +33,8 @@ public:
 
     bool IsPurified(Guardian region) const { return mPurified.contains(region); }
     bool AllPurified() const { return mPurified.size() == kGuardians.size(); }
-    bool Purify(Guardian region) { return mPurified.insert(region).second && AllPurified(); }
+    int PurifiedCount() const { return static_cast<int>(mPurified.size()); }
+    bool Purify(Guardian region) { return mPurified.insert(region).second; }
     bool ReturningHome() const { return mReturningHome; }
     void ReturnHome() { mReturningHome = true; }
     void ArriveHome() { mReturningHome = false; }

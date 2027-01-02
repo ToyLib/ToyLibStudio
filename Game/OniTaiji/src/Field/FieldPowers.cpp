@@ -93,7 +93,7 @@ constexpr float kRevealDuration{12.f};
 
 void FieldScene::OnCharactersPlaced()
 {
-    if (mGuardian && mGuardian->id != Guardian::Inumaru && Phases().Current() == "Revisit")
+    if (mGuardian && mGuardian->id != Guardian::Inumaru && mProgress->CanRevisit())
     {
         auto* actor = PlacedPrefab(mGuardian->awakening).Resolve();
         if (!actor)
@@ -228,7 +228,10 @@ bool FieldScene::ShowGuardian()
             }
         }
         PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::PointLightComponent>()->SetEnabled(false);
-        mResonancePending = mProgress->Purify(mGuardian->id);
+        if (mProgress->Purify(mGuardian->id))
+        {
+            EmitSignal("OniTaiji.RegionPurified");
+        }
         mPeachHint = mGuardian->message;
         mHintTime = 3.f;
     };
@@ -269,9 +272,8 @@ bool FieldScene::ShowGuardian()
     return true;
 }
 
-void FieldScene::StartResonance()
+void FieldScene::StartResonance(const std::string& scenario)
 {
-    mResonancePending = false;
     const auto dog = PlacedPrefab("InumaruCompanion");
     auto* companion = dog.Resolve();
     if (!companion || !mPlayer)
@@ -302,11 +304,11 @@ void FieldScene::StartResonance()
         mProgress->ReturnHome();
         mHintTime = 0.f;
     };
-    if (!Dialogue()->Play("PeachResonance", {"Momotaro", mPlayer->GetTargetHandle()},
+    if (!Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
                           {"InumaruCompanion", dog}, finish,
                           {.sideDistance = 6.f, .towardFirst = 1.f, .eyeHeight = 1.5f, .targetHeight = 1.9f}))
     {
-        toy::LogError("%s: cannot play PeachResonance", GetSceneID());
+        toy::LogError("%s: cannot play %s", GetSceneID(), scenario.c_str());
         finish();
         return;
     }

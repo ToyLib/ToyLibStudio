@@ -2,7 +2,7 @@
 #include "KitGameplay/Interaction/InteractionSpec.h"
 #include "KitScene/Environment/WeatherNames.h"
 #include "KitScene/Audio/SceneAudioDesc.h"
-#include "KitEvent/EventFilter.h"
+#include "KitEvent/EventRegistry.h"
 
 #include <array>
 #include <functional>
@@ -45,6 +45,19 @@ struct PhaseScenario
     EventFilter SlotFilter() const;
 };
 
+struct ProgressCondition
+{
+    enum class Source { ProgressKey, Objective };
+    enum class Comparison { Equal, NotEqual, AtLeast, AtMost, Set, Unset };
+    std::string key;
+    Comparison comparison{Comparison::AtLeast};
+    int value{};
+    Source source{Source::ProgressKey};
+    bool IsObjective() const { return source == Source::Objective; }
+    bool operator==(const ProgressCondition&) const = default;
+    bool Matches(int actual) const;
+};
+
 struct PhaseTransition
 {
     bool operator==(const PhaseTransition&) const = default;
@@ -53,6 +66,8 @@ struct PhaseTransition
     std::string objective{};
     std::string spawner{};
     std::string afterCut{};
+    std::vector<ProgressCondition> conditions{};
+    bool matchAny{};
 };
 
 struct PhaseTime

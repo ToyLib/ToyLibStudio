@@ -2,6 +2,11 @@
 #include "KitGameplay/Projectile/ProjectileJson.h"
 #include "ToyLib.h"
 #include "KitScenario/Phase/PhaseJson.h"
+#include "KitScenario/Phase/PhaseController.h"
+#include "KitEvent/EventDocument.h"
+#include "KitCore/Save/SaveSlot.h"
+#include <chrono>
+#include <algorithm>
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
@@ -63,6 +68,34 @@ static void CheckKanabo(toy::AssetManager& assets)
 void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    const auto events = toy::kit::ProjectEvents(game_entry::ProjectData(game));
+    const auto slot = std::filesystem::temp_directory_path() /
+        ("OniRegions_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
+    std::array order{0, 1, 2};
+    do
+    {
+        onitaiji::StoryProgress story;
+        for (int index : order)
+        {
+            const auto& guardian = onitaiji::kGuardians[index];
+            toy::kit::PhaseController phases;
+            phases.Start(toy::kit::ReadPhases(game / "KitGear/Scenes" / guardian.region / "Phases.json"),
+                         "Revisit", events.ProgressUpdates());
+            phases.SetProgressValue("PurifiedRegions", story.PurifiedCount());
+            CHECK(story.Purify(guardian.id));
+            const bool last = index == order.back();
+            CHECK(phases.HandleEvent({.name = "OniTaiji.RegionPurified"}) == last);
+            CHECK(phases.Current() == (last ? "PeachResonance" : "Revisit"));
+            CHECK(phases.ProgressValue("PurifiedRegions") == story.PurifiedCount());
+            toy::kit::WriteSave(slot, {story.Snapshot(guardian.region), {}});
+            story.Clear();
+            CHECK(story.Restore(toy::kit::ReadSave(slot).progress));
+            std::filesystem::remove(slot);
+            CHECK(!story.Purify(guardian.id));
+            CHECK(story.PurifiedCount() == phases.ProgressValue("PurifiedRegions"));
+        }
+    } while (std::next_permutation(order.begin(), order.end()));
+
     const auto island = toy::kit::ReadPhases((game / "KitGear/Scenes/Onigashima/Phases.json").string());
     CHECK(toy::kit::ParsePhases(toy::kit::PhasesJson(island)) == island);
     const auto& rupture = island.phases.at("IslandAltarRupture");
