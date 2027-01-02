@@ -1,6 +1,7 @@
 #pragma once
 #include "Input/InputSystem.h"
 #include <vector>
+#include "json.hpp"
 
 namespace toy::detail {
 
@@ -16,6 +17,7 @@ class InputBindings
 {
 public:
     bool Load(const std::string& defaultPath, const std::string& userPath);
+    bool Configure(const nlohmann::json& root);
     void Apply(InputState& state) const;
     const std::string& Label(Button button) const
     {

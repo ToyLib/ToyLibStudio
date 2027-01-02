@@ -94,7 +94,7 @@ void RunInputTests()
     SDL_UpdateJoysticks();
     router.Update();
     CHECK(state.Released(Button::L3) && state.Released(Button::R3));
-    CHECK(bindings.Label(Button::L3) == "LeftStick" && bindings.Label(Button::R3) == "RightStick");
+    CHECK(bindings.Label(Button::L3) == "LeftCtrl / LeftStick" && bindings.Label(Button::R3) == "RightCtrl / RightStick");
     InputState keyboard;
     const auto sample = [&](std::initializer_list<SDL_Scancode> codes)
     {
@@ -106,6 +106,12 @@ void RunInputTests()
         devices.SampleKeyboard(keyboard, pressed, {});
         bindings.Apply(keyboard);
     };
+    sample({SDL_SCANCODE_LCTRL});
+    CHECK(keyboard.Pressed(Button::L3) && !keyboard.Down(Button::R3));
+    sample({SDL_SCANCODE_RCTRL});
+    CHECK(keyboard.Released(Button::L3) && keyboard.Pressed(Button::R3));
+    sample({});
+    CHECK(keyboard.Released(Button::R3));
     sample({SDL_SCANCODE_UP, SDL_SCANCODE_RIGHT, SDL_SCANCODE_W, SDL_SCANCODE_J});
     CHECK(keyboard.LeftStick().x > .7f && keyboard.LeftStick().y > .7f);
     CHECK(Math::Abs(keyboard.LeftStick().Length() - 1.f) < .0001f);

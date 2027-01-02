@@ -1,8 +1,35 @@
 #include "InputDevices.h"
+#include "Input/InputPreview.h"
 #include "InputBindings.h"
 #include "InputRouter.h"
 
 namespace toy {
+
+InputPreview::InputPreview()
+    : mDevices(std::make_unique<detail::InputDevices>()),
+      mBindings(std::make_unique<detail::InputBindings>())
+{
+    mDevices->Initialize(nullptr, mState);
+}
+
+InputPreview::~InputPreview() = default;
+
+bool InputPreview::Configure(const nlohmann::json& config)
+{
+    return mBindings->Configure(config);
+}
+
+void InputPreview::ProcessEvent(const SDL_Event& event)
+{
+    mDevices->ProcessEvent(event, mState);
+}
+
+const InputState& InputPreview::Sample()
+{
+    mDevices->Sample(mState, {});
+    mBindings->Apply(mState);
+    return mState;
+}
 
 void InputState::UpdateButtons(ButtonValues values)
 {

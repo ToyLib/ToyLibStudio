@@ -737,6 +737,11 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
     state.currentGames = labels;
     state.SelectCategory(inToyLua ? Category::ToyLua : Category::Games);
     state.selectedGame = selected;
+    // パッドの初期化に失敗してもキーボードの編集は可能にする。
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+    {
+        toy::LogWarn("[Launch] %s", SDL_GetError());
+    }
     SettingsPanel settings;
     LaunchRequest result;
 
@@ -751,6 +756,12 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
             : SDL_WaitEventTimeout(&event, 500);
         while (hasEvent)
         {
+            if (settings.ProcessEvent(event))
+            {
+                framesToRender = 3;
+                hasEvent = SDL_PollEvent(&event);
+                continue;
+            }
             window.ProcessEvent(event);
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
                 toy::IsQuitShortcut(event))

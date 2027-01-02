@@ -34,8 +34,9 @@ if(NOT TOY_BUILD_GAMEAPP)
 endif()
 add_regression_tests(Gear GearEditor SceneEditor HudEditor Layout Text LuaEditor)
 target_link_libraries(GearTests PRIVATE GearDebug)
-add_regression_tests(Launcher ToyGen ActiveGames LaunchMode)
+add_regression_tests(Launcher ToyGen ActiveGames LaunchMode InputSettings)
 target_sources(LauncherTests PRIVATE ../Studio/Launcher/Launcher.cpp
+    ../Studio/Launcher/InputSettingsPanel.cpp ../Studio/Launcher/SettingsFile.cpp
     ../Studio/ToyLua/ToyPreview.cpp ../Studio/ToyLua/Runtime.cpp)
 target_include_directories(LauncherTests PRIVATE "${CMAKE_SOURCE_DIR}/Studio" "${LUA_DIR}")
 target_link_libraries(LauncherTests PRIVATE GearDebug GearEditor StarRelayProject)

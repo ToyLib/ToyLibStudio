@@ -249,40 +249,6 @@ void DrawFields(SettingsFile& file, std::span<const Field> fields)
     ImGui::PopItemWidth();
 }
 
-std::string JoinNames(const ordered_json& binding, const char* device)
-{
-    std::string text;
-    if (binding.is_object() && binding.contains(device) && binding[device].is_array())
-    {
-        for (const auto& name : binding[device])
-        {
-            if (name.is_string())
-            {
-                text += (text.empty() ? "" : ", ") + name.get<std::string>();
-            }
-        }
-    }
-    return text;
-}
-
-ordered_json SplitNames(const std::string& text)
-{
-    ordered_json names = ordered_json::array();
-    size_t begin = 0;
-    while (begin <= text.size())
-    {
-        const size_t end = std::min(text.find(',', begin), text.size());
-        const size_t first = text.find_first_not_of(" \t", begin);
-        if (first < end)
-        {
-            const size_t last = text.find_last_not_of(" \t", end - 1);
-            names.push_back(text.substr(first, last - first + 1));
-        }
-        begin = end + 1;
-    }
-    return names;
-}
-
 } // namespace
 
 void SettingsPanel::ApplyToolSettings()
@@ -301,7 +267,7 @@ SettingsPanel::SettingsPanel()
     ApplyToolSettings();
     LoadSettingsFile(mRenderer);
     LoadSettingsFile(mInput);
-    ReadButtonRows();
+    mInputPanel.Load(mInput);
 }
 
 SettingsFile& SettingsPanel::File(SettingsPage page)
@@ -331,85 +297,8 @@ bool SettingsPanel::HasUnsaved() const
     return mApplication.dirty || mRenderer.dirty || mInput.dirty;
 }
 
-void SettingsPanel::ReadButtonRows()
-{
-    mButtonRows.clear();
-    if (!mInput.data.contains("buttons") || !mInput.data["buttons"].is_object())
-    {
-        return;
-    }
-
-    for (const auto& [name, binding] : mInput.data["buttons"].items())
-    {
-        mButtonRows.push_back({name, JoinNames(binding, "keyboard"), JoinNames(binding, "gamepad")});
-    }
-}
-
-void SettingsPanel::WriteButtonRows()
-{
-    for (const ButtonRow& row : mButtonRows)
-    {
-        ordered_json& binding = mInput.data["buttons"][row.name];
-        if (!binding.is_object())
-        {
-            binding = ordered_json::object();
-        }
-
-        // 空にした割り当ても [] として書く
-        // (キーを消すと、読み込み時にデフォルトの割り当てが戻ってしまう)
-        const auto write = [&binding](const char* device, const std::string& text)
-        {
-            ordered_json names = SplitNames(text);
-            if (!names.empty() || binding.contains(device))
-            {
-                binding[device] = std::move(names);
-            }
-        };
-        write("keyboard", row.keyboard);
-        write("gamepad", row.gamepad);
-    }
-}
-
-void SettingsPanel::DrawInputTable()
-{
-    ImGui::TextDisabled("%s", Tr("Separate key and button names with commas."));
-
-    if (!ImGui::BeginTable("buttons", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
-    {
-        return;
-    }
-
-    ImGui::TableSetupColumn(Label("Button"), ImGuiTableColumnFlags_WidthFixed,
-                            ImGui::GetFontSize() * 6.0f);
-    ImGui::TableSetupColumn(Label("Keyboard"));
-    ImGui::TableSetupColumn(Label("Gamepad"));
-    ImGui::TableHeadersRow();
-
-    for (ButtonRow& row : mButtonRows)
-    {
-        ImGui::PushID(row.name.c_str());
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(row.name.c_str());
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1.0f);
-        mInput.dirty |= ImGui::InputText("##keyboard", &row.keyboard);
-        ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1.0f);
-        mInput.dirty |= ImGui::InputText("##gamepad", &row.gamepad);
-        ImGui::PopID();
-    }
-
-    ImGui::EndTable();
-}
-
 bool SettingsPanel::Save(SettingsPage page)
 {
-    if (page == SettingsPage::Input)
-    {
-        WriteButtonRows();
-    }
     if (!SaveSettingsFile(File(page)))
     {
         return false;
@@ -458,7 +347,7 @@ void SettingsPanel::Draw(SettingsPage page)
         {
         case SettingsPage::Application: DrawFields(file, APPLICATION_FIELDS); break;
         case SettingsPage::Renderer: DrawFields(file, RENDERER_FIELDS); break;
-        case SettingsPage::Input: DrawInputTable(); break;
+        case SettingsPage::Input: mInputPanel.Draw(mInput); break;
         }
     }
     ImGui::EndChild();
@@ -492,7 +381,7 @@ void SettingsPanel::Draw(SettingsPage page)
     }
     if ((revert || defaults) && page == SettingsPage::Input)
     {
-        ReadButtonRows();
+        mInputPanel.Load(mInput);
     }
     ImGui::PopID();
 }

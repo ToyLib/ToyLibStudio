@@ -245,6 +245,7 @@ if(TOY_BUILD_GAMEAPP)
         Studio/ToyLua/ToyPreview.cpp
         Studio/Launcher/SettingsFile.cpp
         Studio/Launcher/SettingsPanel.cpp
+        Studio/Launcher/InputSettingsPanel.cpp
     )
 
     target_include_directories(${GAME_TARGET} PRIVATE "${LUA_DIR}")

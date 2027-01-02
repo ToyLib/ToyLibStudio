@@ -1,4 +1,5 @@
 #include "InputBindings.h"
+#include "Input/InputPreview.h"
 #include "Utils/Log.h"
 #include "Utils/JsonHelper.h"
 
@@ -111,9 +112,19 @@ bool InputBindings::Load(const std::string& defaultPath, const std::string& user
         return false;
     }
 
+    if (!Configure(root))
+    {
+        toy::LogError("[InputSystem] Invalid buttons: %s", defaultPath.c_str());
+        return false;
+    }
+    toy::Log("[InputSystem] Loaded button config: %s (override: %s)", defaultPath.c_str(), userPath.c_str());
+    return true;
+}
+
+bool InputBindings::Configure(const nlohmann::json& root)
+{
     if (!root.contains("buttons") || !root["buttons"].is_object())
     {
-        toy::LogError("[InputSystem] 'buttons' object not found in: %s", defaultPath.c_str());
         return false;
     }
 
@@ -184,7 +195,6 @@ bool InputBindings::Load(const std::string& defaultPath, const std::string& user
         }
     }
 
-    toy::Log("[InputSystem] Loaded button config: %s (override: %s)", defaultPath.c_str(), userPath.c_str());
     return true;
 }
 
@@ -228,4 +238,9 @@ bool InputBindings::Down(const InputState& state, Button button) const
 }
 
 } // namespace detail
+PadButton InputPreview::ParseButton(const std::string& name)
+{
+    return detail::ParsePad(name);
+}
+
 } // namespace toy

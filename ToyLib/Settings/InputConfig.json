@@ -41,7 +41,7 @@
     "RightStickLeft": { "keyboard": ["A"] },
     "RightStickRight": { "keyboard": ["D"] },
 
-    "L3": { "gamepad": ["LeftStick"] },
-    "R3": { "gamepad": ["RightStick"] }
+    "L3": { "keyboard": ["LeftCtrl"], "gamepad": ["LeftStick"] },
+    "R3": { "keyboard": ["RightCtrl"], "gamepad": ["RightStick"] }
   }
 }

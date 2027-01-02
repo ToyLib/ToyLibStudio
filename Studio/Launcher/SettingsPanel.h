@@ -1,9 +1,6 @@
 #pragma once
 
-#include "SettingsFile.h"
-
-#include <string>
-#include <vector>
+#include "InputSettingsPanel.h"
 
 namespace toy::launcher
 {
@@ -24,6 +21,7 @@ class SettingsPanel
 {
 public:
     SettingsPanel();
+    bool ProcessEvent(const SDL_Event& event) { return mInputPanel.ProcessEvent(event); }
     bool LightTheme() const { return mLightTheme; }
 
     // 現在のウィンドウの残りの領域に、1ページ分を描く
@@ -36,18 +34,7 @@ public:
     bool SaveAll(SettingsPage& failed);
 
 private:
-    // InputConfig の1行 (カンマ区切りで編集する)
-    struct ButtonRow
-    {
-        std::string name;
-        std::string keyboard;
-        std::string gamepad;
-    };
-
     SettingsFile& File(SettingsPage page);
-    void ReadButtonRows();
-    void WriteButtonRows();
-    void DrawInputTable();
     bool Save(SettingsPage page);
 
     void ApplyToolSettings();
@@ -55,7 +42,7 @@ private:
     SettingsFile mApplication { "Application_Settings.json" };
     SettingsFile mRenderer    { "Renderer_Settings.json" };
     SettingsFile mInput       { "InputConfig.json" };
-    std::vector<ButtonRow> mButtonRows;
+    InputSettingsPanel mInputPanel;
 };
 
 } // namespace toy::launcher
