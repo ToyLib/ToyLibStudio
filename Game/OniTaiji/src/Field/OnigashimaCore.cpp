@@ -64,6 +64,12 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
     auto* camera = GetApp()->GetCameraManager();
     const auto origin = spirit->GetPosition();
     const bool appearing = Phases().Current() == "IslandAltarCoreSpirit";
+    const bool entering = appearing && mIslandCut.BeginPhase(Phases().Current());
+    if (entering)
+    {
+        // 羅刹丸が登場時の桃太郎を向くよう、先に一行の配置を決める。
+        RallyGuardians();
+    }
     if (!mSpiritReady)
     {
         mSpiritReady = true;
@@ -78,9 +84,8 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
     {
         const auto& cut = mDirection.cuts.at("CoreSpirit");
         const auto& shot = cut.shots.front();
-        if (mIslandCut.BeginPhase(Phases().Current()))
+        if (entering)
         {
-            RallyGuardians();
             sound::kGlow.Play(GetApp());
             PlayParticle("PeachLife", origin + Vector3(0, 2, 0), 2.f);
             toy::kit::cutscene::StageShot(mIslandCut, shot, origin);
