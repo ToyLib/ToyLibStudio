@@ -252,6 +252,17 @@ desc.player.emplace().breakDistance = 25.f;
 
 「アニメーション」タブの割り当て表で、標準モーションと独自モーションの再生倍率を設定します。`CharacterDesc::motionSpeeds` はモーション名から正の有限な倍率への対応表です。未指定は 1 倍です。`character::ResolveMotionSpeeds(desc)` がクリップ番号に変換し、`AnimationPlayer::SetClipSpeeds` が通常再生、単発再生、自動復帰に適用します。遷移元に関係なく同じクリップは同じ倍率で再生され、別名での重複指定は保存できません。
 
+編集には `toy::kit::character` の次の API を使います。
+
+| API | 動作 |
+|---|---|
+| `GetMotionSpeed(desc, key)` | 同じクリップに解決されるキーの共有倍率を返します。未割り当てや未設定は 1 倍です。 |
+| `SetMotionSpeed(desc, key, speed)` | 共有倍率を更新し、1 倍に戻すと設定を削除します。未割り当て、非有限値、0 以下の倍率は拒否します。 |
+| `SetMotionClip(desc, key, clip)` | 標準・独自キーにクリップを割り当てます。`std::nullopt` は標準キーを既定に戻し、独自キーは削除します。 |
+| `ResetMotionAssignments(desc, defaults)` | 割り当て、倍率、遷移を指定した定義から復元します。 |
+
+倍率は最初に設定したキーに保存します。保存先のキーを別のクリップに変更すると倍率も移ります。変更先にすでに倍率がある場合は変更先を優先します。代替先を含めてクリップがなくなったキーの倍率は削除します。
+
 全ロールで Character Designer の「アニメーション」→「モーション遷移」から追加・編集・削除できます。「遷移をプレビュー」は遷移元の先頭から遷移先に切り替えます。プレビュー全体の再生倍率は保存されません。
 
 ```json

@@ -27,6 +27,12 @@ void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& di
 using MotionClips = std::map<std::string, int, std::less<>>;
 // 標準キーの代替先を解決し、キャラクターごとの追加キーを合わせる。
 MotionClips ResolveMotionClips(const CharacterDesc& data);
+// 同じクリップを指す別名は倍率を共有する。未設定は等倍。
+float GetMotionSpeed(const CharacterDesc& data, std::string_view key);
+void SetMotionSpeed(CharacterDesc& data, std::string_view key, float speed);
+// nullopt は標準キーの割り当て解除、または独自キーの削除。
+void SetMotionClip(CharacterDesc& data, std::string_view key, std::optional<int> clip);
+void ResetMotionAssignments(CharacterDesc& data, const CharacterDesc& defaults);
 std::map<int, float> ResolveMotionSpeeds(const CharacterDesc& data);
 std::vector<toy::AnimationTransition> ResolveMotionTransitions(const CharacterDesc& data);
 bool ValidCustomMotionKey(const std::string& key);

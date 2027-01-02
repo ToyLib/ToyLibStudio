@@ -645,6 +645,63 @@ void CharacterCombatSettings()
     }
 }
 
+void EditMotionSpeeds()
+{
+    using namespace toy::kit::character;
+    CharacterDesc c;
+    c.id = "Runner";
+    c.model = "Runner.gltf";
+    c.role = CharacterRole::Player;
+    const auto defaults = c;
+    CHECK(GetMotionSpeed(c, "idle") == 1.f);
+    SetMotionSpeed(c, "idle", .5f);
+    CHECK(GetMotionSpeed(c, "battleIdle") == .5f);
+    SetMotionSpeed(c, "battleIdle", .75f);
+    CHECK(c.motionSpeeds.size() == 1 && c.motionSpeeds.at("idle") == .75f);
+    SetMotionClip(c, "battleIdle", 16);
+    CHECK(GetMotionSpeed(c, "battleIdle") == 1.f);
+    SetMotionSpeed(c, "battleIdle", 1.25f);
+    SetMotionClip(c, "battleIdle", std::nullopt);
+    CHECK(GetMotionSpeed(c, "battleIdle") == .75f && c.motionSpeeds.size() == 1);
+
+    SetMotionClip(c, "wave", 17);
+    SetMotionSpeed(c, "wave", .6f);
+    SetMotionClip(c, "wave", 18);
+    CHECK(ResolveMotionSpeeds(c).at(18) == .6f);
+    SetMotionClip(c, "wave", 3);
+    CHECK(GetMotionSpeed(c, "wave") == .75f);
+    SetMotionSpeed(c, "wave", 1.f);
+    CHECK(c.motionSpeeds.empty());
+    SetMotionClip(c, "wave", 17);
+    SetMotionSpeed(c, "wave", .8f);
+    CHECK(ParseCharacter(CharacterJson(c)).motionSpeeds == c.motionSpeeds);
+    SetMotionClip(c, "wave", std::nullopt);
+    CHECK(c.motionSpeeds.empty() && !c.motions.custom.contains("wave"));
+
+    const auto rejected = [&](auto edit)
+    {
+        const auto before = c;
+        try
+        {
+            edit();
+        }
+        catch (const std::invalid_argument&)
+        {
+            return c == before;
+        }
+        return false;
+    };
+    CHECK(rejected([&] { SetMotionSpeed(c, "wave", .5f); }));
+    CHECK(rejected([&] { SetMotionSpeed(c, "idle", 0.f); }));
+    CHECK(rejected([&] { SetMotionClip(c, "idle", -1); }));
+    CHECK(rejected([&] { SetMotionClip(c, "custom", 0); }));
+    SetMotionClip(c, "idle", 0);
+    SetMotionSpeed(c, "idle", .4f);
+    c.motionTransitions.push_back({"idle", "run", .2f});
+    ResetMotionAssignments(c, defaults);
+    CHECK(c == defaults);
+}
+
 void CharacterMotionAssignments()
 {
     using namespace toy::kit::character;
@@ -1030,6 +1087,7 @@ void RunCharacterTests()
     CharacterBodyDefaults();
     CharacterBodyValidation();
     CharacterCombatSettings();
+    EditMotionSpeeds();
     CharacterMotionAssignments();
     SharedMotionTable();
     CharacterFootsteps();

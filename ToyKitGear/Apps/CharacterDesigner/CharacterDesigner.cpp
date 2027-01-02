@@ -1564,14 +1564,12 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::Button(Label("Revert assignments")))
         {
             trialMotion.clear();
-            character.motions = defaults.motions;
-            character.motionTransitions = defaults.motionTransitions;
-            character.motionSpeeds = defaults.motionSpeeds;
+            toy::kit::character::ResetMotionAssignments(character, defaults);
             player->SetClipSpeeds(toy::kit::character::ResolveMotionSpeeds(character));
             player->SetTransitions({});
             preview(IdleClip(), false);
         }
-        auto& custom = character.motions.custom;
+        const auto& custom = character.motions.custom;
         if (character.role == toy::kit::CharacterRole::Enemy || character.role == toy::kit::CharacterRole::Companion || character.flight)
         {
             bool enabled = character.flight.has_value();
@@ -1585,7 +1583,7 @@ struct Workspace final : studio::assets::Editor
                         auto& setting = character.motions.*binding.setting;
                         if (!setting && binding.category == std::string_view("Flight"))
                         {
-                            setting = IdleClip();
+                            toy::kit::character::SetMotionClip(character, binding.key, IdleClip());
                         }
                     }
                 }
@@ -1611,7 +1609,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::BeginDisabled(!validKey || size_t(clip) >= clips.size());
         if (ImGui::Button(Label("Add key")))
         {
-            custom.emplace(newMotionKey, clip);
+            toy::kit::character::SetMotionClip(character, newMotionKey, clip);
             newMotionKey.clear();
         }
         ImGui::EndDisabled();
@@ -1630,21 +1628,11 @@ struct Workspace final : studio::assets::Editor
         ImGui::TableSetupColumn(Label("Motion speed"), ImGuiTableColumnFlags_WidthFixed, 78);
         ImGui::TableSetupColumn(Label("Preview"), ImGuiTableColumnFlags_WidthFixed, 58);
         ImGui::TableHeadersRow();
-        auto assignments = toy::kit::character::ResolveMotionClips(character);
-        auto& speeds = character.motionSpeeds;
         auto refreshSpeeds = [&]()
         {
-            assignments = toy::kit::character::ResolveMotionClips(character);
-            try
-            {
-                player->SetClipSpeeds(toy::kit::character::ResolveMotionSpeeds(character));
-            }
-            catch (const std::invalid_argument& issue)
-            {
-                error = issue.what();
-            }
+            player->SetClipSpeeds(toy::kit::character::ResolveMotionSpeeds(character));
         };
-        auto row = [&](const auto& binding, int index, std::optional<int>* setting = nullptr)
+        auto row = [&](const auto& binding, int index, const std::optional<int>* setting = nullptr)
         {
             ImGui::PushID(binding.key);
             ImGui::TableNextRow();
@@ -1673,21 +1661,22 @@ struct Workspace final : studio::assets::Editor
             {
                 if (setting && ImGui::Selectable(Label("Default"), inherited) && !inherited)
                 {
-                    setting->reset();
+                    toy::kit::character::SetMotionClip(character, binding.key, std::nullopt);
+                    index = character.ResolveMotions().*binding.member;
+                    refreshSpeeds();
+                    if (index >= 0)
+                    {
+                        preview(index, binding.once);
+                    }
                 }
                 for (int i = 0; i < int(clips.size()); ++i)
                 {
                     if (ImGui::Selectable(label(i).c_str(), !inherited && index == i))
                     {
+                        toy::kit::character::SetMotionClip(character, binding.key, i);
                         index = i;
-                        if (setting)
-                        {
-                            *setting = i;
-                        }
-                        else
-                        {
-                            preview(i, binding.once);
-                        }
+                        refreshSpeeds();
+                        preview(i, binding.once);
                     }
                     if (i == index)
                     {
@@ -1698,27 +1687,12 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::TableNextColumn();
             ImGui::BeginDisabled(index < 0);
-            auto owner = std::ranges::find_if(speeds, [&](const auto& entry)
-            {
-                auto it = assignments.find(entry.first);
-                return it != assignments.end() && it->second == index;
-            });
-            float speed = owner == speeds.end() ? 1.f : owner->second;
+            float speed = toy::kit::character::GetMotionSpeed(character, binding.key);
             ImGui::SetNextItemWidth(-1);
             if (ImGui::DragFloat("##speed", &speed, .01f, .001f, std::numeric_limits<float>::max(),
                                  "%.3fx", ImGuiSliderFlags_AlwaysClamp))
             {
-                if (speed == 1.f)
-                {
-                    if (owner != speeds.end())
-                    {
-                        speeds.erase(owner);
-                    }
-                }
-                else
-                {
-                    speeds[owner == speeds.end() ? std::string(binding.key) : owner->first] = speed;
-                }
+                toy::kit::character::SetMotionSpeed(character, binding.key, speed);
                 refreshSpeeds();
             }
             ImGui::TableNextColumn();
@@ -1728,7 +1702,6 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::EndDisabled();
             ImGui::PopID();
-            return index;
         };
         for (const std::string_view category : {"Basic", "Combat", "AI", "Skill", "Flight"})
         {
@@ -1754,22 +1727,7 @@ struct Workspace final : studio::assets::Editor
                     ImGui::TextDisabled("%s", category.data());
                     heading = true;
                 }
-                auto& setting = character.motions.*binding.setting;
-                const auto previous = setting;
-                row(binding, character.ResolveMotions().*binding.member, &setting);
-                const int resolved = character.ResolveMotions().*binding.member;
-                if (setting != previous)
-                {
-                    if (resolved < 0)
-                    {
-                        speeds.erase(binding.key);
-                    }
-                    refreshSpeeds();
-                    if (resolved >= 0)
-                    {
-                        preview(resolved, binding.once);
-                    }
-                }
+                row(binding, character.ResolveMotions().*binding.member, &(character.motions.*binding.setting));
             }
         }
         ImGui::PushID("custom");
@@ -1777,12 +1735,7 @@ struct Workspace final : studio::assets::Editor
         for (auto& [key, index] : custom)
         {
             const toy::kit::character::MotionBinding binding{toy::kit::MotionKey::Count, key.c_str(), key.c_str(), "Custom", nullptr, nullptr, toy::kit::MotionKey::Count, true};
-            const int previous = index;
-            index = row(binding, index);
-            if (index != previous)
-            {
-                refreshSpeeds();
-            }
+            row(binding, index);
             ImGui::PushID(key.c_str());
             if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
             {
@@ -1792,8 +1745,7 @@ struct Workspace final : studio::assets::Editor
         }
         if (!removed.empty())
         {
-            custom.erase(removed);
-            speeds.erase(removed);
+            toy::kit::character::SetMotionClip(character, removed, std::nullopt);
             refreshSpeeds();
             if (trialMotion == removed)
             {

@@ -46,6 +46,115 @@ bool ValidCustomMotionKey(const std::string& key)
            std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings);
 }
 
+namespace
+{
+int MotionClip(const CharacterDesc& data, const ResolvedMotions& resolved, std::string_view key)
+{
+    const auto binding = std::ranges::find(MotionBindings, key, &MotionBinding::key);
+    if (binding != std::end(MotionBindings))
+    {
+        return resolved.*binding->member;
+    }
+    const auto it = data.motions.custom.find(std::string(key));
+    return it == data.motions.custom.end() ? -1 : it->second;
+}
+
+auto FindSpeed(const CharacterDesc& data, const ResolvedMotions& resolved, int clip)
+{
+    return std::ranges::find_if(data.motionSpeeds, [&](const auto& entry)
+    {
+        return MotionClip(data, resolved, entry.first) == clip;
+    });
+}
+}
+
+float GetMotionSpeed(const CharacterDesc& data, std::string_view key)
+{
+    if (data.motionSpeeds.empty())
+    {
+        return 1.f;
+    }
+    const auto resolved = data.ResolveMotions();
+    const int clip = MotionClip(data, resolved, key);
+    if (clip < 0)
+    {
+        return 1.f;
+    }
+    const auto owner = FindSpeed(data, resolved, clip);
+    return owner == data.motionSpeeds.end() ? 1.f : owner->second;
+}
+
+void SetMotionSpeed(CharacterDesc& data, std::string_view key, float speed)
+{
+    const auto resolved = data.ResolveMotions();
+    const int clip = MotionClip(data, resolved, key);
+    if (clip < 0 || !std::isfinite(speed) || speed <= 0.f)
+    {
+        throw std::invalid_argument("Invalid motion speed: " + std::string(key));
+    }
+    const auto owner = FindSpeed(data, resolved, clip);
+    if (speed == 1.f)
+    {
+        if (owner != data.motionSpeeds.end())
+        {
+            data.motionSpeeds.erase(owner);
+        }
+        return;
+    }
+    data.motionSpeeds[owner == data.motionSpeeds.end() ? std::string(key) : owner->first] = speed;
+}
+
+void SetMotionClip(CharacterDesc& data, std::string_view key, std::optional<int> clip)
+{
+    const auto binding = std::ranges::find(MotionBindings, key, &MotionBinding::key);
+    const std::string name(key);
+    if ((clip && *clip < 0) || (binding == std::end(MotionBindings) && !ValidCustomMotionKey(name)))
+    {
+        throw std::invalid_argument("Invalid motion assignment: " + name);
+    }
+    const auto previous = ResolveMotionClips(data);
+    if (binding != std::end(MotionBindings))
+    {
+        data.motions.*binding->setting = clip;
+    }
+    else if (clip)
+    {
+        data.motions.custom[name] = *clip;
+    }
+    else
+    {
+        data.motions.custom.erase(name);
+    }
+
+    // 代替先も含めて再解決し、合流した場合は変更先に元からある倍率を優先する。
+    const auto current = ResolveMotionClips(data);
+    std::set<int> occupied;
+    for (const auto& [owner, speed] : data.motionSpeeds)
+    {
+        if (current.contains(owner) && previous.contains(owner) && current.at(owner) == previous.at(owner))
+        {
+            occupied.insert(current.at(owner));
+        }
+    }
+    std::erase_if(data.motionSpeeds, [&](const auto& entry)
+    {
+        const auto it = current.find(entry.first);
+        if (it == current.end())
+        {
+            return true;
+        }
+        const auto old = previous.find(entry.first);
+        return (old == previous.end() || old->second != it->second) && !occupied.insert(it->second).second;
+    });
+}
+
+void ResetMotionAssignments(CharacterDesc& data, const CharacterDesc& defaults)
+{
+    data.motions = defaults.motions;
+    data.motionSpeeds = defaults.motionSpeeds;
+    data.motionTransitions = defaults.motionTransitions;
+}
+
 std::map<int, float> ResolveMotionSpeeds(const CharacterDesc& data)
 {
     if (data.motionSpeeds.empty())
