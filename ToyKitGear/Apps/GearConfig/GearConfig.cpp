@@ -1,3 +1,4 @@
+#include "DirectoryTable.h"
 #include "GearUI/Theme.h"
 #include "GearUI/Text.h"
 #include "Entry.h"
@@ -184,66 +185,6 @@ struct GearConfig::Workspace
         }
     }
 
-    void DirectoryTable()
-    {
-        const float footer = ImGui::GetFrameHeightWithSpacing() * 3;
-        const auto height = std::max(100.f, ImGui::GetContentRegionAvail().y - footer);
-        if (!ImGui::BeginTable("Folders", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
-                              ImGuiTableFlags_BordersInnerH, {0, height}))
-        {
-            return;
-        }
-        const float unit = ImGui::GetFontSize();
-        ImGui::TableSetupColumn(Label("Default name"), ImGuiTableColumnFlags_WidthFixed, unit * 11);
-        ImGui::TableSetupColumn(Label("Path relative to KitGear"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(Label("State"), ImGuiTableColumnFlags_WidthFixed, unit * 6);
-        ImGui::TableSetupColumn(Label("Operation"), ImGuiTableColumnFlags_WidthFixed, unit * 6);
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableHeadersRow();
-        for (auto folder : toy::kit::DefinitionPaths::Folders)
-        {
-            ImGui::PushID(folder);
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(toy::kit::DefinitionPaths::DefaultDirectory(folder));
-            ImGui::TableSetColumnIndex(1);
-            auto value = document->settings.Value(folder);
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::InputText("##path", &value))
-            {
-                document->settings.Set(folder, value);
-                status.clear();
-            }
-            ImGui::TableSetColumnIndex(2);
-            const fs::path dir(std::u8string(value.begin(), value.end()));
-            std::error_code ec;
-            if (value.empty() || dir.has_root_path() || value.find_first_of("\\:") != std::string::npos ||
-                std::find(dir.begin(), dir.end(), "..") != dir.end())
-            {
-                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Check##Folder"));
-            }
-            else if (fs::is_directory(document->File().parent_path() / dir, ec))
-            {
-                ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("Exists"));
-            }
-            else
-            {
-                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Missing"));
-            }
-            ImGui::TableSetColumnIndex(3);
-            ImGui::BeginDisabled(value == toy::kit::DefinitionPaths::DefaultDirectory(folder));
-            if (ImGui::SmallButton(Label("Restore default")))
-            {
-                document->settings.Set(folder, toy::kit::DefinitionPaths::DefaultDirectory(folder));
-                status.clear();
-            }
-            ImGui::EndDisabled();
-            ImGui::PopID();
-        }
-        ImGui::EndTable();
-    }
-
     // Studio の設定項目を表示し、編集した値をプロジェクトへ保存する操作を受け付ける。
     void Draw()
     {
@@ -329,7 +270,10 @@ struct GearConfig::Workspace
         {
             ImGui::TextDisabled("%s", Utf8(document->File()).c_str());
             ImGui::TextWrapped("%s", Tr("Saving does not move files. Move assets to the updated folders."));
-            DirectoryTable();
+            if (config::DrawDirectoryTable(document->settings, document->File().parent_path()))
+            {
+                status.clear();
+            }
             const bool dirty = document->Dirty();
             ImGui::BeginDisabled(!dirty);
             if (ImGui::Button(Label("Save"), {110, 0}) ||
