@@ -13,28 +13,80 @@ namespace toy::kit::gear
 {
 namespace
 {
+#if defined(_WIN32) || defined(__APPLE__)
+std::string LaunchEditor(const char** args)
+{
+#ifdef _WIN32
+    // VS Code のデバッグ起動で継承する Node.js 実行指定を子プロセスだけから外す。
+    auto* environment = SDL_CreateEnvironment(true);
+    if (!environment)
+    {
+        return SDL_GetError();
+    }
+    const auto properties = SDL_CreateProperties();
+    SDL_Process* process{};
+    if (properties && SDL_UnsetEnvironmentVariable(environment, "ELECTRON_RUN_AS_NODE") &&
+        SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args) &&
+        SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, environment))
+    {
+        process = SDL_CreateProcessWithProperties(properties);
+    }
+    SDL_DestroyProperties(properties);
+    SDL_DestroyEnvironment(environment);
+#else
+    auto* process = SDL_CreateProcess(args, false);
+#endif
+    if (!process)
+    {
+        return SDL_GetError();
+    }
+    SDL_DestroyProcess(process);
+    return {};
+}
+#endif
+
 std::string OpenSource(std::source_location location)
 {
     namespace fs = std::filesystem;
     std::error_code ec;
-    const auto file = fs::absolute(fs::path(location.file_name()), ec);
+    const auto file = fs::absolute(fs::u8path(location.file_name()), ec);
     if (ec || !fs::is_regular_file(file, ec))
     {
         return std::string("ソースが見つかりません  ") + location.file_name();
     }
     const auto editor = ReadStartupSettings().sourceEditor;
     const auto line = std::to_string(location.line());
-#ifdef __APPLE__
+#ifdef _WIN32
+    // URL の関連付けに依存せず、ユーザー用・システム用の順に VS Code を探す。
+    if (editor != "Cursor")
+    {
+        for (const auto* variable : {"LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"})
+        {
+            const auto* root = SDL_getenv(variable);
+            if (!root || !*root)
+            {
+                continue;
+            }
+            std::string executable = root;
+            if (std::string_view(variable) == "LOCALAPPDATA")
+            {
+                executable += "\\Programs";
+            }
+            executable += "\\Microsoft VS Code\\Code.exe";
+            if (SDL_GetPathInfo(executable.c_str(), nullptr))
+            {
+                const auto path = file.u8string();
+                const auto target = std::string(path.begin(), path.end()) + ":" + line;
+                const char* args[]{executable.c_str(), "--goto", target.c_str(), nullptr};
+                return LaunchEditor(args);
+            }
+        }
+    }
+#elif defined(__APPLE__)
     if (editor == "Xcode")
     {
         const char* args[]{"/usr/bin/xed", "--line", line.c_str(), file.c_str(), nullptr};
-        auto* process = SDL_CreateProcess(args, false);
-        if (!process)
-        {
-            return SDL_GetError();
-        }
-        SDL_DestroyProcess(process);
-        return {};
+        return LaunchEditor(args);
     }
 #endif
     std::string url = editor == "Cursor" ? "cursor://file" : "vscode://file";
