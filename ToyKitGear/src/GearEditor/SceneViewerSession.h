@@ -172,6 +172,20 @@ struct SceneViewer::Session
     std::string layoutStatus;
     std::vector<std::string> diagnostics;
 
+    void CheckScene(bool layoutDirty)
+    {
+        if (layoutDirty)
+        {
+            owner->PrepareDraftTerrains(draft.desc);
+        }
+        diagnostics = owner->CheckScene({
+            .layout = layoutDirty ? &draft.desc : nullptr,
+            .audio = audio.Dirty() ? &audio.Draft() : nullptr,
+            .hud = hud && hud->Dirty() ? &hud->hud : nullptr});
+        menu.Check(diagnostics);
+        direction.Check(paths, owner->GetSceneID(), draft.desc, diagnostics);
+    }
+
     // ID のないシーンや読込失敗時も空の下書きから別名保存できる。
     static const SceneLayoutDocument& LayoutSource(IScene& owner)
     {

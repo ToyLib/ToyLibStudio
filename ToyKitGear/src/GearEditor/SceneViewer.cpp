@@ -311,16 +311,7 @@ void SceneViewer::DrawPanel()
     const bool layoutDirty = session.LayoutDirty();
     if (ImGui::Button(Label("Check")))
     {
-        if (layoutDirty)
-        {
-            session.owner->PrepareDraftTerrains(session.draft.desc);
-        }
-        session.diagnostics = session.owner->CheckScene({
-            .layout = layoutDirty ? &session.draft.desc : nullptr,
-            .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,
-            .hud = session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr});
-        session.menu.Check(session.diagnostics);
-        session.direction.Check(session.paths, session.owner->GetSceneID(), session.draft.desc, session.diagnostics);
+        session.CheckScene(layoutDirty);
         ImGui::OpenPopup(Label("Scene Check"));
     }
     ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio, HUD, Menu and Direction drafts. Nothing is saved."));
@@ -352,59 +343,76 @@ void SceneViewer::DrawPanel()
         ImGui::SetItemTooltip("%s", Tr("Resumes or pauses the game while previewing the environment."));
     }
     ImGui::SameLine();
-    const bool envDirty = session.EnvironmentDirty();
-    const bool hudDirty = session.hud && session.hud->Dirty();
-    bool close = ImGui::Button((layoutDirty || session.audio.Dirty() || envDirty || hudDirty || session.menu.Dirty() || session.direction.Dirty()) ? Label("Discard & close") : Label("Close"));
+    struct Tab
+    {
+        SceneEditorTab id;
+        const char* label;
+        const char* modifiedLabel;
+        const char* widthLabel;
+        bool dirty{};
+        bool disabled{};
+        const char* help;
+    };
+    const bool codeLayout = session.HasCodeLayout();
+    const auto* env = session.owner->GetEnvironment();
+    const Tab tabs[] = {
+        {SceneEditorTab::Stage, Label("Stage"), Label("Stage *"), Tr("Stage *"),
+         layoutDirty, codeLayout,
+         Tr("Edits 2D backgrounds, terrain models and colliders. Saved together with Layout.")},
+        {SceneEditorTab::Layout, Label("Layout"), Label("Layout *"), Tr("Layout *"),
+         layoutDirty, codeLayout,
+         Tr("Edits character and object placement. Saved together with Stage.")},
+        {SceneEditorTab::Environment, Label("Environment"), Label("Environment *"), Tr("Environment *"),
+         session.EnvironmentDirty(), env && env->IsCodeDefined(),
+         Tr("Edits time, weather and lighting. Environment settings are saved separately.")},
+        {SceneEditorTab::Audio, Label("Audio"), Label("Audio *"), Tr("Audio *"),
+         session.audio.Dirty(), session.owner->HasCodeAudio(),
+         Tr("Previews the scene BGM and saves it to Audio.json.")},
+        {SceneEditorTab::HUD, "HUD", Label("HUD *"), Tr("HUD *"),
+         session.hud && session.hud->Dirty(), session.owner->HasCodeHud(),
+         Tr("Moves and resizes HUD boxes on the game screen.")},
+        {SceneEditorTab::Menu, Label("Menu"), Label("Menu *"), Tr("Menu *"),
+         session.menu.Dirty(), false,
+         Tr("Menu Designer")},
+        {SceneEditorTab::Direction, Label("Direction"), Label("Direction *"), Tr("Direction *"),
+         session.direction.Dirty(), false,
+         Tr("Cutscenes and boss battles")}
+    };
+    const bool dirty = std::ranges::any_of(tabs, [](const Tab& tab) { return tab.dirty; });
+    bool close = ImGui::Button(dirty ? Label("Discard & close") : Label("Close"));
     ImGui::SetItemTooltip("%s", Tr("Closes the editor. Unsaved Stage, Layout, Environment, Audio, HUD, Menu and Direction changes are discarded."));
     ImGui::Separator();
 
-    // 言語によって長さが違うので、文字の幅を確保してから余りを均等に配る。
-    const char* titles[] = {Tr("Stage *"), Tr("Layout *"), Tr("Environment *"), Tr("Audio *"), Tr("HUD *"), Tr("Menu *"), Tr("Direction *")};
-    float spare = ImGui::GetContentRegionAvail().x - 6 * ImGui::GetStyle().ItemSpacing.x;
-    for (const char* title : titles)
+    // 変更マークが付いてもタブ幅が変わらないようにする。
+    float spare = ImGui::GetContentRegionAvail().x - (std::size(tabs) - 1) * ImGui::GetStyle().ItemSpacing.x;
+    for (const auto& tab : tabs)
     {
-        spare -= ImGui::CalcTextSize(title).x;
+        spare -= ImGui::CalcTextSize(tab.widthLabel).x;
     }
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, theme::Primary());
-    auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
-        const int index = id == SceneEditorTab::Stage ? 0 : id == SceneEditorTab::Layout ? 1
-                        : id == SceneEditorTab::Environment ? 2 : id == SceneEditorTab::Audio ? 3 : id == SceneEditorTab::HUD ? 4 : id == SceneEditorTab::Menu ? 5 : 6;
-        const float tabWidth = ImGui::CalcTextSize(titles[index]).x + spare / 7;
-        if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()}))
+    for (size_t i = 0; i < std::size(tabs); ++i)
+    {
+        const auto& tab = tabs[i];
+        if (i != 0)
         {
-            SelectTab(id);
+            ImGui::SameLine();
         }
-        ImGui::SetItemTooltip("%s", help);
-    };
-    ImGui::BeginDisabled(session.HasCodeLayout());
-    tab(layoutDirty ? Label("Stage *") : Label("Stage"), SceneEditorTab::Stage, Tr("Edits 2D backgrounds, terrain models and colliders. Saved together with Layout."));
-    ImGui::SameLine();
-    tab(layoutDirty ? Label("Layout *") : Label("Layout"), SceneEditorTab::Layout, Tr("Edits character and object placement. Saved together with Stage."));
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    const auto* env = session.owner->GetEnvironment();
-    ImGui::BeginDisabled(env && env->IsCodeDefined());
-    tab(envDirty ? Label("Environment *") : Label("Environment"), SceneEditorTab::Environment, Tr("Edits time, weather and lighting. Environment settings are saved separately."));
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(session.owner->HasCodeAudio());
-    tab(session.audio.Dirty() ? Label("Audio *") : Label("Audio"), SceneEditorTab::Audio, Tr("Previews the scene BGM and saves it to Audio.json."));
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(session.owner->HasCodeHud());
-    tab(hudDirty ? Label("HUD *") : "HUD", SceneEditorTab::HUD, Tr("Moves and resizes HUD boxes on the game screen."));
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    tab(session.menu.Dirty() ? Label("Menu *") : Label("Menu"), SceneEditorTab::Menu, Tr("Menu Designer"));
-    ImGui::SameLine();
-    tab(session.direction.Dirty() ? Label("Direction *") : Label("Direction"), SceneEditorTab::Direction, Tr("Cutscenes and boss battles"));
+        ImGui::BeginDisabled(tab.disabled);
+        const float width = ImGui::CalcTextSize(tab.widthLabel).x + spare / std::size(tabs);
+        if (ImGui::Selectable(tab.dirty ? tab.modifiedLabel : tab.label, mTab == tab.id, 0, {width, ImGui::GetFrameHeight()}))
+        {
+            SelectTab(tab.id);
+        }
+        ImGui::SetItemTooltip("%s", tab.help);
+        ImGui::EndDisabled();
+    }
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();
 
     ImGui::PushID(static_cast<int>(mTab));
-    if (session.HasCodeLayout() || session.owner->HasCodeHud() || (env && env->IsCodeDefined()) || session.owner->HasCodeAudio())
+    if (std::ranges::any_of(tabs, [](const Tab& tab) { return tab.disabled; }))
     {
         ImGui::TextDisabled("%s", Tr("Disabled tabs are defined in C++."));
     }
