@@ -124,7 +124,7 @@
   },
   "weather": {
     "intensity": 1.0,
-    "overlay": true,
+    "overlay": false,
     "type": "CLEAR"
   }
 }

@@ -103,18 +103,21 @@
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarRupture": {
+      "weather": "STORM",
       "transitions": [{"event": "OniTaiji.CalamityRisen", "next": "IslandAltarCalamity"}],
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarCalamity": {
+      "weather": "STORM",
       "transitions": [{"event": "OniTaiji.CalamityLanded", "next": "IslandAltarBattle"}],
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarBattle": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
@@ -122,12 +125,14 @@
       "transitions": [{"event": "OniTaiji.CalamityHalf", "next": "IslandAltarTransform"}]
     },
     "IslandAltarTransform": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "UnfoldingCalamity": "Present"},
       "transitions": [{"event": "OniTaiji.WingsOpen", "next": "IslandAltarAwakened"}]
     },
     "IslandAltarAwakened": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
@@ -136,36 +141,42 @@
         "spawner": "CalamityAwakened", "objective": "CalamityAwakened", "next": "IslandAltarCoreExpose"}]
     },
     "IslandAltarCoreExpose": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "transitions": [{"event": "OniTaiji.CoreExposed", "next": "IslandAltarCoreLife"}]
     },
     "IslandAltarCoreLife": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCoreMemory"}]
     },
     "IslandAltarCoreMemory": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCorePurify"}]
     },
     "IslandAltarCorePurify": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCoreCleansing"}]
     },
     "IslandAltarCoreCleansing": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "transitions": [{"event": "OniTaiji.CorePurified", "next": "IslandAltarCoreSpirit"}]
     },
     "IslandAltarCoreSpirit": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 1.5},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
@@ -173,6 +184,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritReunion"}, "next": "IslandAltarCoreMark"}]
     },
     "IslandAltarCoreMark": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
@@ -180,6 +192,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MarkSurge"}, "next": "IslandAltarCoreOffer"}]
     },
     "IslandAltarCoreOffer": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
@@ -187,12 +200,14 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterSacrifice"}, "next": "IslandAltarCoreShadowRise"}]
     },
     "IslandAltarCoreShadowRise": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
       "transitions": [{"event": "OniTaiji.ShadowRisen", "next": "IslandAltarCoreShadowReady"}]
     },
     "IslandAltarCoreShadowReady": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
@@ -200,6 +215,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FinalChallenge"}, "next": "IslandAltarFinalBattle"}]
     },
     "IslandAltarFinalBattle": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
@@ -207,6 +223,7 @@
       "transitions": [{"event": "OniTaiji.ShadowSplit", "next": "IslandAltarFinalClones"}]
     },
     "IslandAltarFinalClones": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
@@ -215,6 +232,7 @@
         "spawner": "IslandAltarFinalClones", "objective": "IslandAltarFinalClones", "next": "IslandAltarFinalReturn"}]
     },
     "IslandAltarFinalReturn": {
+      "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
