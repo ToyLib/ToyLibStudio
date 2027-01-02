@@ -1,12 +1,6 @@
 {
   "initial": "Exploration",
   "phases": {
-    "Revisit": {
-      "time": {
-        "hour": 8,
-        "minute": 0
-      }
-    },
     "Exploration": {
       "interactions": {
         "Object/Peach": true
@@ -15,14 +9,8 @@
         "BunnyCamp": "Once",
         "CactoroCamp": "Once"
       },
-      "time": {
-        "duration": 0.0,
-        "hour": 13,
-        "minute": 40
-      },
       "transitions": [
         {
-          "count": 1,
           "event": "Item.Collected",
           "filter": {
             "dropId": "FieldPeaches",
@@ -56,10 +44,10 @@
     },
     "MidBoss": {
       "bgm": {
-        "fadeInSec": 0.35,
+        "fadeInSec": 0.3499999940395355,
         "file": "Definitions/BGM/Battle/MidBoss.ogg",
         "mode": "Play",
-        "volume": 0.13
+        "volume": 0.12999999523162842
       },
       "spawners": {
         "InumaruBoss": "Once"
@@ -70,6 +58,13 @@
           "next": "MasterEvent"
         }
       ]
+    },
+    "Revisit": {
+      "time": {
+        "duration": 0.0,
+        "hour": 20,
+        "minute": 0
+      }
     }
   }
 }

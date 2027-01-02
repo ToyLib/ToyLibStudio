@@ -1,10 +1,6 @@
 {
   "initial": "Exploration",
   "phases": {
-    "Revisit": {
-      "npcs": {"MountainGuardian": "Present"},
-      "time": {"hour": 8, "minute": 0}
-    },
     "Exploration": {
       "interactions": {
         "Object/Beacon": true
@@ -68,10 +64,10 @@
     },
     "MidBoss": {
       "bgm": {
-        "fadeInSec": 0.35,
+        "fadeInSec": 0.3499999940395355,
         "file": "Definitions/BGM/Battle/MidBoss.ogg",
         "mode": "Play",
-        "volume": 0.13
+        "volume": 0.12999999523162842
       },
       "spawners": {
         "LowerPath": "ExitStage",
@@ -84,6 +80,16 @@
           "next": "MasterEvent"
         }
       ]
+    },
+    "Revisit": {
+      "npcs": {
+        "MountainGuardian": "Present"
+      },
+      "time": {
+        "duration": 0.0,
+        "hour": 20,
+        "minute": 0
+      }
     },
     "SummitReady": {
       "events": [

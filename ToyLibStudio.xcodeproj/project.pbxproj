@@ -223,8 +223,8 @@
 				src/GearEditor/Layout/LayoutInspector.cpp,
 				src/GearEditor/Layout/LayoutMarkers.cpp,
 				src/GearEditor/Layout/LayoutPanel.cpp,
-				src/GearEditor/Menu/MenuEditor.cpp,
 				src/GearEditor/Menu/MenuEditor_Preview.cpp,
+				src/GearEditor/Menu/MenuEditor.cpp,
 				src/GearEditor/SceneSelector.cpp,
 				src/GearEditor/SceneViewer.cpp,
 			);

@@ -1,16 +1,13 @@
 {
-  "meshRendering": {
-    "toon": true
-  },
   "fog": {
     "base": {
       "color": [
         0.75,
-        0.84,
-        0.69
+        0.8399999737739563,
+        0.6899999976158142
       ],
-      "near": 32,
-      "far": 174
+      "far": 174.0,
+      "near": 32.0
     },
     "distanceScale": 1.0,
     "weatherEnabled": false
@@ -46,6 +43,17 @@
       ]
     }
   },
+  "meshRendering": {
+    "outline": {
+      "color": [
+        0.20000000298023224,
+        0.20000000298023224,
+        0.20000000298023224
+      ],
+      "factor": 1.0
+    },
+    "toon": true
+  },
   "particles": [],
   "sky": "Weather",
   "space": {
@@ -55,8 +63,8 @@
     "starDensity": 0.800000011920929
   },
   "time": {
-    "hour": 17,
-    "minute": 38,
+    "hour": 13,
+    "minute": 40,
     "restoreOnExit": false,
     "running": false,
     "scale": 1500.0
