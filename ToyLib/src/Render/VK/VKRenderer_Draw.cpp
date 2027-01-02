@@ -597,6 +597,7 @@ static void PushMeshMaterial(VkCommandBuffer cmd, VkPipelineLayout layout, const
     pc.overrideColor[1] = m.overrideColor.y;
     pc.overrideColor[2] = m.overrideColor.z;
     pc.overrideColor[3] = m.groundParam;
+    pc.specularStrength = m.specularStrength;
     vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                        0, sizeof(pc), &pc);
 }

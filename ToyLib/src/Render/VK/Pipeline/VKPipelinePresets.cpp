@@ -125,7 +125,7 @@ static void AddPC_ObjectMaterial(VKPipelineDesc& d)
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     pc.offset = 0;
-    pc.size   = 112;
+    pc.size   = sizeof(VKMeshPC);
     d.pushConstants.push_back(pc);
 }
 

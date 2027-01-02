@@ -41,10 +41,13 @@ static void TestMeshMaterial()
     auto map = std::make_shared<Texture>();
     material.SetDiffuseMap(map);
     material.SetDiffuseColor(Vector3{0.25f, 0.5f, 1});
+    CHECK(material.GetSpecularStrength() == 1.0f);
+    material.SetSpecularStrength(0.0f);
     material.SetSpecPower(17);
     const auto owners = map.use_count();
     auto regular = ResolveMeshMaterial(&material);
     CHECK(regular.useTexture && regular.map == map.get());
+    CHECK(regular.specularStrength == 0.0f);
     CHECK(regular.baseColor.x == 0.25f && regular.specPower == 17);
     material.SetUseTexture(false);
     CHECK(!ResolveMeshMaterial(&material).useTexture);

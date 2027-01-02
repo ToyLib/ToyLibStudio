@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "Animation/AnimationPlayer.h"
 #include "Asset/AssetManager.h"
+#include "Asset/Material/Material.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/Polygon.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -30,6 +31,8 @@ static void TestHeadPoses(toy::AssetManager& assets)
     // glTF の初期 TRS と inverseBindMatrices から独立に計算した値。
     // Blob の Head は初期状態で単位行列にならず、Idle 中央で回転が消える。
     CHECK(mesh.Load("ToyKit/Models/Monsters/Blob/Alien.gltf", &assets));
+    // roughnessFactor の省略値は 1。広いハイライトを出さない。
+    CHECK(mesh.GetMaterial(0) && mesh.GetMaterial(0)->GetSpecularStrength() == 0.0f);
     const auto head = mesh.BoneIndices().at("Head");
     mesh.ComputeBindPose(pose);
     CHECK(std::abs(pose.at(head).mat[2][1] - 0.1744064f) < 1.e-5f);
@@ -39,6 +42,8 @@ static void TestHeadPoses(toy::AssetManager& assets)
 
     // Cleric の Head ジョイント (node 2) と同名の固定メッシュ (node 1) は別物。
     CHECK(mesh.Load("ToyKit/Models/RPGCharacters/Cleric.gltf", &assets));
+    // Cleric は roughnessFactor が 0.9。
+    CHECK(mesh.GetMaterial(0) && std::abs(mesh.GetMaterial(0)->GetSpecularStrength() - 0.1f) < 1.e-5f);
     const auto joint = mesh.BoneIndices().at("Head");
     const auto& parts = mesh.SkinParts();
     const auto face = std::find_if(parts.begin(), parts.end(),

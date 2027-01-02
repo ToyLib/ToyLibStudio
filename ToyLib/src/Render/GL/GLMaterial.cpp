@@ -13,6 +13,7 @@ void BindGLMaterial(GLShader& shader, const ResolvedMeshMaterial& material,
     shader.SetVectorUniform(uniform::OverrideColor, material.overrideColor);
     shader.SetVectorUniform(uniform::BaseColor, material.baseColor);
     shader.SetFloatUniform(uniform::SpecPower, material.specPower);
+    shader.SetFloatUniform("uSpecularStrength", material.specularStrength);
     if (auto* map = material.map ? material.map : fallback)
     {
         map->SetActive(unit);

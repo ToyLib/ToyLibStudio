@@ -24,6 +24,7 @@ public:
 
     //--- 光沢（スペキュラー強度） ---------------------------
     void SetSpecPower(float power) { mShininess = power; }
+    void SetSpecularStrength(float strength) { mSpecularStrength = strength; }
 
     //--- カラー設定 -----------------------------------------
     void SetDiffuseColor(const Vector3& color)  { mDiffuseColor  = color; }
@@ -46,6 +47,7 @@ public:
     bool GetOverrideColor() const           { return mOverrideColor; }
 
     float GetSpecPower() const              { return mShininess; }
+    float GetSpecularStrength() const { return mSpecularStrength; }
 
     // “意思” + 実体 の両方を見て最終判定するのが安全
     bool WantsUseTexture() const            { return mUseTexture; }
@@ -60,6 +62,7 @@ private:
 
     //--- 光沢値（Phong/Blinn 用） ----------------------------
     float mShininess{32.0f};
+    float mSpecularStrength{1.0f};
 
     //--- マテリアルカラーセット -----------------------------
     Vector3 mAmbientColor{0.5f, 0.5f, 0.5f};

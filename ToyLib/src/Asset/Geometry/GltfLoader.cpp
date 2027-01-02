@@ -580,6 +580,7 @@ void Mesh::GltfLoader::Materials()
             material->SetDiffuseColor(Vector3(color[0], color[1], color[2]));
             const float gloss = 1.f - pbr.roughness_factor;
             material->SetSpecPower(gloss * gloss * 1000.f);
+            material->SetSpecularStrength(gloss);
             texture = pbr.base_color_texture.texture;
             Require(!texture || pbr.base_color_texture.texcoord == 0, "only TEXCOORD_0 is supported");
         }

@@ -59,6 +59,7 @@ uniform sampler2DShadow uSpotShadow1;
 
 uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
+uniform float uSpecularStrength;
 // メッシュ全体のフェードに使う不透明度。
 uniform float uGroundTile;
 uniform bool uRepeatUV;
@@ -112,7 +113,7 @@ vec3 ComputeLighting(vec3 N, vec3 V, vec3 L)
             specIntensity = step(toonSpecThreshold, specIntensity);
 
             result += uScene.dirDiffuse.xyz * diffIntensity;
-            result += uScene.dirSpecular.xyz * specIntensity;
+            result += uScene.dirSpecular.xyz * specIntensity * uSpecularStrength;
         }
         else
         {
@@ -122,7 +123,7 @@ vec3 ComputeLighting(vec3 N, vec3 V, vec3 L)
                 uScene.dirSpecular.xyz *
                 pow(max(dot(reflect(-L, N), V), 0.0), specPower);
 
-            result += diffuse + specular;
+            result += diffuse + specular * uSpecularStrength;
         }
     }
 
@@ -187,7 +188,7 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten, vec4 spo
         specIntensity = step(toonSpecThreshold, specIntensity);
 
         result += colorIntensity.xyz * diffIntensity;
-        result += colorIntensity.xyz * specIntensity;
+        result += colorIntensity.xyz * specIntensity * uSpecularStrength;
     }
     else
     {
@@ -198,7 +199,7 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten, vec4 spo
 
         vec3 specular = colorIntensity.xyz * spec;
 
-        result += diffuse + specular;
+        result += diffuse + specular * uSpecularStrength;
     }
 
     return result * colorIntensity.w * attenuation;

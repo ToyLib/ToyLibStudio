@@ -104,11 +104,16 @@ auto material = std::make_shared<toy::Material>();
 material->SetDiffuseMap(texture);
 material->SetDiffuseColor(Vector3(0.8f, 0.6f, 0.4f));
 material->SetSpecPower(32.0f);
+material->SetSpecularStrength(0.5f);
 material->SetUseTexture(true);
 material->SetOverrideColor(true, Vector3(1, 0, 0));
 ```
 
 この例では材質を共有する全メッシュが赤になる。輪郭など個別の描画で Payload に色を指定すると、その描画だけ Payload の色を使う。通常の見た目に戻すには `SetOverrideColor(false, Vector3(0, 0, 0))` を呼ぶ。通常メッシュではテクスチャが有効ならその色を使い、無効なら DiffuseColor を使う。地面のタイル描画ではテクスチャと DiffuseColor を乗算する。
+
+`SetSpecPower` はハイライトの鋭さ、`SetSpecularStrength` は強さを指定する。強さの既定値は 1 で、0 なら鏡面反射を消す。`GetSpecularStrength()` で値を取得できる。GL・Vulkan ともに Toon の場合は段階化した後に強さを掛ける。
+
+glTF の `pbrMetallicRoughness` は Phong 用に近似する。`gloss = 1 - roughnessFactor` とし、強さには gloss、鋭さには `1000 × gloss²` を使う。このブロック内で粗さを省略すると 1 として扱う。
 
 ### Phase 4 の検証
 

@@ -31,6 +31,7 @@ struct VKMeshPC
     float baseColor_useTex[4];  // w = useTex
     float misc[4];              // x=specPower y=toon z=overrideEnabled w=alpha
     float overrideColor[4];
+    float specularStrength{};
 };
 
 struct VKShadowPC

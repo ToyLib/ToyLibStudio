@@ -11,6 +11,7 @@ struct ResolvedMeshMaterial
     Vector3 overrideColor{0, 0, 0};
     Texture* map{};
     float specPower{64};
+    float specularStrength{1.0f};
     float opacity{1};
     float groundParam{};
     bool toon{};
@@ -27,6 +28,7 @@ inline ResolvedMeshMaterial ResolveMeshMaterial(const Material* material)
         result.repeatUV = material->RepeatUV();
         result.baseColor = material->GetDiffuseColor();
         result.specPower = material->GetSpecPower();
+        result.specularStrength = material->GetSpecularStrength();
         result.map = material->GetDiffuseTextureHandle().ptr;
         result.overrideEnabled = material->GetOverrideColor();
         result.overrideColor = material->GetUniformColor();

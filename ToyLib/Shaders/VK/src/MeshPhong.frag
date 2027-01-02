@@ -64,6 +64,7 @@ layout(push_constant) uniform PC
     vec4 baseColor_useTex; // rgb=baseColor, a=useTex
     vec4 misc;             // x=specPower y=toon z=overrideEnabled w=alpha
     vec4 overrideColor;
+    float specularStrength;
 } pc;
 
 //======================================================================
@@ -92,14 +93,14 @@ vec3 ComputeDirLight(vec3 N, vec3 V, vec3 L, float specPower, float toon)
         specIntensity = step(toonSpecThreshold, specIntensity);
 
         return uScene.dirDiffuse.xyz * diffIntensity +
-               uScene.dirSpecular.xyz * specIntensity;
+               uScene.dirSpecular.xyz * specIntensity * pc.specularStrength;
     }
     else
     {
         vec3 diffuse  = uScene.dirDiffuse.xyz * NdotL;
         vec3 specular = uScene.dirSpecular.xyz *
                         pow(max(dot(reflect(-L, N), V), 0.0), specPower);
-        return diffuse + specular;
+        return diffuse + specular * pc.specularStrength;
     }
 }
 
@@ -162,7 +163,7 @@ vec3 ComputePointLight(PointLight light, vec4 spot, vec3 N, vec3 V, vec3 fragPos
 
         // GL版：diff/specとも同色（同色ハイライト）
         result += color * diffIntensity;
-        result += color * specIntensity;
+        result += color * specIntensity * pc.specularStrength;
     }
     else
     {
@@ -172,7 +173,7 @@ vec3 ComputePointLight(PointLight light, vec4 spot, vec3 N, vec3 V, vec3 fragPos
         float spec = pow(max(dot(V, R), 0.0), specPower);
         vec3 specular = color * spec;
 
-        result += diffuse + specular;
+        result += diffuse + specular * pc.specularStrength;
     }
 
     return result * intensity * attenuation;
