@@ -13,6 +13,7 @@
 #include <array>
 #include <chrono>
 #include <fstream>
+#include <SDL3/SDL_init.h>
 
 namespace
 {
@@ -261,12 +262,15 @@ void RunLaunchModeTests()
             CHECK(flow.CurrentScene()->Phases().Current() == "Night");
             flow.Update(2.f);
             CHECK(!game.GetUIStack()->IsGamePaused());
+            const auto sourceLine = __LINE__ + 1;
             flow.EmitSignal("Scenario.Finished", {{"eventID", "TraceTest"}});
             flow.GetEventBus().Dispatch();
             CHECK(history == flow.WatchPhases() && !history->Records().empty());
             const auto& last = history->Records().back();
             CHECK(last.scene == "Run" && last.decision.state.phase == "Night");
             CHECK(last.event.name == "Scenario.Finished");
+            CHECK(last.location.line() == sourceLine);
+            CHECK(std::filesystem::path(last.location.file_name()).filename() == "LaunchModeTests.cpp");
             CHECK(kit::gear::ImGuiSystem::Get(game)->CanEditScenes());
         }
         game.ShutdownGame();
@@ -278,6 +282,24 @@ void RunLaunchModeTests()
         CHECK(back.phaseHistory == history);
         CHECK(back.playableProjects.size() == 1 && back.playableProjects.front() == "Game/OniTaiji");
     };
+    // F11 からの通常起動時も履歴とジャンプ先を次の Designer へ渡す。
+    {
+        CHECK(SDL_Init(SDL_INIT_EVENTS));
+        auto app = launch({"--game", "OniTaiji"});
+        auto& game = dynamic_cast<Game&>(*app);
+        game.SetDeveloperMode(true);
+        game.InitGame();
+        auto history = game.GetGameFlow().WatchPhases();
+        launcher::OpenPhaseDesigner(game, {kit::gear::PhaseJump::Target::Progress, "QuestCount"}, history);
+        CHECK(SDL_HasEvent(SDL_EVENT_QUIT) && options.nextGame == "FlowDesigner");
+        game.ShutdownGame();
+        app.reset();
+        auto designer = launch({"--game", "OniTaiji"});
+        const auto back = std::exchange(launcher::AssetLaunch::Current(), {});
+        CHECK(designer && back.phaseHistory == history && back.phaseJump);
+        CHECK(back.phaseJump->name == "QuestCount" && fs::equivalent(back.game, project));
+        SDL_QuitSubSystem(SDL_INIT_EVENTS);
+    }
     play(false, "Title");
     play(true, "Run");
     kit::FlowDocument definition;

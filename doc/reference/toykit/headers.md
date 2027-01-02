@@ -20,7 +20,7 @@
 | [`GearEditor/Environment/EnvironmentEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) | `EnvironmentEditor` | 個別 |
 | [`GearEditor/Environment/LocalLightEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/LocalLightEditor.h) | — | 個別 |
 | [`GearEditor/Environment/ParticleEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/ParticleEditor.h) | — | 個別 |
-| [`GearEditor/PhaseMonitor.h`](../../../ToyKitGear/include/GearEditor/PhaseMonitor.h) | `PhaseMonitor` | 個別 |
+| [`GearEditor/PhaseMonitor.h`](../../../ToyKitGear/include/GearEditor/PhaseMonitor.h) | `PhaseJump`, `PhaseMonitor` | 個別 |
 | [`GearEditor/PreviewGuides.h`](../../../ToyKitGear/include/GearEditor/PreviewGuides.h) | `PreviewGuides` | 個別 |
 | [`GearEditor/SceneSelector.h`](../../../ToyKitGear/include/GearEditor/SceneSelector.h) | `SceneSelector` | 個別 |
 | [`GearEditor/SceneViewer.h`](../../../ToyKitGear/include/GearEditor/SceneViewer.h) | `SceneViewer` | 個別 |

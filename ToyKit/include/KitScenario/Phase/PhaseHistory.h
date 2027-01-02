@@ -3,6 +3,7 @@
 #include "KitScenario/Phase/PhaseController.h"
 #include <chrono>
 #include <deque>
+#include <source_location>
 
 namespace toy::kit
 {
@@ -39,20 +40,21 @@ struct PhaseRecord
     Event event;
     PhaseDecision decision;
     double seconds{};
+    std::source_location location{};
 };
 
 class PhaseHistory
 {
 public:
     static constexpr size_t kCapacity{200};
-    PhaseRecord& Append(const std::string& scene, const Event& event)
+    PhaseRecord& Append(const std::string& scene, const Event& event, std::source_location location = {})
     {
         if (mRecords.size() == kCapacity)
         {
             mRecords.pop_front();
         }
         const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - mStart;
-        return mRecords.emplace_back(PhaseRecord{++mNumber, scene, event, {}, elapsed.count()});
+        return mRecords.emplace_back(PhaseRecord{++mNumber, scene, event, {}, elapsed.count(), location});
     }
     const auto& Records() const { return mRecords; }
     void Clear() { mRecords.clear(); }

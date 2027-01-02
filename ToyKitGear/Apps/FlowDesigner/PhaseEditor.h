@@ -26,6 +26,8 @@ struct PhaseEditor
     std::vector<std::string> tracks;
     bool focus{};
     int focusRoute{-1};
+    int markedRoute{-1};
+    double markUntil{};
 
     void ScanScenes(const toy::kit::DefinitionPaths& paths)
     {
@@ -39,6 +41,7 @@ struct PhaseEditor
 
     void Select(std::string id)
     {
+        markedRoute = -1;
         selected = std::move(id);
         problem.clear();
     }
@@ -202,10 +205,21 @@ struct PhaseEditor
             for (int i = 0; i < static_cast<int>(items.size()); ++i)
             {
                 ImGui::PushID(i);
-                if (i == focusRoute && std::string_view(key) == "transitions")
+                if constexpr (std::is_same_v<T, toy::kit::PhaseTransition>)
                 {
-                    ImGui::SetScrollHereY(.15f);
-                    focusRoute = -1;
+                    if (i == focusRoute)
+                    {
+                        markedRoute = i;
+                        markUntil = ImGui::GetTime() + 3.0;
+                    }
+                    const auto color = i == markedRoute && ImGui::GetTime() < markUntil
+                        ? toy::kit::gear::theme::Accent() : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
+                    ImGui::TextColored(color, "遷移 %d", i + 1);
+                    if (i == focusRoute)
+                    {
+                        ImGui::SetScrollHereY(.15f);
+                        focusRoute = -1;
+                    }
                 }
                 draw(items[i]);
                 const bool remove = ImGui::SmallButton(Label("Remove"));

@@ -12,6 +12,37 @@ struct Workspace : Navigation
     ProjectTree browser{*this};
     ScenarioEditor scenarioEditor{*this};
     std::function<void()> playPhase;
+    void FollowLive(const toy::kit::gear::PhaseJump& jump)
+    {
+        using Target = toy::kit::gear::PhaseJump::Target;
+        using Paths = toy::kit::DefinitionPaths;
+        showHistory = false;
+        if (jump.target != Target::Transition)
+        {
+            eventPanel.FocusDefinition(jump.name, jump.target == Target::Progress);
+            return;
+        }
+        Try([&]
+        {
+            if (!Paths::ValidId(jump.scene))
+            {
+                throw std::runtime_error("シーン ID を確認してください。");
+            }
+            const auto file = project.Paths().Source(Paths::ScenePath(jump.scene, Paths::SceneFile::Phases));
+            FollowPhase(file, jump.name, jump.index, [jump](const auto& draft)
+            {
+                const auto& data = draft.data.phases;
+                const auto it = data.find(jump.name);
+                if (it == data.end() || jump.index < 0 ||
+                    static_cast<size_t>(jump.index) >= it->second.transitions.size() ||
+                    it->second.transitions[jump.index] != jump.route)
+                {
+                    throw std::runtime_error("履歴と一致する遷移設定がありません。 " + jump.scene + " / " + jump.name);
+                }
+            });
+        });
+    }
+
     toy::kit::gear::PhaseMonitor monitor;
     std::shared_ptr<toy::kit::PhaseHistory> history;
     fs::path historyProject;
@@ -210,6 +241,10 @@ struct Workspace : Navigation
                 }
                 ImGui::End();
             }
+        }
+        if (auto jump = monitor.TakeJump())
+        {
+            FollowLive(*jump);
         }
         if (auto ref = eventPanel.TakeJump())
         {

@@ -1,3 +1,4 @@
+#include "Engine/Core/StartupSettings.h"
 #include "GearUI/Theme.h"
 #include "GearUI/Text.h"
 #include "SettingsPanel.h"
@@ -28,6 +29,7 @@ enum class Kind
     Bool,
     Backend,
     Theme,
+    SourceEditor,
     Language, // "ja" か "en"
     Vector3,
     Color3
@@ -53,6 +55,7 @@ constexpr Field APPLICATION_FIELDS[] = {
     {"Developer tools", "/developerMode/enabled", "Developer mode", Kind::Bool},
     {nullptr, "/developerMode/editorWindow", "Open editor in a separate window", Kind::Bool},
     {nullptr, "/developerMode/language", "Tool language", Kind::Language},
+    {nullptr, "/developerMode/sourceEditor", "Source editor", Kind::SourceEditor},
     {nullptr, "/developerMode/theme", "Tool theme", Kind::Theme},
 };
 
@@ -153,6 +156,27 @@ bool DrawField(ordered_json& data, const Field& field)
     {
         bool value = ReadValue(data, path, false);
         return ImGui::Checkbox(Label(field.label), &value) && WriteValue(data, path, value);
+    }
+    case Kind::SourceEditor:
+    {
+        const auto value = ReadValue(data, path, toy::StartupSettings{}.sourceEditor);
+        bool changed{};
+        if (ImGui::BeginCombo(Label(field.label), value.c_str()))
+        {
+            for (const char* choice : {
+#ifdef __APPLE__
+                "Xcode",
+#endif
+                "VS Code", "Cursor"})
+            {
+                if (ImGui::Selectable(choice, value == choice))
+                {
+                    changed = WriteValue(data, path, std::string(choice));
+                }
+            }
+            ImGui::EndCombo();
+        }
+        return changed;
     }
     case Kind::Backend:
     {

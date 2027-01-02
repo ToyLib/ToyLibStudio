@@ -57,25 +57,27 @@ Connection EventBus::ConnectActor(std::uint64_t id, Slot slot)
     return Add({{}, EventScope::Self, id, std::move(slot)});
 }
 
-void EventBus::EmitSignal(std::string_view name, EventPayload payload, EventSource source)
+void EventBus::EmitSignal(std::string_view name, EventPayload payload, EventSource source,
+                          std::source_location location)
 {
-    EmitSignal(EventEmissionDesc{std::string(name),std::move(payload),{}},std::move(source));
+    EmitSignal(EventEmissionDesc{std::string(name),std::move(payload),{}}, std::move(source), 0, location);
 }
 
-void EventBus::EmitSignal(EventEmissionDesc emission, EventSource source, std::uint64_t targetId)
+void EventBus::EmitSignal(EventEmissionDesc emission, EventSource source, std::uint64_t targetId,
+                          std::source_location location)
 {
-    Enqueue(registry.Make(std::move(emission),std::move(source),targetId));
+    Enqueue(registry.Make(std::move(emission),std::move(source),targetId), location);
 }
 
-void EventBus::EmitSignal(Event event)
+void EventBus::EmitSignal(Event event, std::source_location location)
 {
     registry.Validate(event);
-    Enqueue(std::move(event));
+    Enqueue(std::move(event), location);
 }
 
-void EventBus::Enqueue(Event event)
+void EventBus::Enqueue(Event event, std::source_location location)
 {
-    Pending item{std::move(event), scene, phase, {}, lastSubscription, origin};
+    Pending item{std::move(event), location, scene, phase, {}, lastSubscription, origin};
     const auto& e = item.event;
     // 個体は発行時の接続を記録する。同じ ID で再生成されても転送しない。
     if (e.scope == EventScope::Self || e.scope == EventScope::Target || e.scope == EventScope::Broadcast)
@@ -152,7 +154,7 @@ void EventBus::Dispatch()
             (e.scope != EventScope::Phase || item.phase == phase))
         {
             auto handle = progress;
-            handle(e, item.phase == phase);
+            handle(e, item.phase == phase, item.location);
         }
     }
 }

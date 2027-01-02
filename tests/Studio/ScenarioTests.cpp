@@ -457,8 +457,35 @@ void IntegratedWorkspace()
     draw();
     draw();
     CHECK(ImGui::FindWindowByName("Phase Designer / 前回の実行履歴"));
+    using Jump = toy::kit::gear::PhaseJump;
+    Jump route{Jump::Target::Transition, "Revisit", "Field", 0, record.decision.state.routes.at(0).route};
+    work.FollowLive(route);
+    CHECK(!work.error && !work.showHistory && work.view == View::Scene);
+    CHECK(work.phases.selected == "Revisit" && work.phases.focusRoute == 0);
+    draw();
+    CHECK(work.phases.focusRoute == -1 && work.phases.markedRoute == 0);
+    route.route.conditions.clear();
+    work.FollowLive(route);
+    CHECK(work.error && work.phases.focusRoute == -1);
+    work.ShowFlow();
     work.showHistory = false;
     work.history.reset();
+    auto checkDefinition = [&](Jump::Target target, const char* name, std::string_view child)
+    {
+        work.FollowLive({target, name});
+        draw();
+        draw();
+        draw();
+        CHECK(ctx->OpenPopupStack.Size == 1);
+        CHECK(std::ranges::any_of(ctx->Windows, [&](const auto* window)
+        {
+            return window->Active && std::string_view(window->Name).find(child) != std::string_view::npos;
+        }));
+        ImGui::ClosePopupToLevel(0, false);
+    };
+    checkDefinition(Jump::Target::Progress, "PurifiedRegions", "/ProgressKeys");
+    checkDefinition(Jump::Target::Event, "OniTaiji.RegionPurified", "/Details");
+    checkDefinition(Jump::Target::Event, "Scenario.Finished", "/Details");
     draw();
     // 表示領域を超えるグラフは両軸をスクロールでき、保存対象の座標は変わらない。
     draw();

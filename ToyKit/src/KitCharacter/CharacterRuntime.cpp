@@ -348,8 +348,9 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.name}});
     }
     // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
-    context.emitSignal = [this](EventEmissionDesc emission) {
-        EmitSignal(std::move(emission));
+    context.emitSignal = [this](EventEmissionDesc emission, std::source_location location)
+    {
+        EmitSignal(std::move(emission), location);
     };
     machine.Start(definition.initial, std::move(ids), [this, inherit = std::move(registry.inheritFlight)]
         (const auto& id, Phase phase, const Transition* change)
@@ -388,10 +389,10 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     starting = false;
 }
 
-void CharacterRuntime::EmitSignal(EventEmissionDesc emission)
+void CharacterRuntime::EmitSignal(EventEmissionDesc emission, std::source_location location)
 {
     // 初回 Enter ではレジストリが未接続のため、発行時点の標的を保持する。
-    PendingSignal signal{std::move(emission),{actorId,body.GetTargetHandle().InstanceId(),context.owner,body.PlacementId()},0};
+    PendingSignal signal{std::move(emission),{actorId,body.GetTargetHandle().InstanceId(),context.owner,body.PlacementId()},0, location};
     if (!signal.emission.scope || signal.emission.scope == EventScope::Target)
     {
         const auto* locked = body.GetLockedTarget();
@@ -416,7 +417,7 @@ void CharacterRuntime::Send(EventBus& bus, PendingSignal signal)
         return;
     }
     bus.EmitSignal(std::move(signal.emission),std::move(signal.source),
-                   scope == EventScope::Target ? signal.target : 0);
+                   scope == EventScope::Target ? signal.target : 0, signal.location);
 }
 
 void EventInbox::Push(const Event& event)

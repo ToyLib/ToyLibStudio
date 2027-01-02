@@ -4,11 +4,63 @@
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <sstream>
+#include "Engine/Core/StartupSettings.h"
+#include <SDL3/SDL.h>
+#include <filesystem>
 
 namespace toy::kit::gear
 {
 namespace
 {
+std::string OpenSource(std::source_location location)
+{
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const auto file = fs::absolute(fs::path(location.file_name()), ec);
+    if (ec || !fs::is_regular_file(file, ec))
+    {
+        return std::string("ソースが見つかりません  ") + location.file_name();
+    }
+    const auto editor = ReadStartupSettings().sourceEditor;
+    const auto line = std::to_string(location.line());
+#ifdef __APPLE__
+    if (editor == "Xcode")
+    {
+        const char* args[]{"/usr/bin/xed", "--line", line.c_str(), file.c_str(), nullptr};
+        auto* process = SDL_CreateProcess(args, false);
+        if (!process)
+        {
+            return SDL_GetError();
+        }
+        SDL_DestroyProcess(process);
+        return {};
+    }
+#endif
+    std::string url = editor == "Cursor" ? "cursor://file" : "vscode://file";
+    const auto path = file.generic_u8string();
+    if (!path.starts_with(u8"/"))
+    {
+        url += '/';
+    }
+    constexpr char kHex[]{"0123456789ABCDEF"};
+    for (const auto c : path)
+    {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+            std::u8string_view(u8"/:._~-").find(c) != std::u8string_view::npos)
+        {
+            url += static_cast<char>(c);
+        }
+        else
+        {
+            url += '%';
+            url += kHex[c >> 4];
+            url += kHex[c & 15];
+        }
+    }
+    url += ":" + line;
+    return SDL_OpenURL(url.c_str()) ? "" : SDL_GetError();
+}
+
 std::string Value(const EventValue& value)
 {
     std::ostringstream out;
@@ -69,7 +121,8 @@ std::string Outcome(const PhaseRecord& record)
     return named ? "フィルター不一致" : "対象遷移なし";
 }
 
-void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const PhaseDecision* decision)
+void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const PhaseDecision* decision,
+                std::optional<PhaseJump>& jump)
 {
     ImGui::SeparatorText("進行キー");
     auto show = [&](const std::string& id, const std::string& label)
@@ -88,6 +141,12 @@ void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const
         }
         ImGui::TextColored(changed ? theme::Accent() : ImGui::GetStyleColorVec4(ImGuiCol_Text),
                            "%s   %s", label.c_str(), value.c_str());
+        ImGui::PushID(id.c_str());
+        if (ImGui::SmallButton("進行キー定義"))
+        {
+            jump = PhaseJump{PhaseJump::Target::Progress, id};
+        }
+        ImGui::PopID();
         if (id != label)
         {
             ImGui::TextDisabled("%s", id.c_str());
@@ -124,7 +183,8 @@ void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const
     }
 }
 
-void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record)
+void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record, const std::string& scene,
+                std::optional<PhaseJump>& jump)
 {
     if (state.routes.empty())
     {
@@ -142,6 +202,12 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record)
         ImGui::PushStyleColor(ImGuiCol_Text, chosen ? theme::Accent() : theme::Info());
         ImGui::TextWrapped("%zu  %s → %s", i + 1, when.event.c_str(), route.next.c_str());
         ImGui::PopStyleColor();
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::SmallButton("遷移設定"))
+        {
+            jump = PhaseJump{PhaseJump::Target::Transition, state.phase, scene, static_cast<int>(i), route};
+        }
+        ImGui::PopID();
         if (chosen)
         {
             ImGui::TextColored(theme::Accent(), "この遷移を実行");
@@ -208,6 +274,15 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record)
 
 void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, GameFlow* flow)
 {
+    std::optional<PhaseJump> request;
+    if (!mError.empty())
+    {
+        ImGui::TextWrapped("%s", mError.c_str());
+        if (ImGui::SmallButton("閉じる"))
+        {
+            mError.clear();
+        }
+    }
     const auto& records = history.Records();
     auto* scene = flow ? flow->CurrentScene() : nullptr;
     ImGui::TextColored(theme::Accent(), "%s", flow ? "LIVE  /  Phase Designer" : "Phase Designer  /  前回の実行");
@@ -282,6 +357,22 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         ImGui::TextWrapped("%s / %s", record.scene.c_str(), record.decision.state.phase.c_str());
         ImGui::TextWrapped("%s   [%s]", record.event.name.c_str(), ToString(record.event.scope));
         ImGui::TextColored(record.decision.selected ? theme::Accent() : theme::Warning(), "%s", Outcome(record).c_str());
+        if (ImGui::SmallButton("イベント定義"))
+        {
+            request = PhaseJump{PhaseJump::Target::Event, record.event.name};
+        }
+        const auto location = record.location;
+        if (location.line() && *location.file_name())
+        {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("発火元 C++"))
+            {
+                mError = OpenSource(location);
+            }
+            ImGui::SetItemTooltip("%s:%u\n%s", location.file_name(), location.line(), location.function_name());
+            const auto path = std::string_view(location.file_name());
+            ImGui::TextWrapped("%s:%u", path.substr(path.find_last_of("/\\") + 1).data(), location.line());
+        }
         const auto& source = record.event.source;
         if (source.instanceId || !source.definitionId.empty() || !source.placementId.empty())
         {
@@ -292,9 +383,9 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         {
             ImGui::TextWrapped("%s = %s", name.c_str(), Value(value).c_str());
         }
-        DrawValues(record.decision.state, registry, &record.decision);
+        DrawValues(record.decision.state, registry, &record.decision, request);
         ImGui::SeparatorText("判定時の遷移条件");
-        DrawRoutes(record.decision.state, &record);
+        DrawRoutes(record.decision.state, &record, record.scene, request);
     }
     else
     {
@@ -309,15 +400,40 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         if (scene)
         {
             const auto state = scene->Phases().Inspect();
-            DrawValues(state, registry, nullptr);
+            DrawValues(state, registry, nullptr, request);
             ImGui::SeparatorText("次の遷移条件");
-            DrawRoutes(state, nullptr);
+            DrawRoutes(state, nullptr, scene->GetSceneID(), request);
         }
         else
         {
             ImGui::TextDisabled("シーン読み込み中");
         }
         ImGui::EndChild();
+    }
+    if (request && !flow)
+    {
+        mJump = std::move(request);
+    }
+    else if (request)
+    {
+        mConfirm = std::move(request);
+        ImGui::OpenPopup("設定へ移動");
+    }
+    if (ImGui::BeginPopupModal("設定へ移動", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::TextUnformatted("再生を終了して Phase Designer で設定を開きますか？");
+        if (ImGui::Button("終了して開く"))
+        {
+            mJump = std::exchange(mConfirm, std::nullopt);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("キャンセル"))
+        {
+            mConfirm.reset();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
 }
 }

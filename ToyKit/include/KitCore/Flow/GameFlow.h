@@ -54,10 +54,14 @@ public:
     }
     bool RegisterScene(std::string id, IScene::ReloadFactory create);
     bool StartFlow(FlowDefinition definition);
-    void EmitSignal(EventEmissionDesc emission) { mBus->EmitSignal(std::move(emission)); }
-    void EmitSignal(std::string_view name, EventPayload payload = {})
+    void EmitSignal(EventEmissionDesc emission, std::source_location location = std::source_location::current())
     {
-        mBus->EmitSignal(name, std::move(payload));
+        mBus->EmitSignal(std::move(emission), {}, 0, location);
+    }
+    void EmitSignal(std::string_view name, EventPayload payload = {},
+                    std::source_location location = std::source_location::current())
+    {
+        mBus->EmitSignal(name, std::move(payload), {}, location);
     }
     bool HasScene(const std::string& id) const;
     std::vector<std::string> RegisteredSceneIDs() const;

@@ -164,9 +164,10 @@ void IScene::Init(const SceneContext& ctx)
     }
 
     // 初期化中のイベントにも対応できるよう、フェーズ、シーン遷移、作品側の順に処理を委ねる。
-    mEvents->progress = [this](const Event& event, bool samePhase) {
+    mEvents->progress = [this](const Event& event, bool samePhase, std::source_location location)
+    {
         auto history = mFlow ? mFlow->mPhaseHistory.lock() : nullptr;
-        auto* decision = history ? &history->Append(mSceneID, event).decision : nullptr;
+        auto* decision = history ? &history->Append(mSceneID, event, location).decision : nullptr;
         const bool changing = mFlow && mFlow->mPendingScene;
         const bool enabled = !changing && AllowPhaseProgress();
         if (decision && !enabled)

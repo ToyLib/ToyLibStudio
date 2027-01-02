@@ -129,6 +129,28 @@ std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
         if (mFlow)
         {
             monitor->Draw(*history, mFlow->GetEventRegistry(), mFlow);
+            if (auto jump = monitor->TakeJump())
+            {
+                if (HasSession())
+                {
+                    monitor->ReportError("先にシーンの編集を終了してください。");
+                }
+                else if (!onPhaseJump)
+                {
+                    monitor->ReportError("Studio からゲームを起動してください。");
+                }
+                else
+                {
+                    try
+                    {
+                        onPhaseJump(*jump, history);
+                    }
+                    catch (const std::exception& e)
+                    {
+                        monitor->ReportError(e.what());
+                    }
+                }
+            }
         }
     };
     auto fallback = [this, gui, draw]()

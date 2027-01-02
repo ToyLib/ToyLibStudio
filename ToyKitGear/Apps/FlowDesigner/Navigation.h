@@ -390,6 +390,34 @@ struct Navigation
         });
     }
 
+    void FollowPhase(const fs::path& file, const std::string& phase, int index,
+                     std::function<void(const PhaseDraft&)> validate)
+    {
+        const bool replace = file != phases.draft.file;
+        ConfirmReplace(replace && phases.draft.Dirty(), [this, file, phase, index, replace, validate]
+        {
+            PhaseDraft next;
+            if (replace)
+            {
+                next.Open(project.Paths(), file.parent_path());
+            }
+            validate(replace ? next : phases.draft);
+            if (replace)
+            {
+                phases.draft = std::move(next);
+            }
+            SyncScene(phases.draft.file.parent_path());
+            phases.Select(phase);
+            phases.focus = true;
+            phases.matrix = false;
+            phases.focusRoute = index;
+            view = View::Scene;
+            fromPhase = false;
+            tree.scope = ScenarioScope::Scene;
+            revealBranch = true;
+        });
+    }
+
     void FollowReference(const toy::kit::CatalogReference& ref)
     {
         using namespace toy::kit;
@@ -398,16 +426,26 @@ struct Navigation
         {
             return;
         }
-        const bool gameFlow = ref.use == EventUse::SceneTransition;
-        const bool replace = scenario ? ref.file != doc.file : !gameFlow && ref.file != phases.draft.file;
-        ConfirmReplace(replace && (scenario ? doc.Dirty() : phases.draft.Dirty()), [this, ref, scenario, gameFlow, replace] {
+        if (ref.use == EventUse::PhaseTransition)
+        {
+            FollowPhase(ref.file, ref.location.ownerID, ref.location.routeIndex, [ref](const PhaseDraft& draft)
+            {
+                if (!MatchesReference(ref, draft.data))
+                {
+                    throw std::runtime_error(std::string(Tr("The file has changed. Open it again.")) + " " + ref.DisplayLocation());
+                }
+            });
+            return;
+        }
+        const bool replace = scenario && ref.file != doc.file;
+        ConfirmReplace(replace && doc.Dirty(), [this, ref, scenario, replace] {
             auto check = [&](const auto& data) {
                 if (!MatchesReference(ref, data))
                 {
                     throw std::runtime_error(std::string(Tr("The file has changed. Open it again.")) + " " + ref.DisplayLocation());
                 }
             };
-            if (gameFlow)
+            if (!scenario)
             {
                 EnsureFlow();
                 check(flow.flow);
@@ -417,7 +455,7 @@ struct Navigation
                 flow.pan = {24 - scene.x, 24 - scene.y};
                 flow.focusRoute = ref.location.routeIndex;
             }
-            else if (scenario)
+            else
             {
                 toy::kit::ScenarioFile next;
                 if (replace)
@@ -433,25 +471,6 @@ struct Navigation
                 Focus();
                 focusRoute = ref.location.routeIndex;
                 view = View::Scenario;
-            }
-            else
-            {
-                PhaseDraft next;
-                if (replace)
-                {
-                    next.Open(project.Paths(), ref.file.parent_path());
-                }
-                check((replace ? next : phases.draft).data);
-                if (replace)
-                {
-                    phases.draft = std::move(next);
-                }
-                SyncScene(phases.draft.file.parent_path());
-                phases.Select(ref.location.ownerID);
-                phases.focus = true;
-                phases.matrix = false;
-                phases.focusRoute = ref.location.routeIndex;
-                view = View::Scene;
             }
             fromPhase = false;
             tree.scope = view == View::Scene ? ScenarioScope::Scene : ScenarioScope::All;

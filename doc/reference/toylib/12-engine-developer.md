@@ -190,11 +190,13 @@ private:
 {
   "developerMode": {
     "enabled": true,
-    "editorWindow": true
+    "editorWindow": true,
+    "sourceEditor": "VS Code"
   }
 }
 ```
 
+- `sourceEditor` は Phase Designer Live の発火元を開く IDE です。macOS では Xcode（既定）、VS Code、Cursor、その他の環境では VS Code（既定）、Cursor を選べます。Xcode は `xed`、VS Code と Cursor は各アプリの URL ハンドラを使用します。
 - `editorWindow` を false にすると従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもゲーム内の開発機能は無効です。
 - OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。タイトル画面を含む全シーンで **Layout** が最初に開き、一時停止します。**Stage** で地形、**Layout** で配置、**Environment** で環境、**[HUD](../toykit/08-kit-hud.md)** で画面上の表示枠を編集します。JSON がない場合もその場で編集を始められます。
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。

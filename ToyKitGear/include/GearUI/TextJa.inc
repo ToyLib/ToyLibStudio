@@ -1596,6 +1596,7 @@
 {"Developer tools", "開発機能"},
 {"Developer mode", "開発者モード (Developer Mode)"},
 {"Open editor in a separate window", "エディタを別ウィンドウで開く"},
+{"Source editor", "ソースを開く IDE"},
 {"Tool theme", "ツールのテーマ"},
 {"Dark", "ダーク"},
 {"Tool language", "ツールの表示言語"},

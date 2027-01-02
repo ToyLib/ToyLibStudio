@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Engine/Core/StartupSettings.h"
 #include "Launcher/InputSettingsPanel.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -21,6 +22,17 @@ void RunInputSettingsTests()
     fs::copy_file(source / "ToyLib/Settings/InputConfig.json", root / "ToyLib/Settings/InputConfig.json");
     const auto previous = fs::current_path();
     fs::current_path(root);
+    fs::copy_file(source / "ToyLib/Settings/Application_Settings.json", root / "ToyLib/Settings/Application_Settings.json");
+    SettingsFile application{"Application_Settings.json"};
+    LoadSettingsFile(application);
+    CHECK(application.loaded && ReadStartupSettings().sourceEditor == StartupSettings{}.sourceEditor);
+    application.data["developerMode"]["sourceEditor"] = "Cursor";
+    application.dirty = true;
+    CHECK(SaveSettingsFile(application));
+    LoadSettingsFile(application);
+    CHECK(application.data.at("developerMode").at("sourceEditor") == "Cursor");
+    CHECK(ReadStartupSettings().sourceEditor == "Cursor");
+
     SettingsFile file{"InputConfig.json"};
     LoadSettingsFile(file);
     InputAssignments assignments;

@@ -4699,6 +4699,7 @@ int main(int argc, char** argv)
                         return row.scene == destination && row.event.name == "OniTaiji.RegionPurified";
                     });
                     CHECK(found != records.rend());
+                    CHECK(std::filesystem::path(found->location.file_name()).filename() == "FieldPowers.cpp");
                     const auto& decision = found->decision;
                     CHECK(decision.state.phase == "Revisit" && decision.selected.has_value() == last);
                     CHECK(decision.before.at("PurifiedRegions") == app.Progress().PurifiedCount() - 1);

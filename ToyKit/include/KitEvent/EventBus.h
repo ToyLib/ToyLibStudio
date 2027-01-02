@@ -1,6 +1,7 @@
 #pragma once
 #include "KitEvent/SceneSlotDesc.h"
 #include <functional>
+#include <source_location>
 #include <memory>
 #include <utility>
 
@@ -58,9 +59,11 @@ public:
     [[nodiscard]] Connection ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene);
     [[nodiscard]] Connection ConnectSceneSlot(std::uint64_t owner, const SceneSlotDesc& desc, Slot slot);
     [[nodiscard]] Connection ConnectActor(std::uint64_t instanceId, Slot slot);
-    void EmitSignal(Event event);
-    void EmitSignal(EventEmissionDesc emission, EventSource source = {}, std::uint64_t targetId = 0);
-    void EmitSignal(std::string_view name, EventPayload payload = {}, EventSource source = {});
+    void EmitSignal(Event event, std::source_location location = std::source_location::current());
+    void EmitSignal(EventEmissionDesc emission, EventSource source = {}, std::uint64_t targetId = 0,
+                    std::source_location location = std::source_location::current());
+    void EmitSignal(std::string_view name, EventPayload payload = {}, EventSource source = {},
+                    std::source_location location = std::source_location::current());
     void Dispatch();
     void EndPhase();
     void EndScene();
@@ -69,9 +72,9 @@ private:
     friend class EventTriggerComponent;
     friend class IScene;
     // 同じシーン内ならフェーズ切替後も GameFlow の判定を続ける。
-    std::function<void(const Event&, bool samePhase)> progress;
+    std::function<void(const Event&, bool samePhase, std::source_location)> progress;
     void DispatchPhaseExits();
-    void Enqueue(Event event);
+    void Enqueue(Event event, std::source_location location);
     // Actor の破棄がシーン終了より遅れても、次のシーンへ発行させない。
     struct SceneLink { EventBus* bus; };
     std::shared_ptr<SceneLink> link{std::make_shared<SceneLink>(this)};
@@ -79,6 +82,7 @@ private:
     struct Pending
     {
         Event event;
+        std::source_location location{};
         std::uint64_t scene, phase;
         std::vector<Recipient> actors;
         std::uint64_t lastSubscription;

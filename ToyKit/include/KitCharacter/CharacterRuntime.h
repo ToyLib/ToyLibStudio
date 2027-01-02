@@ -101,11 +101,12 @@ private:
         EventEmissionDesc emission;
         EventSource source;
         uint64_t target;
+        std::source_location location{};
     };
     std::vector<PendingSignal> initialEvents;
     static void Send(EventBus& bus, PendingSignal signal);
     std::vector<std::string> eventReferences;
-    void EmitSignal(EventEmissionDesc emission);
+    void EmitSignal(EventEmissionDesc emission, std::source_location location);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

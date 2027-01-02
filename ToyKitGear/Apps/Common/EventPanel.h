@@ -5,6 +5,7 @@
 #include "../EventFilterEditor.h"
 #include "KitEvent/StandardEvents.h"
 #include <filesystem>
+#include <utility>
 
 namespace toy::kit::gear {
 class EventPanel
@@ -16,6 +17,39 @@ class EventPanel
     bool problemsOnly{};
     std::optional<CatalogReference> jump;
     double checkAt{};
+    std::string focusName;
+    bool focusKey{}, openDefinition{}, focusTab{};
+
+    void SelectDefinition()
+    {
+        selected = -1;
+        standard.clear();
+        status.clear();
+        focusTab = true;
+        if (focusKey)
+        {
+            if (std::ranges::count(catalog->ProgressKeys(), focusName, &ProgressKeyDesc::key) == 1)
+            {
+                return;
+            }
+        }
+        else
+        {
+            const auto& rows = catalog->Definitions();
+            if (std::ranges::count(rows, focusName, &EventDesc::name) == 1)
+            {
+                selected = static_cast<int>(std::ranges::find(rows, focusName, &EventDesc::name) - rows.begin());
+                return;
+            }
+            if (std::ranges::any_of(StandardEvents(), [&](const auto& row) { return row.name == focusName; }))
+            {
+                standard = focusName;
+                return;
+            }
+        }
+        status = "定義を特定できません。 " + focusName;
+        focusName.clear();
+    }
 
     void Refresh(bool discard = false)
     {
@@ -245,6 +279,14 @@ class EventPanel
             ImGui::PushID(static_cast<int>(i));
             ImGui::Separator();
             auto& row = rows[i];
+            if (focusKey && !focusName.empty() && row.key == focusName)
+            {
+                ImGui::TextColored(theme::Accent(), "▶ %s", row.key.c_str());
+                if (focusTab)
+                {
+                    ImGui::SetScrollHereY(.2f);
+                }
+            }
             const auto refs = catalog->progressReferences.find(row.key);
             const bool used = refs != catalog->progressReferences.end();
             const bool locked = used && catalog->Registry().ProgressKeys().contains(row.key) &&
@@ -300,6 +342,10 @@ class EventPanel
                 selected = i;
                 standard.clear();
             }
+            if (focusTab && selected == i)
+            {
+                ImGui::SetScrollHereY(.3f);
+            }
             ImGui::PopID();
         }
         ImGui::SeparatorText(Tr("Standard events"));
@@ -310,10 +356,18 @@ class EventPanel
                 standard = desc.name;
                 selected = -1;
             }
+            if (focusTab && standard == desc.name)
+            {
+                ImGui::SetScrollHereY(.3f);
+            }
         }
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("Details",{},true);
+        if (focusTab && !focusKey)
+        {
+            ImGui::SetScrollY(0.f);
+        }
         std::string name;
         if (!standard.empty() || (selected >= 0 && selected < static_cast<int>(rows.size())))
         {
@@ -357,6 +411,13 @@ class EventPanel
     }
 
 public:
+    void FocusDefinition(const std::string& name, bool key)
+    {
+        focusName = name;
+        focusKey = key;
+        openDefinition = true;
+    }
+
     bool navigation{};
     std::optional<CatalogReference> TakeJump()
     {
@@ -393,20 +454,31 @@ public:
                 Refresh();
             }
         }
-        if (ImGui::Button(title))
+        if (ImGui::Button(title) || openDefinition)
         {
             if (!catalog->Dirty())
             {
                 Refresh();
             }
             Scan();
-            if (!catalog->Definitions().empty())
+            if (std::exchange(openDefinition, false))
             {
-                selected = 0;
+                SelectDefinition();
             }
             else
             {
-                standard = StandardEvents().front().name;
+                focusName.clear();
+                focusTab = false;
+                standard.clear();
+                selected = -1;
+                if (!catalog->Definitions().empty())
+                {
+                    selected = 0;
+                }
+                else
+                {
+                    standard = StandardEvents().front().name;
+                }
             }
             ImGui::OpenPopup(title);
         }
@@ -473,14 +545,22 @@ public:
         }
         if (ImGui::BeginTabBar("Event tabs"))
         {
-            if (ImGui::BeginTabItem(Label("Definitions")))
+            if (ImGui::BeginTabItem(Label("Definitions"), nullptr, focusTab && !focusKey ? ImGuiTabItemFlags_SetSelected : 0))
             {
                 Definitions(preview);
+                if (!focusKey)
+                {
+                    focusTab = false;
+                }
                 ImGui::EndTabItem();
             }
-            if (ImGui::BeginTabItem("進行キー"))
+            if (ImGui::BeginTabItem("進行キー", nullptr, focusTab && focusKey ? ImGuiTabItemFlags_SetSelected : 0))
             {
                 ProgressKeys(preview);
+                if (focusKey)
+                {
+                    focusTab = false;
+                }
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem(Label("Signal / Slot")))

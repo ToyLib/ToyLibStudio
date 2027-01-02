@@ -4,10 +4,12 @@
 #include "UI/UIScreen.h"
 #include "GearUI/ImGuiSystem.h"
 #include <memory>
+#include <functional>
 
 namespace toy::kit { class IScene; class PhaseHistory; }
 
 namespace toy::kit::gear {
+struct PhaseJump;
 
 //=============================================================================
 // SceneViewer
@@ -21,6 +23,7 @@ public:
     ~SceneViewer() override;
 
     std::shared_ptr<PhaseHistory> ShowPhaseMonitor();
+    std::function<void(const PhaseJump&, const std::shared_ptr<PhaseHistory>&)> onPhaseJump;
     bool HasSession() const { return mSession != nullptr; }
 
 private:

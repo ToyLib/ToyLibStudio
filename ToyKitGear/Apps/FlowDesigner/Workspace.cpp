@@ -64,10 +64,14 @@ struct FlowDesigner::Session
         , playableProjects(launch.playableProjects)
     {
         workspace.history = launch.phaseHistory;
-        workspace.historyProject = launch.game;
+        workspace.historyProject = workspace.project.game;
         if (!launch.phase.empty() && workspace.phases.Phases().contains(launch.phase))
         {
             workspace.VisitBranch(workspace.phases.draft.file.parent_path(), launch.phase);
+        }
+        if (launch.phaseJump)
+        {
+            workspace.FollowLive(*launch.phaseJump);
         }
         workspace.playPhase = [this, &app]()
         {

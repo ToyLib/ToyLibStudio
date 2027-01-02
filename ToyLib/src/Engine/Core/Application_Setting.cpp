@@ -17,6 +17,7 @@ static StartupSettings DecodeStartupSettings(const nlohmann::json& data)
         JsonHelper::GetBool(dev, "editorWindow", settings.editorWindow);
         JsonHelper::GetString(dev, "language", settings.language);
         JsonHelper::GetString(dev, "theme", settings.theme);
+        JsonHelper::GetString(dev, "sourceEditor", settings.sourceEditor);
     }
     return settings;
 }

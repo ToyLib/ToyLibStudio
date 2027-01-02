@@ -324,17 +324,17 @@ struct BehaviorContext
     TargetHandle leader;
     character::StateTuning tuning{};
     EventInbox events;
-    std::function<void(EventEmissionDesc)> emitSignal;
+    std::function<void(EventEmissionDesc, std::source_location)> emitSignal;
     character::ActionBindings actionSlots{};
     std::map<std::string, std::string> signalBindings{};
-    void EmitSignalSlot(const std::string& slot)
+    void EmitSignalSlot(const std::string& slot, std::source_location location = std::source_location::current())
     {
         if (auto it = signalBindings.find(slot); it != signalBindings.end())
         {
-            EmitSignal(EventEmissionDesc{it->second, {}, EventScope::Self});
+            EmitSignal(EventEmissionDesc{it->second, {}, EventScope::Self}, location);
         }
     }
-    void EmitSignal(EventEmissionDesc emission)
+    void EmitSignal(EventEmissionDesc emission, std::source_location location = std::source_location::current())
     {
         if (!EventDesc::ValidName(emission.event))
         {
@@ -342,10 +342,13 @@ struct BehaviorContext
         }
         if (emitSignal)
         {
-            emitSignal(std::move(emission));
+            emitSignal(std::move(emission), location);
         }
     }
-    void EmitSignal(std::string_view name) { EmitSignal(EventEmissionDesc{std::string(name),{}, {}}); }
+    void EmitSignal(std::string_view name, std::source_location location = std::source_location::current())
+    {
+        EmitSignal(EventEmissionDesc{std::string(name), {}, {}}, location);
+    }
     float Elapsed() const { return elapsed; }
     float Param(const std::string& key) const { return parameters.at(key); }
     std::optional<float> Trait(const std::string& key) const;

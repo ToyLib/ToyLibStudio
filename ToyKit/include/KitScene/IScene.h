@@ -429,10 +429,14 @@ protected:
         RequestChange(PrepareScene(std::move(next)));
     }
 
-    void EmitSignal(EventEmissionDesc emission) { mEvents->EmitSignal(std::move(emission)); }
-    void EmitSignal(std::string_view name, EventPayload payload = {})
+    void EmitSignal(EventEmissionDesc emission, std::source_location location = std::source_location::current())
     {
-        mEvents->EmitSignal(name, std::move(payload));
+        mEvents->EmitSignal(std::move(emission), {}, 0, location);
+    }
+    void EmitSignal(std::string_view name, EventPayload payload = {},
+                    std::source_location location = std::source_location::current())
+    {
+        mEvents->EmitSignal(name, std::move(payload), {}, location);
     }
     // 遷移しなかったイベントの処理は配送後に行う。
     virtual void OnUnhandledEvent(const Event&) {}
