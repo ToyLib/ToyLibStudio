@@ -2,6 +2,7 @@
 #include "KitStudio/Asset/AssetReferences.h"
 #include "Entry.h"
 #include "Editor.h"
+#include "NavigationHistory.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Launcher/AssetLaunch.h"
 #include "ToyLib.h"
@@ -50,9 +51,9 @@ struct AssetDesigner::Workspace
     std::vector<fs::path> games{projects.FindGames()};
     std::map<std::string, std::vector<std::string>> files;
     std::map<Key, Tool> documents;
-    std::vector<Key> back, forward;
+    NavigationHistory navigation;
     Key current;
-    enum class Action { Select, Back, Forward, Reload, Close };
+    using Action = NavigationHistory::Action;
     struct Request { Key key; Action action; };
     std::optional<Request> pending;
     Editor* live{};
@@ -110,10 +111,9 @@ struct AssetDesigner::Workspace
 
     void Move(Action action)
     {
-        const auto& stack = action == Action::Back ? back : forward;
-        if (!stack.empty())
+        if (const auto* key = navigation.Target(action))
         {
-            pending = Request{stack.back(), action};
+            pending = Request{*key, action};
         }
     }
 
@@ -185,31 +185,11 @@ struct AssetDesigner::Workspace
             throw;
         }
 
-        // Commit navigation only once the replacement preview is ready.
+        // 移動先のプレビューが準備できてから履歴を確定する。
+        navigation.Commit(action, current, old != nullptr);
         if (action == Action::Close)
         {
             documents.erase(current);
-            std::erase(back, current);
-            std::erase(forward, current);
-        }
-        else if (action != Action::Reload)
-        {
-            if (action == Action::Back)
-            {
-                back.pop_back();
-            }
-            if (action == Action::Forward)
-            {
-                forward.pop_back();
-            }
-            if (action == Action::Select)
-            {
-                forward.clear();
-            }
-            if (old)
-            {
-                (action == Action::Back ? forward : back).push_back(current);
-            }
         }
         if (editor)
         {
@@ -286,10 +266,7 @@ struct AssetDesigner::Workspace
         documents.insert(std::move(node));
         if (current.temporary)
         {
-            for (auto* stack : {&back, &forward})
-            {
-                std::replace(stack->begin(), stack->end(), current, next);
-            }
+            navigation.Replace(current, next);
             if (pending && pending->key == current)
             {
                 pending->key = next;

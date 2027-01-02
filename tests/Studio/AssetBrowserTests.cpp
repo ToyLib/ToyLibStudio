@@ -2,6 +2,7 @@
 #include "KitStudio/Asset/AssetReferences.h"
 #include "TestSupport.h"
 #include "AssetDesigner/Document.h"
+#include "AssetDesigner/NavigationHistory.h"
 #include "AssetBrowser/Library.h"
 #include <fstream>
 #include <chrono>
@@ -21,6 +22,27 @@ void RunAssetBrowserTests()
     CHECK(NeedsSave(false, true, false));
     CHECK(!NeedsSave(true, true, false));
     CHECK(NeedsSave(true, true, true));
+    {
+        using Action = NavigationHistory::Action;
+        NavigationHistory navigation;
+        const Key draft{"Game", "Particles", {}, 1};
+        const Key saved{"Game", "Particles", "Definitions/Particles/Fire.json"};
+        const Key shot{"Game", "Projectiles", "Definitions/Projectiles/Arrow.json"};
+        navigation.Commit(Action::Select, {}, false);
+        CHECK(!navigation.Target(Action::Back));
+        navigation.Commit(Action::Select, draft, true);
+        navigation.Replace(draft, saved);
+        CHECK(navigation.Target(Action::Back) && *navigation.Target(Action::Back) == saved);
+        navigation.Commit(Action::Back, shot, true);
+        navigation.Commit(Action::Reload, saved, true);
+        CHECK(navigation.Target(Action::Forward) && *navigation.Target(Action::Forward) == shot);
+        navigation.Commit(Action::Forward, saved, true);
+        navigation.Commit(Action::Back, shot, true);
+        navigation.Commit(Action::Select, saved, true);
+        CHECK(!navigation.Target(Action::Forward));
+        navigation.Commit(Action::Close, saved, true);
+        CHECK(!navigation.Target(Action::Back));
+    }
     History<int> history;
     history.Record(1);
     history.Record(2);
