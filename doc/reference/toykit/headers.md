@@ -20,6 +20,7 @@
 | [`GearEditor/Environment/EnvironmentEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) | `EnvironmentEditor` | 個別 |
 | [`GearEditor/Environment/LocalLightEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/LocalLightEditor.h) | — | 個別 |
 | [`GearEditor/Environment/ParticleEditor.h`](../../../ToyKitGear/include/GearEditor/Environment/ParticleEditor.h) | — | 個別 |
+| [`GearEditor/PhaseMonitor.h`](../../../ToyKitGear/include/GearEditor/PhaseMonitor.h) | `PhaseMonitor` | 個別 |
 | [`GearEditor/PreviewGuides.h`](../../../ToyKitGear/include/GearEditor/PreviewGuides.h) | `PreviewGuides` | 個別 |
 | [`GearEditor/SceneSelector.h`](../../../ToyKitGear/include/GearEditor/SceneSelector.h) | `SceneSelector` | 個別 |
 | [`GearEditor/SceneViewer.h`](../../../ToyKitGear/include/GearEditor/SceneViewer.h) | `SceneViewer` | 個別 |
@@ -122,9 +123,9 @@
 | [`KitEvent/EventBus.h`](../../../ToyKit/include/KitEvent/EventBus.h) | `Slot`, `Connection`, `EventBus` | 直接 |
 | [`KitEvent/EventCatalog.h`](../../../ToyKit/include/KitEvent/EventCatalog.h) | `CatalogReference`, `EventCatalog` | 個別 |
 | [`KitEvent/EventDesc.h`](../../../ToyKit/include/KitEvent/EventDesc.h) | `EventFieldType`, `EventFieldDesc`, `EventEmissionDesc`, `EventDesc` | 個別 |
-| [`KitEvent/EventDocument.h`](../../../ToyKit/include/KitEvent/EventDocument.h) | `EventDocument`, `EventFile`, `EventUse`, `EventReferenceLocation`, `EventReference` | 直接 |
+| [`KitEvent/EventDocument.h`](../../../ToyKit/include/KitEvent/EventDocument.h) | `ProgressKeyDesc`, `EventDocument`, `EventFile`, `EventUse`, `EventReferenceLocation`, `EventReference` | 直接 |
 | [`KitEvent/EventFilter.h`](../../../ToyKit/include/KitEvent/EventFilter.h) | `EventFilter` | 直接 |
-| [`KitEvent/EventRegistry.h`](../../../ToyKit/include/KitEvent/EventRegistry.h) | `EventRegistry` | 直接 |
+| [`KitEvent/EventRegistry.h`](../../../ToyKit/include/KitEvent/EventRegistry.h) | `ProgressUpdate`, `ProgressUpdateRules`, `EventRegistry` | 直接 |
 | [`KitEvent/EventScope.h`](../../../ToyKit/include/KitEvent/EventScope.h) | `EventScope` | 個別 |
 | [`KitEvent/EventTriggerComponent.h`](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) | `EventTriggerComponent` | 直接 |
 | [`KitEvent/Events.h`](../../../ToyKit/include/KitEvent/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `GuardedEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
@@ -190,7 +191,8 @@
 | [`KitScenario/Dialogue/DialogueShot.h`](../../../ToyKit/include/KitScenario/Dialogue/DialogueShot.h) | `DialogueShotDesc`, `DialogueShot` | 直接 |
 | [`KitScenario/Direction/DirectionDocument.h`](../../../ToyKit/include/KitScenario/Direction/DirectionDocument.h) | `ParallelDesc`, `TrackingDesc`, `ShotDesc`, `CutInteractionRule`, `CutRules`, `CutDesc`, `BattleDesc`, `DirectionDesc`, `DirectionDocument` | 個別 |
 | [`KitScenario/Phase/PhaseController.h`](../../../ToyKit/include/KitScenario/Phase/PhaseController.h) | `ObjectiveProgress`, `PhaseController` | 直接 |
-| [`KitScenario/Phase/PhaseDesc.h`](../../../ToyKit/include/KitScenario/Phase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseScenario`, `PhaseTransition`, `PhaseTime`, `PhaseScreen`, `PhaseDefinition`, `PhaseDesc` | 直接 |
+| [`KitScenario/Phase/PhaseDesc.h`](../../../ToyKit/include/KitScenario/Phase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseScenario`, `ProgressCondition`, `PhaseTransition`, `PhaseTime`, `PhaseScreen`, `PhaseDefinition`, `PhaseDesc` | 直接 |
+| [`KitScenario/Phase/PhaseHistory.h`](../../../ToyKit/include/KitScenario/Phase/PhaseHistory.h) | `PhaseRouteState`, `PhaseSnapshot`, `PhaseDecision`, `PhaseRecord`, `PhaseHistory` | 個別 |
 | [`KitScenario/Phase/PhaseJson.h`](../../../ToyKit/include/KitScenario/Phase/PhaseJson.h) | — | 直接 |
 | [`KitScenario/ScenarioCatalog.h`](../../../ToyKit/include/KitScenario/ScenarioCatalog.h) | `ScenarioCatalog` | 直接 |
 | [`KitScenario/ScenarioDesc.h`](../../../ToyKit/include/KitScenario/ScenarioDesc.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc` | 直接 |

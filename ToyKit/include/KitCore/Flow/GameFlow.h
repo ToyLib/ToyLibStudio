@@ -34,6 +34,8 @@ public:
 
     const ProjectDefaults& Defaults() const;
 
+    // 購読者がいる間だけフェーズ判定の履歴を記録する。
+    std::shared_ptr<PhaseHistory> WatchPhases();
     EventBus& GetEventBus() { return *mBus; }
     EventRegistry& GetEventRegistry() { return mBus->Registry(); }
     const EventRegistry& GetEventRegistry() const { return mBus->Registry(); }
@@ -146,6 +148,7 @@ private:
     bool HandleEvent(const Event& event);
     std::vector<int> mRouteCounts;
     FlowDefinition mDefinition;
+    std::weak_ptr<PhaseHistory> mPhaseHistory;
     std::shared_ptr<EventBus> mBus{std::make_shared<EventBus>()};
     std::unique_ptr<class IScene> mCurrentScene;
     std::unique_ptr<class IScene> mPendingScene;

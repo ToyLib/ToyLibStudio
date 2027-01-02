@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCore/Flow/GameFlow.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include <utility>
 #include "KitScene/IScene.h"
@@ -28,6 +29,17 @@ void WaitRendererIdleSafe(toy::Application* app)
     renderer->WaitIdle();
 }
 } // namespace
+
+std::shared_ptr<PhaseHistory> GameFlow::WatchPhases()
+{
+    auto history = mPhaseHistory.lock();
+    if (!history)
+    {
+        history = std::make_shared<PhaseHistory>();
+        mPhaseHistory = history;
+    }
+    return history;
+}
 
 GameFlow::GameFlow(toy::Application* app, ProjectDefaults defaults)
     : mApp(app)

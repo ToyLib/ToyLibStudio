@@ -1,5 +1,6 @@
 #pragma once
 #include "GearUI/Theme.h"
+#include "GearEditor/PhaseMonitor.h"
 #include "ProjectTree.h"
 #include "PhaseStateTable.h"
 #include "ScenarioEditor.h"
@@ -11,6 +12,10 @@ struct Workspace : Navigation
     ProjectTree browser{*this};
     ScenarioEditor scenarioEditor{*this};
     std::function<void()> playPhase;
+    toy::kit::gear::PhaseMonitor monitor;
+    std::shared_ptr<toy::kit::PhaseHistory> history;
+    fs::path historyProject;
+    bool showHistory{};
 
     void PhaseToolbar()
     {
@@ -180,9 +185,31 @@ struct Workspace : Navigation
             {
                 Try(playPhase);
             }
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("再生中は Phase Designer Live でイベントと進行条件を確認できます（F11 で開閉）");
+            }
             ImGui::SameLine();
             ImGui::TextDisabled("%s / %s", Utf8(phases.draft.file.parent_path().filename()).c_str(),
                                 phases.selected.c_str());
+        }
+        if (history && historyProject == project.game)
+        {
+            ImGui::SameLine();
+            if (ImGui::Button("前回の実行履歴"))
+            {
+                showHistory = true;
+            }
+            if (showHistory)
+            {
+                const auto size = ImGui::GetIO().DisplaySize;
+                ImGui::SetNextWindowSize({size.x * .88f, size.y * .8f}, ImGuiCond_FirstUseEver);
+                if (ImGui::Begin("Phase Designer / 前回の実行履歴", &showHistory))
+                {
+                    monitor.Draw(*history, eventPanel.Registry());
+                }
+                ImGui::End();
+            }
         }
         if (auto ref = eventPanel.TakeJump())
         {

@@ -2,6 +2,7 @@
 #include "KitCore/Flow/FlowProject.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
 #include "Launcher/LauncherWindow.h"
@@ -253,11 +254,19 @@ void RunLaunchModeTests()
         game.InitGame();
         auto& flow = game.GetGameFlow();
         CHECK(flow.CurrentRegisteredID() == expected);
+        auto history = launcher::AssetLaunch::Current().phaseHistory;
+        CHECK(bool(history) == developer);
         if (flow.CurrentRegisteredID() == "Run")
         {
             CHECK(flow.CurrentScene()->Phases().Current() == "Night");
             flow.Update(2.f);
             CHECK(!game.GetUIStack()->IsGamePaused());
+            flow.EmitSignal("Scenario.Finished", {{"eventID", "TraceTest"}});
+            flow.GetEventBus().Dispatch();
+            CHECK(history == flow.WatchPhases() && !history->Records().empty());
+            const auto& last = history->Records().back();
+            CHECK(last.scene == "Run" && last.decision.state.phase == "Night");
+            CHECK(last.event.name == "Scenario.Finished");
             CHECK(kit::gear::ImGuiSystem::Get(game)->CanEditScenes());
         }
         game.ShutdownGame();
@@ -266,6 +275,7 @@ void RunLaunchModeTests()
         CHECK(designer && options.nextGame.empty());
         const auto back = std::exchange(launcher::AssetLaunch::Current(), {});
         CHECK(back.game == project && back.logical == logical && back.phase == "Night");
+        CHECK(back.phaseHistory == history);
         CHECK(back.playableProjects.size() == 1 && back.playableProjects.front() == "Game/OniTaiji");
     };
     play(false, "Title");

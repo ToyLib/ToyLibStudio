@@ -7,6 +7,10 @@
 
 namespace toy::kit {
 
+struct PhaseSnapshot;
+struct PhaseDecision;
+class PhaseHistory;
+
 struct ObjectiveProgress
 {
     int current{};
@@ -29,7 +33,8 @@ public:
     const std::string& Current() const { return mCurrent; }
     const PhaseDesc& Desc() const { return mDesc; }
     std::optional<std::string> AdvanceScenario(float dt);
-    bool HandleEvent(const Event& event, bool samePhase = true);
+    bool HandleEvent(const Event& event, bool samePhase = true, PhaseDecision* decision = nullptr);
+    PhaseSnapshot Inspect() const;
 
     const auto& Objectives() const { return mObjectives; }
     void UpdateObjectives(float dt);
@@ -58,6 +63,7 @@ private:
     ProgressUpdateRules mUpdates;
     void ApplyUpdates(const Event& event);
     std::map<std::string, int> mProgress;
+    std::optional<int> ConditionValue(const ProgressCondition& condition) const;
     bool MeetsConditions(const PhaseTransition& route) const;
     std::vector<int> mCounts;
 };

@@ -3,6 +3,7 @@
 #include "KitScene/Environment/SceneEnvironment.h"
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "KitCore/Flow/GameFlow.h"
 #include "UI/UIStack.h"
@@ -555,6 +556,23 @@ struct OverlaySmoke final : toy::Application
             panel.reset();
             CHECK(flow.IsSceneReady() && flow.CurrentScene()->Phases().Current() == "Evening");
             CHECK(flow.CurrentRegisteredID() == "Lobby" && !GetUIStack()->IsGamePaused());
+            PressEditorKey(SDL_SCANCODE_F11);
+            flow.EmitSignal("Scenario.Finished", {{"eventID", "LiveTest"}});
+            flow.GetEventBus().Dispatch();
+            break;
+        }
+        case 80:
+        {
+            CHECK(gui->HasToolWindow() && !GetUIStack()->IsGamePaused());
+            const auto history = flow.WatchPhases();
+            CHECK(!history->Records().empty());
+            CHECK(history->Records().back().decision.state.phase == "Evening");
+            PressEditorKey(SDL_SCANCODE_F11);
+            break;
+        }
+        case 83:
+        {
+            CHECK(!gui->HasToolWindow());
             PressEditorKey(SDL_SCANCODE_F10);
             PressEditorKey(SDL_SCANCODE_F9);
             CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());

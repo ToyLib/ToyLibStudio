@@ -5,7 +5,7 @@
 #include "GearUI/ImGuiSystem.h"
 #include <memory>
 
-namespace toy::kit { class IScene; }
+namespace toy::kit { class IScene; class PhaseHistory; }
 
 namespace toy::kit::gear {
 
@@ -20,6 +20,7 @@ public:
     static SceneViewer& Attach(toy::Application& app, GameFlow& flow, std::string stage = {});
     ~SceneViewer() override;
 
+    std::shared_ptr<PhaseHistory> ShowPhaseMonitor();
     bool HasSession() const { return mSession != nullptr; }
 
 private:
@@ -41,6 +42,7 @@ private:
     SceneSelector mSelector;
     struct Session;
     std::unique_ptr<Session> mSession;
+    ImGuiSystem::PanelHandle mPhasePanel;
     ImGuiSystem::PanelHandle mPanel;
     ImGuiSystem::PanelHandle mMarker;
     ImGuiSystem::PanelHandle mEditBorder;

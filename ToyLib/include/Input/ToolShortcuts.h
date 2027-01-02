@@ -38,8 +38,10 @@ inline constexpr auto VSync = Bind(Key::F8, "VSync", Scope::Developer);
 inline constexpr auto Selector = Bind(Key::F9, "Scene Selector", Scope::Studio, true);
 inline constexpr auto Editor = Bind(Key::F10, "Scene Editor", Scope::Studio, true);
 
+inline constexpr auto PhaseMonitor = Bind(Key::F11, "Phase Designer Live", Scope::Studio, true);
+
 inline constexpr std::array All{Help, Volume, Performance, Monitor, Lines, Colliders,
-                                Shadows, VSync, Selector, Editor};
+                                Shadows, VSync, Selector, Editor, PhaseMonitor};
 
 static_assert([] {
     for (size_t i = 1; i < All.size(); ++i)

@@ -6,6 +6,7 @@
 #include "KitScenario/Phase/PhaseController.h"
 #include "KitScene/Layout/SceneLayoutDocument.h"
 #include "TestSupport.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include <limits>
 
 using namespace toy::kit;
@@ -476,6 +477,48 @@ int main()
         controller.SetProgressValue("PurifiedRegions", 1);
         controller.Start(ParsePhases(PhasesJson(document)), "Revisit");
         CHECK(controller.HandleEvent(purified) && controller.Current() == "PeachResonance");
+    }
+    {
+        PhaseHistory history;
+        PhaseController controller;
+        auto document = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
+            {"event":"Test.Step","count":2,"next":"B","all":[
+                {"key":"Score","op":"AtLeast","value":2},
+                {"objective":"Seen","complete":true}]},
+            {"event":"Test.Step","objective":"Seen","next":"C"},
+            {"event":"Test.Other","objective":"Other","next":"C"}]},"B":{},"C":{}}})");
+        controller.Start(document, "A", {{"Score", {{{"Test.Step"}}}}});
+        const Event step{.name = "Test.Step"};
+        auto send = [&](bool same)
+        {
+            auto& row = history.Append("Room", step);
+            return controller.HandleEvent(step, same, &row.decision);
+        };
+        CHECK(!send(false));
+        CHECK(history.Records().back().decision.status == PhaseDecision::Status::PreviousPhase);
+        CHECK(!controller.ProgressValue("Score"));
+        CHECK(!send(true));
+        const auto& blocked = history.Records().back().decision;
+        CHECK(blocked.before.empty() && blocked.state.values.at("Score") == 1);
+        CHECK(blocked.state.objectives.at("Seen").Complete());
+        CHECK(!blocked.state.routes.front().conditionsMet);
+        CHECK(blocked.state.routes.front().actual.at(0) == 1 && blocked.state.routes.front().actual.at(1) == 1);
+        CHECK(!send(true));
+        CHECK(history.Records().back().decision.state.routes.front().hits == 1);
+        CHECK(send(true));
+        const auto& passed = history.Records().back().decision;
+        CHECK(passed.selected == 0 && passed.state.phase == "A");
+        CHECK(passed.state.routes.front().hits == 2 && passed.state.routes.front().conditionsMet);
+        CHECK(passed.before.at("Score") == 2 && passed.state.values.at("Score") == 3);
+        CHECK(controller.Inspect().phase == "B" && controller.Inspect().objectives.empty());
+        CHECK(blocked.state.phase == "A" && blocked.state.values.at("Score") == 1);
+        for (size_t i = 0; i < PhaseHistory::kCapacity; ++i)
+        {
+            history.Append("Room", step);
+        }
+        CHECK(history.Records().size() == PhaseHistory::kCapacity && history.Records().front().number == 5);
+        history.Clear();
+        CHECK(history.Records().empty());
     }
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");

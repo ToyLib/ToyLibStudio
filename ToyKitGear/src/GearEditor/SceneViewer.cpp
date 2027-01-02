@@ -1,4 +1,5 @@
 #include "GearUI/Theme.h"
+#include "GearEditor/PhaseMonitor.h"
 #include "Utils/Log.h"
 #include "KitCore/Flow/GameFlow.h"
 #include "Input/ToolShortcuts.h"
@@ -41,6 +42,7 @@ SceneViewer::SceneViewer(Application& app, GameFlow& flow, std::string stage)
         Close();
         if (event == Event::Shutdown)
         {
+            mPhasePanel.reset();
             mFlow = nullptr;
             mEvents.reset();
         }
@@ -66,6 +68,18 @@ bool SceneViewer::HandleInput(const InputState& input)
     if (!mFlow || !mFlow->IsSceneReady())
     {
         return false;
+    }
+    if (input.Keyboard.Pressed(shortcut::PhaseMonitor.key) && Available())
+    {
+        if (mPhasePanel)
+        {
+            mPhasePanel.reset();
+        }
+        else
+        {
+            ShowPhaseMonitor();
+        }
+        return true;
     }
     const bool select = input.Keyboard.Pressed(shortcut::Selector.key);
     if (mSelector.IsOpen())
@@ -94,6 +108,53 @@ bool SceneViewer::HandleInput(const InputState& input)
         return true;
     }
     return IsOnUIStack();
+}
+
+std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
+{
+    auto* gui = ImGuiSystem::Get(*GetApp());
+    if (!gui || !Available())
+    {
+        return {};
+    }
+    auto history = mFlow->WatchPhases();
+    if (mPhasePanel)
+    {
+        gui->RaiseToolWindow();
+        return history;
+    }
+    auto monitor = std::make_shared<PhaseMonitor>();
+    auto draw = [this, monitor, history]()
+    {
+        if (mFlow)
+        {
+            monitor->Draw(*history, mFlow->GetEventRegistry(), mFlow);
+        }
+    };
+    auto fallback = [this, gui, draw]()
+    {
+        mPhasePanel = gui->RegisterPanel([this, draw]()
+        {
+            ImGui::SetNextWindowSize({900, 550}, ImGuiCond_FirstUseEver);
+            bool open = true;
+            if (ImGui::Begin("Phase Designer Live (F11)", &open))
+            {
+                draw();
+            }
+            ImGui::End();
+            if (!open)
+            {
+                mPhasePanel.reset();
+            }
+        });
+    };
+    mPhasePanel = gui->OpenToolWindow("Phase Designer Live (F11)", draw,
+        [this]() { mPhasePanel.reset(); }, fallback);
+    if (!mPhasePanel)
+    {
+        fallback();
+    }
+    return history;
 }
 
 SceneViewer::~SceneViewer() = default;

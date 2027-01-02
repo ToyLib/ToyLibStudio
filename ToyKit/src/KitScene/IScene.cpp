@@ -5,6 +5,7 @@
 #include "Utils/Log.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "KitScene/IScene.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include "KitGameplay/Item/Inventory.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
@@ -164,11 +165,21 @@ void IScene::Init(const SceneContext& ctx)
 
     // 初期化中のイベントにも対応できるよう、フェーズ、シーン遷移、作品側の順に処理を委ねる。
     mEvents->progress = [this](const Event& event, bool samePhase) {
-        if (mFlow && mFlow->mPendingScene)
+        auto history = mFlow ? mFlow->mPhaseHistory.lock() : nullptr;
+        auto* decision = history ? &history->Append(mSceneID, event).decision : nullptr;
+        const bool changing = mFlow && mFlow->mPendingScene;
+        const bool enabled = !changing && AllowPhaseProgress();
+        if (decision && !enabled)
+        {
+            decision->status = changing ? PhaseDecision::Status::ChangingScene : PhaseDecision::Status::Disabled;
+            decision->state = mPhases.Inspect();
+            decision->before = decision->state.values;
+        }
+        if (changing)
         {
             return;
         }
-        if (AllowPhaseProgress() && mPhases.HandleEvent(event, samePhase))
+        if (enabled && mPhases.HandleEvent(event, samePhase, decision))
         {
             return;
         }

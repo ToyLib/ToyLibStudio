@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GearEditor/SceneViewer.h"
+#include "AssetLaunch.h"
 #include "KitCore/Application/GameApplication.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include "Utils/Log.h"
@@ -19,13 +20,18 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {},
             stage.clear();
         }
     }
-    kit::gear::SceneViewer::Attach(app, app.GetGameFlow(), phase.empty() ? stage : std::string{});
+    auto& viewer = kit::gear::SceneViewer::Attach(app, app.GetGameFlow(), phase.empty() ? stage : std::string{});
     // 開発者モードと登録シーンが確定するのは ConfigureGame の後。
-    app.SetInitialSceneSelector([&app, stage = std::move(stage)](const kit::GameFlow&) {
+    const bool fromPhase = !phase.empty();
+    app.SetInitialSceneSelector([&app, &viewer, fromPhase, stage = std::move(stage)](const kit::GameFlow&) {
         auto* ui = kit::gear::ImGuiSystem::Get(app);
         if (!ui || !ui->CanEditScenes())
         {
             return std::string{};
+        }
+        if (fromPhase)
+        {
+            AssetLaunch::Current().phaseHistory = viewer.ShowPhaseMonitor();
         }
         return stage;
     }, std::move(phase));

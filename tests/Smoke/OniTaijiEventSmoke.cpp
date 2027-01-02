@@ -2,6 +2,7 @@
 #include <fstream>
 #include "KitGameplay/Encounter/BossEncounter.h"
 #include "KitCore/Save/SaveSlot.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include "KitGameplay/Party/PartyTarget.h"
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Effect/ParticleComponent.h"
@@ -4074,6 +4075,7 @@ int main(int argc, char** argv)
                         ", player=" + (player && !player->IsDefeated() ? "alive" : "defeated"));
                 }
             };
+            auto history = flow.WatchPhases();
             std::set<std::string> visited;
             auto travel = [&](int index, const std::string& destination)
             {
@@ -4691,6 +4693,17 @@ int main(int argc, char** argv)
                     }
                     step();
                     CHECK(app.Progress().AllPurified() == last);
+                    const auto& records = history->Records();
+                    const auto found = std::find_if(records.rbegin(), records.rend(), [&](const auto& row)
+                    {
+                        return row.scene == destination && row.event.name == "OniTaiji.RegionPurified";
+                    });
+                    CHECK(found != records.rend());
+                    const auto& decision = found->decision;
+                    CHECK(decision.state.phase == "Revisit" && decision.selected.has_value() == last);
+                    CHECK(decision.before.at("PurifiedRegions") == app.Progress().PurifiedCount() - 1);
+                    CHECK(decision.state.values.at("PurifiedRegions") == app.Progress().PurifiedCount());
+                    CHECK(decision.state.routes.front().conditionsMet == last);
                     if (last)
                     {
                         CHECK(ui->IsGamePaused() && !app.Progress().ReturningHome());

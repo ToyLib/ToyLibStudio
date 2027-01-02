@@ -1,4 +1,4 @@
-#include "KitScenario/Phase/PhaseController.h"
+#include "KitScenario/Phase/PhaseHistory.h"
 #include <algorithm>
 #include <limits>
 
@@ -18,14 +18,38 @@ bool ProgressCondition::Matches(int actual) const
     return false;
 }
 
+std::optional<int> PhaseController::ConditionValue(const ProgressCondition& condition) const
+{
+    if (condition.IsObjective())
+    {
+        return mObjectives.at(condition.key).Complete() ? 1 : 0;
+    }
+    return ProgressValue(condition.key);
+}
+
+PhaseSnapshot PhaseController::Inspect() const
+{
+    PhaseSnapshot result{mCurrent, mProgress, mObjectives, {}};
+    if (const auto* phase = State())
+    {
+        for (const auto& route : phase->transitions)
+        {
+            PhaseRouteState row{route, mCounts.at(result.routes.size()), MeetsConditions(route), {}};
+            for (const auto& condition : route.conditions)
+            {
+                row.actual.push_back(ConditionValue(condition));
+            }
+            result.routes.push_back(std::move(row));
+        }
+    }
+    return result;
+}
+
 bool PhaseController::MeetsConditions(const PhaseTransition& route) const
 {
     for (const auto& condition : route.conditions)
     {
-        // 目標の達成状況はこのイベントを集計した後の状態を直接参照する。
-        const auto actual = condition.IsObjective()
-            ? std::optional<int>{mObjectives.at(condition.key).Complete() ? 1 : 0}
-            : ProgressValue(condition.key);
+        const auto actual = ConditionValue(condition);
         const bool matches = actual && condition.Matches(*actual);
         if (matches == route.matchAny)
         {
@@ -219,10 +243,20 @@ std::string PhaseController::MissingGroup(float graceSeconds) const
     return {};
 }
 
-bool PhaseController::HandleEvent(const Event& event, bool samePhase)
+bool PhaseController::HandleEvent(const Event& event, bool samePhase, PhaseDecision* decision)
 {
+    if (decision)
+    {
+        *decision = {};
+        decision->before = mProgress;
+    }
     if (!State() || !ReachesPhaseTransitions(event.scope))
     {
+        if (decision)
+        {
+            decision->status = State() ? PhaseDecision::Status::OutsideScope : PhaseDecision::Status::NoPhase;
+            decision->state = Inspect();
+        }
         return false;
     }
     if (event.name == "Character.Died")
@@ -240,6 +274,11 @@ bool PhaseController::HandleEvent(const Event& event, bool samePhase)
     // 前フェーズで発行済みの死亡通知は継続する個体にだけ反映し、新しい遷移条件には渡さない。
     if (!samePhase)
     {
+        if (decision)
+        {
+            decision->status = PhaseDecision::Status::PreviousPhase;
+            decision->state = Inspect();
+        }
         return false;
     }
     // 受け取ったイベント自身の遷移条件にも更新後の値を使う。
@@ -265,9 +304,23 @@ bool PhaseController::HandleEvent(const Event& event, bool samePhase)
             ? MeetsConditions(routes[i]) && routes[i].when.Advance(event, mCounts[i])
             : all)
         {
+            if (decision)
+            {
+                decision->selected = i;
+                decision->state = Inspect();
+                if (routes[i].objective.empty())
+                {
+                    // Advance は成立時にカウントをゼロに戻す。
+                    decision->state.routes[i].hits = routes[i].when.count;
+                }
+            }
             Transition(routes[i].next);
             return true;
         }
+    }
+    if (decision)
+    {
+        decision->state = Inspect();
     }
     return false;
 }

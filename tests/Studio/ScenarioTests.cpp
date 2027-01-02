@@ -445,6 +445,21 @@ void IntegratedWorkspace()
         CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
     };
     draw();
+    // ゲーム終了後は実行中のシーンに依存せず、保存した判定だけで描画する。
+    work.history = std::make_shared<PhaseHistory>();
+    work.historyProject = game;
+    work.showHistory = true;
+    PhaseController run;
+    run.Start(ReadPhases(game / "KitGear/Scenes/Field/Phases.json"), "Revisit",
+              work.project.CurrentEvents().ProgressUpdates());
+    auto& record = work.history->Append("Field", {.name = "OniTaiji.RegionPurified"});
+    CHECK(!run.HandleEvent(record.event, true, &record.decision));
+    draw();
+    draw();
+    CHECK(ImGui::FindWindowByName("Phase Designer / 前回の実行履歴"));
+    work.showHistory = false;
+    work.history.reset();
+    draw();
     // 表示領域を超えるグラフは両軸をスクロールでき、保存対象の座標は変わらない。
     draw();
     ImGuiWindow* canvas = nullptr;

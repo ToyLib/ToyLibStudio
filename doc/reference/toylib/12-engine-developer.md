@@ -11,6 +11,7 @@ ToyKit の UI を登録したゲームでは、ゲーム画面で **F1** を押�
 | F5 / F6 | デバッグ線 / コライダー表示 | 開発者モード |
 | F7 / F8 | 影 / VSync | 開発者モード |
 | F9 / F10 | Scene Selector / Scene Editor | 開発者モードかつ KitGear 管理中 |
+| F11 | [Phase Designer Live](../../toykit/phases.md#実行時に遷移条件を確認する) | 開発者モードかつ KitGear 管理中 |
 
 F11 と F12 は未割り当てです。
 

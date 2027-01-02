@@ -225,6 +225,7 @@
 				src/GearEditor/Layout/LayoutPanel.cpp,
 				src/GearEditor/Menu/MenuEditor_Preview.cpp,
 				src/GearEditor/Menu/MenuEditor.cpp,
+				src/GearEditor/PhaseMonitor.cpp,
 				src/GearEditor/SceneSelector.cpp,
 				src/GearEditor/SceneViewer.cpp,
 			);
