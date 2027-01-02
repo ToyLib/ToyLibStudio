@@ -16,6 +16,8 @@ void StartRain(toy::Application& app)
 }
 ```
 
+- `TransitionWeather(type, intensity, durationSec)` で現在の見た目から指定秒数で天候を変えます。例えば `app.GetEnvironmentSystem()->TransitionWeather(toy::WeatherType::STORM, 1.f, 5.f);` は 5 秒で嵐にします。通常ポーズ中は停止し、会話中は進みます。
+- 遷移中の `Settings().weather` は目標、`State()` は現在の描画値です。同じ天候・強度の再指定は遷移を維持し、別の目標なら途中の混合比から再開します。新しい目標に 0 秒を指定すると即時に切り替わります。強制的に確定する場合は `SetWeather` を使います。`Configure` と `Clear` も遷移を終了します。
 - `SetWeather(type, intensity)` の強度は雨、雪、画面の霧に掛ける倍率です。範囲は 0〜1、省略時は 1 です。
 - `SetSky(SkyMode::Space)` で星空に切り替えます。`None` は空だけを消します。照明モードは維持されます。
 - `Settings()` のコピーを編集し `Configure(settings)` でまとめて反映できます。`lighting.mode` を `LightingMode::Manual` にすると、指定した照明と霧色を保ちます。

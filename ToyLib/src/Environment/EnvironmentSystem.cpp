@@ -21,6 +21,7 @@ void EnvironmentSystem::Configure(const EnvironmentSettings& settings)
         mPreviousFog = lm->GetFogInfo();
         mActive = true;
     }
+    mTransition = {};
     mSettings = settings;
     SyncViews();
     Update(0);
@@ -39,6 +40,17 @@ void EnvironmentSystem::SetWeather(WeatherType type, float intensity)
     settings.weather.type = type;
     settings.weather.intensity = intensity;
     Configure(settings);
+}
+
+void EnvironmentSystem::TransitionWeather(WeatherType type, float intensity, float durationSec)
+{
+    if (!mActive)
+    {
+        SetWeather(type, intensity);
+        return;
+    }
+    mTransition.Begin(mSettings, mState, type, intensity, durationSec);
+    Update(0.f);
 }
 
 // 設定変更時だけ必要な描画レイヤーを作り、不要になった参照は即座に外す。
@@ -77,7 +89,7 @@ void EnvironmentSystem::Update(float dt)
     {
         mSpace->Tick(dt);
     }
-    mState = EvaluateEnvironment(mSettings, mApp.GetTimeOfDaySystem()->GetGameTime());
+    mState = mTransition.Advance(mSettings, mApp.GetTimeOfDaySystem()->GetGameTime(), dt);
     auto lm = mApp.GetRenderer()->GetLightingManager();
     lm->SetDirectionalLight(mState.sun);
     lm->SetAmbientColor(mState.ambient);
@@ -102,6 +114,7 @@ void EnvironmentSystem::Clear()
     mPrevious.reset();
     mActive = false;
     mSeconds = 0;
+    mTransition = {};
     mSettings = {};
     mState = {};
 }

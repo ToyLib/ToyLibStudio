@@ -1,4 +1,4 @@
-#include "Environment/EnvironmentState.h"
+#include "Environment/WeatherTransition.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -495,5 +495,105 @@ EnvironmentState EvaluateEnvironment(const EnvironmentSettings& settings, const 
     }
 
     return state;
+}
+
+float detail::WeatherTransition::Progress() const
+{
+    return mElapsed >= mDuration ? 1.f : SmoothStep(0.f, mDuration, mElapsed);
+}
+
+detail::WeatherTransition::Weights detail::WeatherTransition::CurrentWeights(WeatherType target) const
+{
+    auto weights = mFrom;
+    const float t = Progress();
+    for (auto& weight : weights)
+    {
+        weight *= 1.f - t;
+    }
+    weights.at(static_cast<std::size_t>(target)) += t;
+    return weights;
+}
+
+void detail::WeatherTransition::Begin(EnvironmentSettings& settings, const EnvironmentState& current,
+                                      WeatherType type, float intensity, float durationSec)
+{
+    if (settings.weather.type == type && settings.weather.intensity == intensity)
+    {
+        return;
+    }
+    mFrom = CurrentWeights(settings.weather.type);
+    mOverlay = current.overlay;
+    mElapsed = 0.f;
+    mDuration = std::isfinite(durationSec) && durationSec > 0.f ? durationSec : 0.f;
+    settings.weather.type = type;
+    settings.weather.intensity = intensity;
+}
+
+EnvironmentState detail::WeatherTransition::Advance(const EnvironmentSettings& settings,
+                                                     const GameTime& time, float dt)
+{
+    mElapsed = std::min(mDuration, mElapsed + std::max(0.f, dt));
+    if (mElapsed >= mDuration)
+    {
+        return EvaluateEnvironment(settings, time);
+    }
+
+    // 開始時の混合を同じ時刻で再評価する。天体の方向と影の強さは全天候共通。
+    auto result = EvaluateEnvironment(settings, time);
+    const float t = Progress();
+    const auto target = result.overlay;
+    result.overlay = {Math::Lerp(mOverlay.rain, target.rain, t),
+                      Math::Lerp(mOverlay.mist, target.mist, t),
+                      Math::Lerp(mOverlay.snow, target.snow, t),
+                      Math::Lerp(mOverlay.flare, target.flare, t)};
+    const auto weights = CurrentWeights(settings.weather.type);
+    float total = weights.at(static_cast<std::size_t>(settings.weather.type));
+    for (std::size_t i = 0; i < weights.size(); ++i)
+    {
+        const auto type = static_cast<WeatherType>(i);
+        if (type == settings.weather.type || weights[i] <= 0.f)
+        {
+            continue;
+        }
+        auto source = settings;
+        source.weather.type = type;
+        const auto other = EvaluateEnvironment(source, time);
+        total += weights[i];
+        const float fraction = weights[i] / total;
+        auto blend = [fraction](float& value, float sample)
+        {
+            value = Math::Lerp(value, sample, fraction);
+        };
+        auto color = [fraction](Vector3& value, const Vector3& sample)
+        {
+            value = Vector3::Lerp(value, sample, fraction);
+        };
+        color(result.skyColor, other.skyColor);
+        color(result.cloudColor, other.cloudColor);
+        if (settings.lighting.mode == LightingMode::Automatic)
+        {
+            color(result.ambient, other.ambient);
+            color(result.sun.DiffuseColor, other.sun.DiffuseColor);
+            color(result.fog.Color, other.fog.Color);
+        }
+        if (settings.fog.weatherDistance)
+        {
+            blend(result.fog.MaxDist, other.fog.MaxDist);
+        }
+        auto& dome = result.dome;
+        const auto& sample = other.dome;
+        color(dome.gradient, sample.gradient);
+        color(dome.cloud, sample.cloud);
+        blend(dome.skyOffset, sample.skyOffset);
+        blend(dome.thresholdLow, sample.thresholdLow);
+        blend(dome.thresholdHigh, sample.thresholdHigh);
+        blend(dome.coverage, sample.coverage);
+        blend(dome.opacity, sample.opacity);
+        blend(dome.lightning, sample.lightning);
+        blend(dome.hazeHeight, sample.hazeHeight);
+        blend(dome.celestial, sample.celestial);
+        blend(dome.simpleStars, sample.simpleStars);
+    }
+    return result;
 }
 } // namespace toy

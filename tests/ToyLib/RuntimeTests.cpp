@@ -1,4 +1,4 @@
-#include "Environment/EnvironmentState.h"
+#include "Environment/WeatherTransition.h"
 #include "Camera/CameraFloorComponent.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "../../ToyLib/src/Graphics/Effect/ParticleCPU.h"
@@ -682,8 +682,83 @@ static void ParticlePlayback()
     CHECK(!emitter.Visible() && emitter.Elapsed() == 0.f);
 }
 
+void WeatherFades()
+{
+    using toy::WeatherType;
+    const toy::GameTime noon{.hour = 12};
+    auto near = [](float a, float b)
+    {
+        return std::abs(a - b) < .0001f;
+    };
+    for (int i = 0; i < 6; ++i)
+    {
+        for (int j = 0; j < 6; ++j)
+        {
+            if (i == j)
+            {
+                continue;
+            }
+            toy::EnvironmentSettings settings;
+            settings.weather.type = static_cast<WeatherType>(i);
+            settings.fog.base.MaxDist = 200.f;
+            settings.fog.weatherDistance = true;
+            toy::detail::WeatherTransition fade;
+            const auto from = fade.Advance(settings, noon, 0.f);
+            fade.Begin(settings, from, static_cast<WeatherType>(j), 1.f, 4.f);
+            const auto to = toy::EvaluateEnvironment(settings, noon);
+            const auto start = fade.Advance(settings, noon, 0.f);
+            CHECK(near(start.dome.hazeHeight, from.dome.hazeHeight));
+            auto split = fade;
+            split.Advance(settings, noon, .25f);
+            const auto middle = fade.Advance(settings, noon, 2.f);
+            CHECK(near(middle.dome.coverage, split.Advance(settings, noon, 1.75f).dome.coverage));
+            CHECK(near(middle.dome.lightning, (from.dome.lightning + to.dome.lightning) * .5f));
+            CHECK(near(middle.dome.celestial, (from.dome.celestial + to.dome.celestial) * .5f));
+            CHECK(near(middle.dome.gradient.x, (from.dome.gradient.x + to.dome.gradient.x) * .5f));
+            CHECK(middle.dome.thresholdLow < middle.dome.thresholdHigh);
+            CHECK(near(middle.ambient.x, (from.ambient.x + to.ambient.x) * .5f));
+            CHECK(near(middle.fog.MaxDist, (from.fog.MaxDist + to.fog.MaxDist) * .5f));
+            CHECK(near(middle.overlay.rain, (from.overlay.rain + to.overlay.rain) * .5f));
+            fade.Begin(settings, middle, settings.weather.type, 1.f, 0.f);
+            CHECK(near(fade.Advance(settings, noon, 0.f).fog.MaxDist, middle.fog.MaxDist));
+            const auto end = fade.Advance(settings, noon, 3.f);
+            CHECK(end.fog.MaxDist == to.fog.MaxDist && end.dome.hazeHeight == to.dome.hazeHeight);
+        }
+    }
+
+    toy::EnvironmentSettings settings;
+    toy::detail::WeatherTransition fade;
+    fade.Begin(settings, toy::EvaluateEnvironment(settings, noon), WeatherType::STORM, 1.f, 5.f);
+    const auto storm = fade.Advance(settings, {.hour = 23, .minute = 59}, 2.5f);
+    CHECK(near(storm.dome.lightning, .4f) && near(storm.overlay.flare, .5f));
+    fade.Begin(settings, storm, WeatherType::SNOW, 1.f, 2.f);
+    const auto midnight = fade.Advance(settings, {.hour = 0}, 0.f);
+    CHECK(midnight.timeOfDay == 0.f && near(midnight.dome.lightning, storm.dome.lightning));
+    CHECK(near(midnight.overlay.rain, storm.overlay.rain));
+    const auto snow = fade.Advance(settings, noon, 1.f);
+    CHECK(near(snow.dome.lightning, .2f) && near(snow.overlay.snow, .4f));
+    CHECK(near(snow.ambient.x, .7f * (.25f + .25f * .3f + .5f * .6f)));
+    fade.Begin(settings, snow, WeatherType::CLEAR, 1.f, 1.f);
+    CHECK(near(fade.Advance(settings, noon, 0.f).ambient.x, snow.ambient.x));
+    const auto clear = fade.Advance(settings, noon, 1.f);
+    fade.Begin(settings, clear, WeatherType::RAIN, 1.f, 0.f);
+    const auto rain = fade.Advance(settings, noon, 0.f);
+    CHECK(rain.overlay.rain == .4f);
+    fade.Begin(settings, rain, WeatherType::RAIN, 0.f, 2.f);
+    CHECK(near(fade.Advance(settings, noon, 1.f).overlay.rain, .2f));
+    fade = {};
+    settings.weather.overlay = false;
+    settings.lighting.mode = toy::LightingMode::Manual;
+    const auto manual = fade.Advance(settings, noon, 0.f);
+    fade.Begin(settings, manual, WeatherType::STORM, 1.f, 2.f);
+    const auto fixed = fade.Advance(settings, noon, 1.f);
+    CHECK(fixed.ambient.x == manual.ambient.x && fixed.fog.MaxDist == manual.fog.MaxDist);
+    CHECK(fixed.overlay.rain == 0.f && fixed.overlay.mist == 0.f);
+}
+
 void RunRuntimeTests()
 {
+    WeatherFades();
     for (int i = 0; i < 6; ++i)
     {
         toy::EnvironmentSettings d;

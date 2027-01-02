@@ -1,5 +1,5 @@
 #pragma once
-#include "Environment/EnvironmentState.h"
+#include "Environment/WeatherTransition.h"
 #include <memory>
 #include <optional>
 
@@ -24,6 +24,9 @@ public:
     // 強度は雨・雪・画面の霧に掛ける倍率（0〜1）。省略すると毎回 1 に戻る。
     void SetWeather(WeatherType type, float intensity = 1.f);
 
+    // 現在の見た目から遷移する。同じ目標への再指定では進行を維持する。
+    void TransitionWeather(WeatherType type, float intensity, float durationSec);
+
     // 描画用 Actor を解放し、初回設定前の照明と霧に戻す。ゲーム内時計はそのまま進む。
     void Clear();
     bool Active() const { return mActive; }
@@ -43,6 +46,7 @@ private:
     Application& mApp;
     bool mActive{};
     float mSeconds{};
+    detail::WeatherTransition mTransition{};
     EnvironmentSettings mSettings{};
     EnvironmentState mState{};
     std::optional<EnvironmentSettings::Lighting> mPrevious;

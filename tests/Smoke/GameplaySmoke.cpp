@@ -1202,6 +1202,7 @@ struct SmokeApp : toy::Application
         CHECK(room.hero->AutoCameraEnabled());
     }
     float dialogueTime = 0.f;
+    float mLightning{};
     void UpdateGame(float dt) override
     {
         if (frame == 0)
@@ -1211,6 +1212,7 @@ struct SmokeApp : toy::Application
             environment.ApplyParticleSettings();
             environment.Runtime().RestartParticles();
             GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
+            GetEnvironmentSystem()->TransitionWeather(toy::WeatherType::STORM, 1.f, 5.f);
             room.ProcessInput({});
             CHECK(room.mp.TryConsume(5));
             room.Tick(dt);
@@ -1233,6 +1235,7 @@ struct SmokeApp : toy::Application
         {
             CHECK(!GetUIStack()->IsEnvironmentPaused());
             dialogueTime = GetEnvironmentSystem()->EffectSeconds();
+            mLightning = GetEnvironmentSystem()->State().dome.lightning;
             toy::ParticleComponent* snow = nullptr;
             for (auto* visual : GetRenderer()->VisualComponents())
             {
@@ -1263,6 +1266,7 @@ struct SmokeApp : toy::Application
         {
             CHECK(GetUIStack()->IsGamePaused());
             CHECK(GetEnvironmentSystem()->EffectSeconds() > dialogueTime);
+            CHECK(GetEnvironmentSystem()->State().dome.lightning > mLightning);
             auto* box = dynamic_cast<toy::MessageBoxActor*>(GetUIStack()->GetTop());
             CHECK(box && box->IsOpen());
             box->Hide();

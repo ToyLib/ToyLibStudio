@@ -64,6 +64,12 @@ void CheckSkyAndWeather(toy::Application& app)
     const auto ambient = lights->GetAmbientColor();
     env->SetWeather(toy::WeatherType::RAIN, .5f);
     CHECK(env->State().overlay.rain == .2f && env->EffectSeconds() == 0);
+    env->TransitionWeather(toy::WeatherType::STORM, 1.f, 5.f);
+    CHECK(env->Settings().weather.type == toy::WeatherType::STORM);
+    CHECK(env->State().overlay.rain == .2f && env->State().dome.lightning == 0.f);
+    env->SetWeather(toy::WeatherType::STORM);
+    CHECK(env->State().dome.lightning == .8f);
+    env->TransitionWeather(toy::WeatherType::CLEAR, 1.f, 5.f);
     env->Clear();
     CHECK(!env->Active() && lights->GetAmbientColor() == ambient);
     auto* clock = app.GetTimeOfDaySystem();
