@@ -452,6 +452,14 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     return "Melee";
 }
 
+struct MotionTransitionDesc
+{
+    bool operator==(const MotionTransitionDesc&) const = default;
+    std::string from;
+    std::string to;
+    float blendSec{};
+};
+
 struct CharacterDesc
 {
     bool operator==(const CharacterDesc&) const = default;
@@ -476,6 +484,8 @@ struct CharacterDesc
     std::string stateGraph;
     std::optional<InteractionSpec> interaction;
     std::vector<SceneSlotDesc> sceneSlots;
+    std::map<std::string, float> motionSpeeds;
+    std::vector<MotionTransitionDesc> motionTransitions;
     MotionTable motions{.idle = 3, .walk = 10, .run = 9, .attack = 8, .hitReact = 2, .death = 0};
     AppearanceDesc appearance;
     CharacterRole role{CharacterRole::None};

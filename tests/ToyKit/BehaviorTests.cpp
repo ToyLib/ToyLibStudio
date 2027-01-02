@@ -129,20 +129,7 @@ void PlayerControls()
         bool IsTargetLocked() const { return locked; }
         float GetVerticalVelocity() const { return velocity; }
         void Jump() { ++jumps; velocity = 1; }
-        float fade{};
-        const Player* MotionPlayer() const { return this; }
-        bool IsLooping() const { return !once; }
-        int CurrentClip() const { return clip; }
-        void CrossFadeAnimation(int id, float seconds)
-        {
-            clip = id;
-            fade = seconds;
-        }
-        void PlayAnimation(int id)
-        {
-            clip = id;
-            fade = 0.f;
-        }
+        void PlayAnimation(int id) { clip = id; }
         void PlayAnimationOnce(int id, int) { clip = id; }
         void SetAnimationSpeed(float) {}
         void ReleaseTarget() { locked = false; }
@@ -151,7 +138,6 @@ void PlayerControls()
         void SelectNextTarget() { ++next; locked = true; }
     } body;
     ResolvedMotions motions{.idle = 1, .battleIdle = 5, .run = 2, .jump = 3, .lockOnMove = 4};
-    const toy::kit::PlayerControlDesc control{.battleIdleBlendSec = 0.23f, .idleBlendSec = 0.37f};
     toy::kit::runtime::AttackSpec attackSpec{.clip = 6, .idle = motions.idle};
     CHECK(attackSpec.ReturnClip(true) == motions.idle);
     attackSpec.battleIdle = motions.battleIdle;
@@ -159,31 +145,31 @@ void PlayerControls()
     CHECK(attackSpec.ReturnClip(false) == motions.idle);
     body.moving = false;
     body.clip = motions.idle;
-    StandardPlayerInput(body, Buttons{}, motions, control, [] { return false; });
-    CHECK(body.clip == motions.battleIdle && body.fade == 0.23f);
-    StandardPlayerInput(body, Buttons{}, motions, control, [] { return false; });
-    CHECK(body.fade == 0.23f);
-    StandardPlayerInput(body, Buttons{{Button::B}}, motions, control, [] { return false; });
-    CHECK(body.clip == motions.idle && body.fade == 0.37f);
+    StandardPlayerInput(body, Buttons{}, motions, [] { return false; });
+    CHECK(body.clip == motions.battleIdle);
+    StandardPlayerInput(body, Buttons{}, motions, [] { return false; });
+    CHECK(body.clip == motions.battleIdle);
+    StandardPlayerInput(body, Buttons{{Button::B}}, motions, [] { return false; });
+    CHECK(body.clip == motions.idle);
     body.moving = true;
     body.locked = true;
     int actions = 0;
     auto action = [&] { ++actions; return true; };
     const Buttons b{{Button::B}}, attack{{Button::B}, true};
-    StandardPlayerInput(body, attack, motions, control, [] { return false; });
-    CHECK(!body.locked && body.clip == motions.run && body.fade == 0.f);
+    StandardPlayerInput(body, attack, motions, [] { return false; });
+    CHECK(!body.locked && body.clip == motions.run);
     body.locked = true;
     body.stopped = true;
-    StandardPlayerInput(body, b, motions, control, action);
+    StandardPlayerInput(body, b, motions, action);
     CHECK(!body.locked && actions == 0);
     body.stopped = false;
-    StandardPlayerInput(body, Buttons{{Button::R1, Button::A}}, motions, control, action);
+    StandardPlayerInput(body, Buttons{{Button::R1, Button::A}}, motions, action);
     CHECK(body.locked && body.clip == motions.jump && actions == 0);
     body.velocity = 0;
-    StandardPlayerInput(body, Buttons{}, motions, control, action);
+    StandardPlayerInput(body, Buttons{}, motions, action);
     CHECK(actions == 1 && body.clip == motions.jump); // 独自技の開始後に移動で上書きしない
     body.defeated = true;
-    StandardPlayerInput(body, b, motions, control, action);
+    StandardPlayerInput(body, b, motions, action);
     CHECK(body.locked && actions == 1);
 }
 

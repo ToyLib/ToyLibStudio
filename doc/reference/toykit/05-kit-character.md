@@ -246,9 +246,25 @@ desc.player.emplace().breakDistance = 25.f;
 
 近接技の既定値は attack です。詠唱と発射は `actionDefinitions` の `settings.motion` に `"cast"` や `"shoot"` などのキー名を指定します。独自名も使えます。参照先がない技は保存できません。
 
-`PlayPlayerMovement` と `StandardPlayerInput` には、クリップ番号を持つ `desc.ResolveMotions()` と操作設定を持つ `desc.ResolvePlayer()` をこの順で、独自技のコールバックの前に渡します。
+`PlayPlayerMovement` と `StandardPlayerInput` には `desc.ResolveMotions()` と独自技のコールバックを渡します。地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
 
-地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。待機同士の切り替え時間は、戦闘待機へ移るときは `player.battleIdleBlendSec`、通常待機へ戻るときは `player.idleBlendSec` で指定します。単位は秒で、0 または省略時は即座に切り替わります。負の値は指定できません。Character Designer の Player 欄で編集できます。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
+### モーションの再生倍率と遷移
+
+「アニメーション」タブの割り当て表で、標準モーションと独自モーションの再生倍率を設定します。`CharacterDesc::motionSpeeds` はモーション名から正の有限な倍率への対応表です。未指定は 1 倍です。`character::ResolveMotionSpeeds(desc)` がクリップ番号に変換し、`AnimationPlayer::SetClipSpeeds` が通常再生、単発再生、自動復帰に適用します。遷移元に関係なく同じクリップは同じ倍率で再生され、別名での重複指定は保存できません。
+
+全ロールで Character Designer の「アニメーション」→「モーション遷移」から追加・編集・削除できます。「遷移をプレビュー」は遷移元の先頭から遷移先に切り替えます。プレビュー全体の再生倍率は保存されません。
+
+```json
+"motionSpeeds": { "idle": 0.8, "run": 1.1 },
+"motionTransitions": [
+  { "from": "idle", "to": "battleIdle", "blendSec": 0.45 },
+  { "from": "battleIdle", "to": "idle", "blendSec": 0.65 }
+]
+```
+
+`CharacterDesc::motionTransitions` の各 `MotionTransitionDesc` は標準キーまたは独自キーを使います。`character::ResolveMotionTransitions(desc)` がクリップ番号の組に変換します。同じクリップへの遷移、未解決の名前、別名を含む同じ向きの重複は保存できません。逆方向は独立した設定です。
+
+`blendSec` は 0 以上の秒数で、0 は即時切り替えです。ブレンド中は遷移元と遷移先がそれぞれの倍率で進みます。`AnimationPlayer::SetTransitions` で登録した組は単発再生とその自動復帰にも適用され、呼び出し側のブレンド秒数より優先されます。未登録の組は呼び出し側のブレンド秒数を使います。`SetSpeed` による全体倍率は乗算され、ブレンド時間は変わりません。
 
 `CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 

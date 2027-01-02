@@ -39,8 +39,45 @@ inline void ValidateCollider(const Collider& box, bool boneLocal = false)
     }
 }
 
+inline std::map<int, float> ResolveSpeeds(const CharacterDesc& desc, const character::MotionClips& clips)
+{
+    std::map<int, float> result;
+    for (const auto& [name, speed] : desc.motionSpeeds)
+    {
+        const auto clip = clips.find(name);
+        if (clip == clips.end() || !std::isfinite(speed) || speed <= 0.f ||
+            !result.emplace(clip->second, speed).second)
+        {
+            throw std::invalid_argument("Invalid or duplicate motion speed: " + name);
+        }
+    }
+    return result;
+}
+
+inline std::vector<toy::AnimationTransition> ResolveTransitions(const CharacterDesc& desc,
+                                                                 const character::MotionClips& clips)
+{
+    std::vector<toy::AnimationTransition> result;
+    std::set<std::pair<int, int>> pairs;
+    for (const auto& rule : desc.motionTransitions)
+    {
+        const auto from = clips.find(rule.from);
+        const auto to = clips.find(rule.to);
+        if (from == clips.end() || to == clips.end() || from->second == to->second ||
+            !pairs.emplace(from->second, to->second).second ||
+            !std::isfinite(rule.blendSec) || rule.blendSec < 0.f)
+        {
+            throw std::invalid_argument("Invalid motion transition: " + rule.from + " -> " + rule.to);
+        }
+        result.push_back({from->second, to->second, rule.blendSec});
+    }
+    return result;
+}
+
 inline void ValidateMotionAssignments(const CharacterDesc& desc, const character::MotionClips& clips)
 {
+    ResolveSpeeds(desc, clips);
+    ResolveTransitions(desc, clips);
     for (const auto& [key, clip] : desc.motions.custom)
     {
         if (!character::ValidCustomMotionKey(key) || clip < 0)
@@ -237,11 +274,6 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument(std::string(role) + " does not allow player settings");
         }
         const auto& control = *desc.player;
-        if (!std::isfinite(control.battleIdleBlendSec) || control.battleIdleBlendSec < 0.f ||
-            !std::isfinite(control.idleBlendSec) || control.idleBlendSec < 0.f)
-        {
-            throw std::runtime_error("Invalid player idle blend duration.");
-        }
         if (!(
             control.orbitDistanceScale >= .1f && control.orbitDistanceScale <= 5.f &&
             control.followDistance >= .1f && control.followDistance <= 100.f &&

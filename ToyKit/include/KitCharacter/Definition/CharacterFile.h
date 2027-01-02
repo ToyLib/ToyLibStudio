@@ -1,5 +1,6 @@
 #pragma once
 #include "KitCore/Project/DefinitionPaths.h"
+#include "Animation/AnimationPlayer.h"
 
 #include "KitCharacter/Definition/CharacterDesc.h"
 #include <algorithm>
@@ -26,6 +27,8 @@ void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& di
 using MotionClips = std::map<std::string, int, std::less<>>;
 // 標準キーの代替先を解決し、キャラクターごとの追加キーを合わせる。
 MotionClips ResolveMotionClips(const CharacterDesc& data);
+std::map<int, float> ResolveMotionSpeeds(const CharacterDesc& data);
+std::vector<toy::AnimationTransition> ResolveMotionTransitions(const CharacterDesc& data);
 bool ValidCustomMotionKey(const std::string& key);
 bool ValidMotions(const CharacterDesc& character, std::size_t clipCount);
 bool ValidId(const std::string& id);

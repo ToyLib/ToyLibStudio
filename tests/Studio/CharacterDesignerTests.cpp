@@ -869,6 +869,8 @@ void SkillDefinitions()
     CHECK(toy::kit::ListProjectileIds(game_entry::ProjectData(temp)) == expected);
     auto menuPlayer = player;
     menuPlayer.sceneSlots.clear();
+    menuPlayer.motionSpeeds = {{"run", 1.25f}, {"idle", .625f}};
+    menuPlayer.motionTransitions = {{"idle", "run", .125f}, {"run", "idle", .375f}};
     for (auto& binding : menuPlayer.actions)
     {
         auto& action = std::get<toy::kit::SkillDesc>(binding);

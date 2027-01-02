@@ -3,6 +3,8 @@
 #include "Animation/AnimFlags.h"
 #include "Animation/Skeleton.h"
 #include <memory>
+#include <map>
+#include <vector>
 #include <optional>
 #include <string_view>
 
@@ -15,6 +17,13 @@ struct OnceOptions
     float blendIn{};
     float blendOut{};
     std::optional<int> next{std::nullopt};
+};
+
+struct AnimationTransition
+{
+    int from{};
+    int to{};
+    float blendSec{};
 };
 
 struct PlaybackState
@@ -58,6 +67,8 @@ public:
     // 再生・一時停止を維持し、現在のクリップを指定秒数の姿勢に切り替える。ブレンドは終了。
     void Seek(float seconds);
     void SetSpeed(float speed);
+    void SetClipSpeeds(const std::map<int, float>& speeds);
+    void SetTransitions(const std::vector<AnimationTransition>& transitions);
     void Pause() { mPaused = true; }
     void Resume() { mPaused = false; }
 
@@ -71,7 +82,7 @@ public:
     int LoopClip() const { return mState.next >= 0 ? mState.next : mState.clip; }
     const SkinningPalette& Palette() const { return mPalette; }
     const LocalPose& Pose() const { return mPose; }
-    float Speed() const { return mSpeed; }
+    float Speed() const { return mSpeed * ClipSpeed(mState.clip); }
     int FadeSource() const { return mFade.source; }
     float FadeWeight() const { return mFade.weight; }
     int Find(std::string_view name) const;
@@ -84,6 +95,7 @@ private:
     {
         int source{-1};
         float sourceTime{};
+        float sourceSpeed{1.f};
         float elapsed{};
         float duration{};
         float weight{};
@@ -93,6 +105,9 @@ private:
     std::string mFixedNode;
     PlaybackState mState;
     Fade mFade;
+    std::vector<AnimationTransition> mTransitions;
+    std::map<int, float> mClipSpeeds;
+    float ClipSpeed(int clip) const;
     float mSpeed{1.f};
     bool mPaused{};
     uint32_t mRevision{};

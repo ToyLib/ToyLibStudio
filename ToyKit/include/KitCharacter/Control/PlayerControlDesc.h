@@ -11,9 +11,6 @@ struct PlayerControlDesc
     float breakDistance{35.0f};  // この距離を超えるとロックを即時解除
     float lostGraceSec{0.7f};    // 対象を見失ってから解除するまでの猶予（秒）
 
-    float battleIdleBlendSec{};
-    float idleBlendSec{};
-
     // カメラの壁判定は個別に指定できる。既定では周回カメラだけで有効にする。
     bool orbitWallCollision{true};
     bool followWallCollision{};

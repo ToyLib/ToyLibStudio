@@ -7,7 +7,7 @@
         "approach": 2.5,
         "cast": {
           "path": "Definitions/SE/Battle/SwordSwing.wav",
-          "volume": 0.65
+          "volume": 0.6499999761581421
         },
         "category": "Physical",
         "description": "剣で敵を攻撃する。",
@@ -34,7 +34,7 @@
       "settings": {
         "cast": {
           "path": "ToyKit/SE/FireCast.wav",
-          "volume": 0.4
+          "volume": 0.4000000059604645
         },
         "category": "Magic",
         "cooldown": 2.0,
@@ -61,7 +61,7 @@
       "settings": {
         "cast": {
           "path": "ToyKit/SE/Cast.wav",
-          "volume": 0.4
+          "volume": 0.4000000059604645
         },
         "category": "Magic",
         "cooldown": 4.0,
@@ -157,7 +157,7 @@
   },
   "enableGroundPose": false,
   "footstepSound": "Definitions/SE/Steps/Grass1.wav",
-  "footstepVolume": 0.68,
+  "footstepVolume": 0.6800000071525574,
   "hurtboxes": [
     {
       "bone": "",
@@ -189,6 +189,21 @@
     }
   ],
   "model": "Assets/Momotaro/Momotaro.gltf",
+  "motionSpeeds": {
+    "battleIdle": 0.6600000262260437
+  },
+  "motionTransitions": [
+    {
+      "blendSec": 0.44999998807907104,
+      "from": "idle",
+      "to": "battleIdle"
+    },
+    {
+      "blendSec": 0.6499999761581421,
+      "from": "battleIdle",
+      "to": "idle"
+    }
+  ],
   "motions": {
     "alert": 17,
     "attack": 13,
@@ -217,8 +232,6 @@
     "surfaceFootsteps": 1
   },
   "player": {
-    "battleIdleBlendSec": 0.45,
-    "idleBlendSec": 0.65,
     "followDistance": 11.0,
     "followHeight": 5.5,
     "followTargetDistance": 11.0,

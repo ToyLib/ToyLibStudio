@@ -2,6 +2,7 @@
 
 #include "KitCharacter/Definition/CharacterDesc.h"
 #include "Utils/MathUtil.h"
+#include "Animation/AnimationPlayer.h"
 #include "Physics/ColliderFlags.h"
 
 #include <cstdint>
@@ -50,6 +51,8 @@ struct CharacterCreateInfo
     std::string definitionId;
     std::string model;
     IntParameters parameters;
+    std::map<int, float> motionSpeeds;
+    std::vector<toy::AnimationTransition> motionTransitions;
     std::vector<CharacterMarker> markers;
     std::vector<CharacterLightDesc> lights;
     bool        isRightHanded{}; // 右手座標系モデル対応（GetMesh に渡す）

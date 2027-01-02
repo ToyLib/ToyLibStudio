@@ -31,6 +31,15 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
     {
         return {};
     }
+    try
+    {
+        ResolveMotionSpeeds(data);
+        ResolveMotionTransitions(data);
+    }
+    catch (const std::invalid_argument& issue)
+    {
+        return issue.what();
+    }
     std::string issue = Tr("Change the out-of-range clips on the Animation tab.");
     auto report = [&](const char* group, const char* label, int clip) {
         if (static_cast<std::size_t>(clip) >= clipCount)

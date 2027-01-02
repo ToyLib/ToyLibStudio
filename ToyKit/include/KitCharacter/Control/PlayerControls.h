@@ -1,6 +1,5 @@
 #pragma once
 
-#include "KitCharacter/Control/PlayerControlDesc.h"
 #include "KitCharacter/Motion/MotionTable.h"
 #include "Input/InputSystem.h"
 
@@ -20,8 +19,7 @@ void SelectPlayerTarget(auto& body, const auto& input)
 }
 
 // 空中ではジャンプを優先し、地上では独自技が始まった場合に移動で上書きしない。
-void PlayPlayerMovement(auto& body, const ResolvedMotions& motions,
-                        const PlayerControlDesc& control, auto&& tryAction)
+void PlayPlayerMovement(auto& body, const ResolvedMotions& motions, auto&& tryAction)
 {
     if (body.GetVerticalVelocity() != 0.f)
     {
@@ -32,29 +30,11 @@ void PlayPlayerMovement(auto& body, const ResolvedMotions& motions,
         const bool moving = body.IsMoving();
         const bool locked = body.IsTargetLocked();
         const int clip = motions.GroundClip(moving, locked);
-        if (!moving && motions.idle != motions.battleIdle)
-        {
-            const auto* player = body.MotionPlayer();
-            if (player && player->IsLooping())
-            {
-                // 同じ待機を毎フレーム Play すると進行中のブレンドが解除される。
-                const int current = player->CurrentClip();
-                if (current == motions.idle || current == motions.battleIdle)
-                {
-                    if (current != clip)
-                    {
-                        body.CrossFadeAnimation(clip, locked ? control.battleIdleBlendSec : control.idleBlendSec);
-                    }
-                    return;
-                }
-            }
-        }
         body.PlayAnimation(clip);
     }
 }
 
-void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& motions,
-                        const PlayerControlDesc& control, auto&& tryAction)
+void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& motions, auto&& tryAction)
 {
     if (body.IsDefeated())
     {
@@ -79,7 +59,7 @@ void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& m
     {
         body.Jump();
     }
-    PlayPlayerMovement(body, motions, control, tryAction);
+    PlayPlayerMovement(body, motions, tryAction);
 }
 
 } // namespace toy::kit::character

@@ -23,6 +23,19 @@ namespace
         return duration - time <= tolerance ? 0.0f : time;
     }
 
+    const AnimationTransition* FindTransition(const std::vector<AnimationTransition>& rules, int from, int to)
+    {
+        for (const auto& rule : rules)
+        {
+            if (rule.from == from && rule.to == to && std::isfinite(rule.blendSec) &&
+                rule.blendSec >= 0.f)
+            {
+                return &rule;
+            }
+        }
+        return nullptr;
+    }
+
     // Keep one exact loop sample per simulation thread. Never retain a Mesh or
     // expose a shared palette: trails and interrupted fades use the player's copy.
     struct LoopSample
@@ -118,6 +131,26 @@ void AnimationPlayer::SetSpeed(float speed)
     }
 }
 
+void AnimationPlayer::SetTransitions(const std::vector<AnimationTransition>& transitions)
+{
+    mTransitions = transitions;
+}
+
+void AnimationPlayer::SetClipSpeeds(const std::map<int, float>& speeds)
+{
+    mClipSpeeds = speeds;
+}
+
+float AnimationPlayer::ClipSpeed(int clip) const
+{
+    const auto it = mClipSpeeds.find(clip);
+    if (it != mClipSpeeds.end() && std::isfinite(it->second) && it->second > 0.f)
+    {
+        return it->second;
+    }
+    return 1.f;
+}
+
 void AnimationPlayer::Start(int clip, bool loop, int next, AnimFlags flags)
 {
     mState = {};
@@ -135,12 +168,12 @@ void AnimationPlayer::Play(int clip, AnimFlags flags)
     {
         return;
     }
-    if (mState.clip == clip && mState.loop && !mPaused && mFade.source < 0)
+    if (mState.clip == clip && mState.loop && !mPaused)
     {
         mState.flags = flags;
         return;
     }
-    Start(clip, true, -1, flags);
+    BeginFade(clip, true, -1, flags, 0.f);
 }
 
 void AnimationPlayer::PlayOnce(int clip, int next, AnimFlags flags)
@@ -184,6 +217,10 @@ void AnimationPlayer::CrossFade(int clip, float duration, AnimFlags flags)
 
 void AnimationPlayer::BeginFade(int clip, bool loop, int next, AnimFlags flags, float duration)
 {
+    if (const auto* rule = FindTransition(mTransitions, mState.clip, clip))
+    {
+        duration = rule->blendSec;
+    }
     if (duration <= 0.f || !Valid(mState.clip))
     {
         Start(clip, loop, next, flags);
@@ -193,6 +230,7 @@ void AnimationPlayer::BeginFade(int clip, bool loop, int next, AnimFlags flags, 
     Fade fade;
     fade.source = mState.clip;
     fade.sourceTime = mState.time;
+    fade.sourceSpeed = ClipSpeed(mState.clip);
     fade.duration = duration;
     fade.frozen = (mFade.source >= 0 || !mState.loop) && !mPose.empty()
                   && mRevision == mMesh->GetPoseRevision();
@@ -246,13 +284,13 @@ void AnimationPlayer::Update(float dt)
         if (!mFade.frozen)
         {
             const auto& source = clips[mFade.source];
-            const float time = LoopTime(mFade.sourceTime + offset * mSpeed, source.mDurationSeconds);
+            const float time = LoopTime(mFade.sourceTime + offset * mSpeed * mFade.sourceSpeed, source.mDurationSeconds);
             AnimationSampler::SampleClip(rig, source, time, fixed, mSource);
         }
         mFade.weight = elapsed / mFade.duration;
         PoseBlender::Mix(mPose, mSource, 1.f - mFade.weight);
     };
-    float step = dt * mSpeed;
+    float step = dt * Speed();
     float fadeStep = dt;
     const float duration = clips[mState.clip].mDurationSeconds;
     if (!mState.loop && (mState.finished || mState.time + step >= duration))
@@ -261,7 +299,8 @@ void AnimationPlayer::Update(float dt)
         {
             // 復帰開始と同時に攻撃判定と残像の記録を終える。
             // 単発の終端を固定し、復帰中に先頭へ巻き戻さない。
-            const float out = mState.blendOut;
+            const auto* transition = FindTransition(mTransitions, mState.clip, mState.next);
+            const float out = transition ? transition->blendSec : mState.blendOut;
             if (out > 0.f)
             {
                 AnimationSampler::SampleClip(rig, clips[mState.clip], duration, fixed, mPose);
@@ -312,7 +351,7 @@ void AnimationPlayer::Update(float dt)
         applyFade(0.f);
         if (mFade.source >= 0)
         {
-            mFade.sourceTime += step;
+            mFade.sourceTime += fadeStep * mSpeed * mFade.sourceSpeed;
             mFade.elapsed += fadeStep;
         }
         SkeletonEvaluator::Evaluate(rig, mPose, mPalette);

@@ -46,6 +46,24 @@ bool ValidCustomMotionKey(const std::string& key)
            std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings);
 }
 
+std::map<int, float> ResolveMotionSpeeds(const CharacterDesc& data)
+{
+    if (data.motionSpeeds.empty())
+    {
+        return {};
+    }
+    return detail::ResolveSpeeds(data, ResolveMotionClips(data));
+}
+
+std::vector<toy::AnimationTransition> ResolveMotionTransitions(const CharacterDesc& data)
+{
+    if (data.motionTransitions.empty())
+    {
+        return {};
+    }
+    return detail::ResolveTransitions(data, ResolveMotionClips(data));
+}
+
 bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
 {
     const auto clips = ResolveMotionClips(c);
@@ -209,6 +227,15 @@ Json Encode(const CharacterDesc& c)
         data["appearance"]["lights"].push_back({{"bone", entry.bone}, {"light", entry.light}});
     }
     // 役割を切り替えても、現在使っていないクリップの編集値を失わない。
+    if (!c.motionSpeeds.empty())
+    {
+        data["motionSpeeds"] = c.motionSpeeds;
+    }
+    for (const auto& rule : c.motionTransitions)
+    {
+        data["motionTransitions"].push_back({{"from", rule.from}, {"to", rule.to},
+                                             {"blendSec", rule.blendSec}});
+    }
     if (!c.motions.custom.empty())
     {
         data["motions"]["custom"] = c.motions.custom;
@@ -227,14 +254,6 @@ Json Encode(const CharacterDesc& c)
         player["orbitWallCollision"] = control.orbitWallCollision;
         player["followWallCollision"] = control.followWallCollision;
         const PlayerControlDesc defaults;
-        if (control.battleIdleBlendSec != defaults.battleIdleBlendSec)
-        {
-            player["battleIdleBlendSec"] = control.battleIdleBlendSec;
-        }
-        if (control.idleBlendSec != defaults.idleBlendSec)
-        {
-            player["idleBlendSec"] = control.idleBlendSec;
-        }
         if (control.orbitDistanceScale != defaults.orbitDistanceScale)
         {
             player["orbitDistanceScale"] = control.orbitDistanceScale;
@@ -904,7 +923,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
                              "flight", "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
-                             "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
+                             "motions", "motionSpeeds", "motionTransitions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     if (data.contains("sceneSlots"))
     {
@@ -1064,16 +1083,13 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     if (data.contains("player"))
     {
         const auto& player = data.at("player");
-        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "lockOn",
-                                   "battleIdleBlendSec", "idleBlendSec"});
+        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "lockOn"});
         auto& control = c.player.emplace();
         control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
         control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
         control.orbitDistanceScale = player.value("orbitDistanceScale", control.orbitDistanceScale);
         control.followDistance = player.value("followDistance", control.followDistance);
         control.followHeight = player.value("followHeight", control.followHeight);
-        control.battleIdleBlendSec = player.value("battleIdleBlendSec", control.battleIdleBlendSec);
-        control.idleBlendSec = player.value("idleBlendSec", control.idleBlendSec);
         control.followTargetDistance = player.value("followTargetDistance", control.followTargetDistance);
         control.inheritFollowView = player.value("inheritFollowView", control.inheritFollowView);
         if (player.contains("lockOn"))
@@ -1086,6 +1102,26 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
             }
             control.breakDistance = lock.value("breakDistance", control.breakDistance);
             control.lostGraceSec = lock.value("lostGraceSec", control.lostGraceSec);
+        }
+    }
+    if (data.contains("motionSpeeds"))
+    {
+        for (const auto& [key, value] : data.at("motionSpeeds").get_ref<const Json::object_t&>())
+        {
+            if (!value.is_number())
+            {
+                throw std::invalid_argument("Invalid motion speed: " + key);
+            }
+            c.motionSpeeds.emplace(key, value.get<float>());
+        }
+    }
+    if (data.contains("motionTransitions"))
+    {
+        for (const auto& rule : data.at("motionTransitions").get_ref<const Json::array_t&>())
+        {
+            detail::CheckKeys(rule, {"from", "to", "blendSec"});
+            c.motionTransitions.push_back({rule.at("from").get<std::string>(), rule.at("to").get<std::string>(),
+                                           rule.at("blendSec").get<float>()});
         }
     }
     c.motions = {};

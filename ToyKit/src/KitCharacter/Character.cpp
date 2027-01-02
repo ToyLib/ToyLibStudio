@@ -705,6 +705,12 @@ void Character::SetupMesh(const CharacterCreateInfo& desc)
     auto mesh = GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative, desc.isRightHanded);
     mMesh->SetMesh(mesh);
     TrackLifecycleMesh(mMesh);
+    if (auto* player = mMesh->Animation(); player && (!desc.motionTransitions.empty() || !desc.motionSpeeds.empty()))
+    {
+        player->Play(desc.idleClip);
+        player->SetClipSpeeds(desc.motionSpeeds);
+        player->SetTransitions(desc.motionTransitions);
+    }
 
     if (!desc.cancelRootTranslationBone.empty())
     {

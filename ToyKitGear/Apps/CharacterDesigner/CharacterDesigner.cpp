@@ -353,6 +353,7 @@ struct Workspace final : studio::assets::Editor
         appearance->Reload();
         skin->SetMesh(mesh);
         skin->Animation()->FixTranslation(next.appearance.rootBone);
+        skin->Animation()->SetClipSpeeds(toy::kit::character::ResolveMotionSpeeds(next));
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
         skin->Animation()->Play(clip);
@@ -1423,6 +1424,82 @@ struct Workspace final : studio::assets::Editor
     }
 
     // モデルのアニメーションクリップを選び、キャラクターが各動作で使う割り当てを編集する。
+    void MotionTransitions(toy::AnimationPlayer& player, std::size_t clipCount)
+    {
+        ImGui::SeparatorText(Tr("Motion transitions"));
+        auto& rules = character.motionTransitions;
+        if (ImGui::Button(Label("Add transition")))
+        {
+            rules.emplace_back();
+        }
+        if (rules.empty())
+        {
+            return;
+        }
+        const auto clips = toy::kit::character::ResolveMotionClips(character);
+        auto selectMotion = [&](const char* title, std::string& key)
+        {
+            ImGui::SetNextItemWidth(-120.f);
+            if (ImGui::BeginCombo(Label(title), key.empty() ? "---" : key.c_str()))
+            {
+                for (const auto& [name, index] : clips)
+                {
+                    const auto item = name + "  (" + std::to_string(index) + ")";
+                    if (ImGui::Selectable(item.c_str(), name == key))
+                    {
+                        key = name;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+        };
+        for (std::size_t i = 0; i < rules.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            auto& rule = rules[i];
+            ImGui::Separator();
+            selectMotion("Source motion", rule.from);
+            selectMotion("Destination motion", rule.to);
+            ImGui::SetNextItemWidth(-150.f);
+            ImGui::DragFloat(Label("Transition blend (s)"), &rule.blendSec, .01f, 0.f,
+                             std::numeric_limits<float>::max(), "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            const bool preview = ImGui::Button(Label("Preview transition"));
+            ImGui::SameLine();
+            const bool remove = ImGui::Button(Label("Delete"));
+            ImGui::PopID();
+            if (remove)
+            {
+                rules.erase(rules.begin() + i);
+                player.SetTransitions({});
+                break;
+            }
+            if (preview)
+            {
+                try
+                {
+                    const auto resolved = toy::kit::character::ResolveMotionTransitions(character);
+                    const auto& transition = resolved.at(i);
+                    if (std::size_t(transition.from) >= clipCount || std::size_t(transition.to) >= clipCount)
+                    {
+                        error = Tr("Outside the model's clip range. Check the assignment.");
+                        continue;
+                    }
+                    player.SetTransitions({});
+                    player.Play(transition.from);
+                    player.Seek(0.f);
+                    player.SetTransitions(resolved);
+                    clip = transition.to;
+                    player.Play(clip);
+                    player.Resume();
+                }
+                catch (const std::invalid_argument& issue)
+                {
+                    error = issue.what();
+                }
+            }
+        }
+    }
+
     void Animations()
     {
         auto* player = skin->Animation();
@@ -1441,6 +1518,7 @@ struct Workspace final : studio::assets::Editor
                 error = Tr("Outside the model's clip range. Check the assignment.");
                 return;
             }
+            player->SetTransitions({});
             clip = index;
             // 単発モーションは終端で止め、同じ行の再生ボタンで何度でも確認できる。
             if (once)
@@ -1466,8 +1544,8 @@ struct Workspace final : studio::assets::Editor
             player->IsPaused() ? player->Resume() : player->Pause();
         }
         ImGui::SameLine();
-        ImGui::SetNextItemWidth(-50);
-        ImGui::SliderFloat(Label("Rate"), &rate, .1f, 2, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetNextItemWidth(-145.f);
+        ImGui::SliderFloat(Label("Preview speed only"), &rate, .1f, 2, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
         player->SetSpeed(rate);
 
         if (ImGui::BeginCombo(Label("Browse clips"), label(clip).c_str()))
@@ -1481,11 +1559,16 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::EndCombo();
         }
+        MotionTransitions(*player, clips.size());
         ImGui::SeparatorText(Tr("Action assignments"));
         if (ImGui::Button(Label("Revert assignments")))
         {
             trialMotion.clear();
             character.motions = defaults.motions;
+            character.motionTransitions = defaults.motionTransitions;
+            character.motionSpeeds = defaults.motionSpeeds;
+            player->SetClipSpeeds(toy::kit::character::ResolveMotionSpeeds(character));
+            player->SetTransitions({});
             preview(IdleClip(), false);
         }
         auto& custom = character.motions.custom;
@@ -1537,14 +1620,30 @@ struct Workspace final : studio::assets::Editor
             ImGui::TextWrapped("%s", Tr("The key is used, reserved or invalid."));
         }
         ImGui::Checkbox(Label("Required motions only"), &mRequiredMotionsOnly);
-        if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg))
+        ImGui::TextWrapped("%s", Tr("Motions using the same clip share its speed."));
+        if (!ImGui::BeginTable("Motion clips", 4, ImGuiTableFlags_RowBg))
         {
             return;
         }
         ImGui::TableSetupColumn(Label("Action"), ImGuiTableColumnFlags_WidthFixed, 112);
         ImGui::TableSetupColumn(Label("Clip"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(Label("Motion speed"), ImGuiTableColumnFlags_WidthFixed, 78);
         ImGui::TableSetupColumn(Label("Preview"), ImGuiTableColumnFlags_WidthFixed, 58);
         ImGui::TableHeadersRow();
+        auto assignments = toy::kit::character::ResolveMotionClips(character);
+        auto& speeds = character.motionSpeeds;
+        auto refreshSpeeds = [&]()
+        {
+            assignments = toy::kit::character::ResolveMotionClips(character);
+            try
+            {
+                player->SetClipSpeeds(toy::kit::character::ResolveMotionSpeeds(character));
+            }
+            catch (const std::invalid_argument& issue)
+            {
+                error = issue.what();
+            }
+        };
         auto row = [&](const auto& binding, int index, std::optional<int>* setting = nullptr)
         {
             ImGui::PushID(binding.key);
@@ -1599,6 +1698,30 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::TableNextColumn();
             ImGui::BeginDisabled(index < 0);
+            auto owner = std::ranges::find_if(speeds, [&](const auto& entry)
+            {
+                auto it = assignments.find(entry.first);
+                return it != assignments.end() && it->second == index;
+            });
+            float speed = owner == speeds.end() ? 1.f : owner->second;
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::DragFloat("##speed", &speed, .01f, .001f, std::numeric_limits<float>::max(),
+                                 "%.3fx", ImGuiSliderFlags_AlwaysClamp))
+            {
+                if (speed == 1.f)
+                {
+                    if (owner != speeds.end())
+                    {
+                        speeds.erase(owner);
+                    }
+                }
+                else
+                {
+                    speeds[owner == speeds.end() ? std::string(binding.key) : owner->first] = speed;
+                }
+                refreshSpeeds();
+            }
+            ImGui::TableNextColumn();
             if (ImGui::Button(binding.once ? Label("Once") : Label("Loop"), {-1, 0}))
             {
                 preview(index, binding.once);
@@ -1635,9 +1758,17 @@ struct Workspace final : studio::assets::Editor
                 const auto previous = setting;
                 row(binding, character.ResolveMotions().*binding.member, &setting);
                 const int resolved = character.ResolveMotions().*binding.member;
-                if (setting != previous && resolved >= 0)
+                if (setting != previous)
                 {
-                    preview(resolved, binding.once);
+                    if (resolved < 0)
+                    {
+                        speeds.erase(binding.key);
+                    }
+                    refreshSpeeds();
+                    if (resolved >= 0)
+                    {
+                        preview(resolved, binding.once);
+                    }
                 }
             }
         }
@@ -1646,7 +1777,12 @@ struct Workspace final : studio::assets::Editor
         for (auto& [key, index] : custom)
         {
             const toy::kit::character::MotionBinding binding{toy::kit::MotionKey::Count, key.c_str(), key.c_str(), "Custom", nullptr, nullptr, toy::kit::MotionKey::Count, true};
+            const int previous = index;
             index = row(binding, index);
+            if (index != previous)
+            {
+                refreshSpeeds();
+            }
             ImGui::PushID(key.c_str());
             if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
             {
@@ -1657,6 +1793,8 @@ struct Workspace final : studio::assets::Editor
         if (!removed.empty())
         {
             custom.erase(removed);
+            speeds.erase(removed);
+            refreshSpeeds();
             if (trialMotion == removed)
             {
                 trialMotion.clear();

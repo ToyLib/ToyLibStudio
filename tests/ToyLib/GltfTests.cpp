@@ -226,6 +226,31 @@ static void TestPoseReuse(toy::AssetManager& assets, const std::filesystem::path
     player.Update(0.f);
     CHECK(pose.size() == 2 && pose[0].GetTranslation().z == -4.f);
 
+    // 同じループの再指定で遷移をやり直さず、単発終了時には逆方向の設定を使う。
+    toy::AnimationPlayer transitions(mesh);
+    transitions.SetClipSpeeds({{0, 1.5f}, {1, .5f}});
+    CHECK(transitions.Speed() == 1.5f);
+    transitions.SetTransitions({{0, 1, .5f}, {1, 0, .25f}});
+    transitions.Play(1);
+    transitions.Update(.25f);
+    transitions.Play(1);
+    transitions.Update(0.f);
+    CHECK(transitions.FadeWeight() == .5f && transitions.Speed() == .5f);
+    transitions.PlayOnce(0, 1);
+    CHECK(transitions.Speed() == 1.5f && transitions.FadeSource() == 1);
+    transitions.Update(2.f);
+    CHECK(transitions.CurrentClip() == 1 && transitions.Speed() == .5f && transitions.FadeSource() == 0);
+    transitions.SetTransitions({});
+    CHECK(transitions.Speed() == .5f);
+    transitions.SetClipSpeeds({{0, 2.f}});
+    transitions.Play(0);
+    CHECK(transitions.Speed() == 2.f && transitions.FadeSource() == -1);
+    transitions.Update(.25f);
+    transitions.Update(0.f);
+    CHECK(transitions.GetNormalizedTime() == .25f);
+    transitions.Play(1);
+    CHECK(transitions.Speed() == 1.f);
+
     // 同じローカル位置の補間でも、親の回転・拡縮は合成後に一度だけ適用する。
     CHECK(player.Find("Hold") == 1 && player.Find("missing") == -1);
     player.Play(0);
