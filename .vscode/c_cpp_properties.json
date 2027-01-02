@@ -1,8 +1,19 @@
 {
+  "env": {
+    "toyKitGearIncludes": [
+      "${workspaceFolder}/ToyKitGear/Apps",
+      "${workspaceFolder}/ToyKitGear/include",
+      "${workspaceFolder}/ToyKitGear/External/imgui",
+      "${workspaceFolder}/ToyKitGear/External/imgui/backends",
+      "${workspaceFolder}/ToyKitGear/External/imgui/misc/cpp"
+    ]
+  },
   "configurations": [
     {
       "name": "Windows",
+      "mergeConfigurations": true,
       "includePath": [
+        "${toyKitGearIncludes}",
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
         "${workspaceFolder}/ToyGen/include/**",
@@ -18,7 +29,9 @@
     },
     {
       "name": "macos",
+      "mergeConfigurations": true,
       "includePath": [
+        "${toyKitGearIncludes}",
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
         "${workspaceFolder}/ToyGen/include/**",
@@ -37,7 +50,9 @@
     },
     {
       "name": "Linux",
+      "mergeConfigurations": true,
       "includePath": [
+        "${toyKitGearIncludes}",
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
         "${workspaceFolder}/ToyGen/include/**",

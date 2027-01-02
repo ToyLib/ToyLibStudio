@@ -5,6 +5,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cfloat>
+#include <span>
 
 namespace toy::launcher
 {
@@ -30,17 +31,25 @@ bool IsAction(Button button)
 struct Group
 {
     const char* title{};
-    std::initializer_list<Button> buttons{};
+    std::span<const Button> buttons{};
 };
 
-const Group kGroups[] = {
-    {"Menu actions", {Button::Confirm, Button::Cancel}},
-    {"Left stick", {Button::LeftStickUp, Button::LeftStickDown, Button::LeftStickLeft, Button::LeftStickRight, Button::L3}},
-    {"Right stick", {Button::RightStickUp, Button::RightStickDown, Button::RightStickLeft, Button::RightStickRight, Button::R3}},
-    {"D-pad", {Button::DPadUp, Button::DPadDown, Button::DPadLeft, Button::DPadRight}},
-    {"Action buttons", {Button::South, Button::East, Button::West, Button::North}},
-    {"Shoulders and triggers", {Button::L1, Button::R1, Button::L2, Button::R2}},
-    {"System buttons", {Button::Start, Button::Select}}
+constexpr Button kMenuActions[]{Button::Confirm, Button::Cancel};
+constexpr Button kLeftStick[]{Button::LeftStickUp, Button::LeftStickDown, Button::LeftStickLeft, Button::LeftStickRight, Button::L3};
+constexpr Button kRightStick[]{Button::RightStickUp, Button::RightStickDown, Button::RightStickLeft, Button::RightStickRight, Button::R3};
+constexpr Button kDPad[]{Button::DPadUp, Button::DPadDown, Button::DPadLeft, Button::DPadRight};
+constexpr Button kActionButtons[]{Button::South, Button::East, Button::West, Button::North};
+constexpr Button kShouldersAndTriggers[]{Button::L1, Button::R1, Button::L2, Button::R2};
+constexpr Button kSystemButtons[]{Button::Start, Button::Select};
+
+constexpr Group kGroups[]{
+    {"Menu actions", kMenuActions},
+    {"Left stick", kLeftStick},
+    {"Right stick", kRightStick},
+    {"D-pad", kDPad},
+    {"Action buttons", kActionButtons},
+    {"Shoulders and triggers", kShouldersAndTriggers},
+    {"System buttons", kSystemButtons}
 };
 
 const char* Caption(Button button)
