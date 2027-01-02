@@ -373,10 +373,14 @@ void ImGuiSystem::OnGameStarted()
 bool ImGuiSystem::ProcessInput(const InputState& input)
 {
     // 描画中のパネル変更を避け、次の入力処理でツールだけに渡す。
-    if (mPendingShortcut != Key::Count)
+    if (mPendingShortcut)
     {
-        const auto activated = input.WithKeyPressed(mPendingShortcut);
-        mPendingShortcut = Key::Count;
+        auto activated = InputState{}.WithKeyPressed(mPendingShortcut->key);
+        if (mPendingShortcut->shift)
+        {
+            activated = activated.WithKeyPressed(Key::LeftShift);
+        }
+        mPendingShortcut = nullptr;
         return ProcessInput(activated);
     }
     if (mMonitor)
@@ -860,7 +864,7 @@ void ImGuiSystem::RenderHelp()
             {
                 ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             }
-            ImGui::SameLine(ImGui::GetFontSize() * 4.f);
+            ImGui::SameLine(ImGui::CalcTextSize(shortcut::PhaseMonitor.name).x + ImGui::GetFontSize() * 2.f);
             ImGui::TextUnformatted(binding.label);
             if (clicked || (selected && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
                                          ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))))
@@ -872,7 +876,7 @@ void ImGuiSystem::RenderHelp()
                 }
                 else if (binding.key != shortcut::Help.key)
                 {
-                    mPendingShortcut = binding.key;
+                    mPendingShortcut = &binding;
                 }
             }
         }

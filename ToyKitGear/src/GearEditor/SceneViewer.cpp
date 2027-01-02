@@ -69,7 +69,7 @@ bool SceneViewer::HandleInput(const InputState& input)
     {
         return false;
     }
-    if (input.Keyboard.Pressed(shortcut::PhaseMonitor.key) && Available())
+    if (shortcut::PhaseMonitor.Pressed(input) && Available())
     {
         if (mPhasePanel)
         {
@@ -95,7 +95,7 @@ bool SceneViewer::HandleInput(const InputState& input)
         mSelector.Open(*mFlow, *this);
         return true;
     }
-    if (input.Keyboard.Pressed(shortcut::Editor.key) && Available())
+    if (shortcut::Editor.Pressed(input) && Available())
     {
         if (HasSession())
         {
@@ -159,7 +159,7 @@ std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
         {
             ImGui::SetNextWindowSize({900, 550}, ImGuiCond_FirstUseEver);
             bool open = true;
-            if (ImGui::Begin("Phase Designer Live (F11)", &open))
+            if (ImGui::Begin(shortcut::PhaseMonitor.Title().c_str(), &open))
             {
                 draw();
             }
@@ -170,7 +170,7 @@ std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
             }
         });
     };
-    mPhasePanel = gui->OpenToolWindow("Phase Designer Live (F11)", draw,
+    mPhasePanel = gui->OpenToolWindow(shortcut::PhaseMonitor.Title().c_str(), draw,
         [this]() { mPhasePanel.reset(); }, fallback);
     if (!mPhasePanel)
     {

@@ -170,6 +170,7 @@ const InputState& InputRouter::Update(InputCapture capture)
     {
         return state;
     }
+    mTools.mShortcutShift = state.ShortcutShift();
     for (const auto& binding : shortcut::All)
     {
         if (!binding.auxiliary)

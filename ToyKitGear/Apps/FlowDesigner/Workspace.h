@@ -218,7 +218,7 @@ struct Workspace : Navigation
             }
             if (ImGui::IsItemHovered())
             {
-                ImGui::SetTooltip("再生中は Phase Designer Live でイベントと進行条件を確認できます（F11 で開閉）");
+                ImGui::SetTooltip("再生中は Phase Designer Live でイベントと進行条件を確認できます（Shift + F10 で開閉）");
             }
             ImGui::SameLine();
             ImGui::TextDisabled("%s / %s", Utf8(phases.draft.file.parent_path().filename()).c_str(),

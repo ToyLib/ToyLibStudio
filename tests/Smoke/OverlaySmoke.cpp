@@ -193,12 +193,16 @@ struct OverlaySmoke final : toy::Application
         CHECK(close.window.windowID && SDL_PushEvent(&close));
     }
 
-    void PressEditorKey(SDL_Scancode key)
+    void PressEditorKey(SDL_Scancode key, SDL_Scancode modifier = SDL_SCANCODE_UNKNOWN)
     {
         toy::detail::InputDevices devices;
         toy::InputState input;
         bool down[SDL_SCANCODE_COUNT]{};
         down[key] = true;
+        if (modifier != SDL_SCANCODE_UNKNOWN)
+        {
+            down[modifier] = true;
+        }
         devices.SampleKeyboard(input, down, {});
         CHECK(GetApplicationUI()->ProcessInput(input));
     }
@@ -556,7 +560,7 @@ struct OverlaySmoke final : toy::Application
             panel.reset();
             CHECK(flow.IsSceneReady() && flow.CurrentScene()->Phases().Current() == "Evening");
             CHECK(flow.CurrentRegisteredID() == "Lobby" && !GetUIStack()->IsGamePaused());
-            PressEditorKey(SDL_SCANCODE_F11);
+            PressEditorKey(SDL_SCANCODE_F10, SDL_SCANCODE_LSHIFT);
             flow.EmitSignal("Scenario.Finished", {{"eventID", "LiveTest"}});
             flow.GetEventBus().Dispatch();
             break;
@@ -567,7 +571,7 @@ struct OverlaySmoke final : toy::Application
             const auto history = flow.WatchPhases();
             CHECK(!history->Records().empty());
             CHECK(history->Records().back().decision.state.phase == "Evening");
-            PressEditorKey(SDL_SCANCODE_F11);
+            PressEditorKey(SDL_SCANCODE_F10, SDL_SCANCODE_RSHIFT);
             break;
         }
         case 83:

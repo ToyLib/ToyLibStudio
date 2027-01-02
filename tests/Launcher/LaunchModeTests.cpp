@@ -282,7 +282,7 @@ void RunLaunchModeTests()
         CHECK(back.phaseHistory == history);
         CHECK(back.playableProjects.size() == 1 && back.playableProjects.front() == "Game/OniTaiji");
     };
-    // F11 からの通常起動時も履歴とジャンプ先を次の Designer へ渡す。
+    // Shift + F10 からの通常起動時も履歴とジャンプ先を次の Designer へ渡す。
     {
         CHECK(SDL_Init(SDL_INIT_EVENTS));
         auto app = launch({"--game", "OniTaiji"});

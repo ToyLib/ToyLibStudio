@@ -11,7 +11,7 @@ ToyKit の UI を登録したゲームでは、ゲーム画面で **F1** を押�
 | F5 / F6 | デバッグ線 / コライダー表示 | 開発者モード |
 | F7 / F8 | 影 / VSync | 開発者モード |
 | F9 / F10 | Scene Selector / Scene Editor | 開発者モードかつ KitGear 管理中 |
-| F11 | [Phase Designer Live](../../toykit/phases.md#実行時に遷移条件を確認する) | 開発者モードかつ KitGear 管理中 |
+| Shift + F10 | [Phase Designer Live](../../toykit/phases.md#実行時に遷移条件を確認する) | 開発者モードかつ KitGear 管理中 |
 
 F11 と F12 は未割り当てです。
 
@@ -204,7 +204,7 @@ private:
 - **F10** で Scene Editor を開いている間は、ゲーム画面の外周に赤い枠が表示されます。Tab でパネルを隠したときや別ウィンドウで編集するときも表示され、エディタを閉じると消えます。
 - Object Designer、Particle Designer、Character Designer、Terrain Designer では **F10** で操作パネルの表示を切り替えます。別ウィンドウを × で閉じた後も、プレビューで **F10** を押すか **Controls (F10)** をクリックすると再表示できます。
 - 画面内表示の Scene Editor と上記の Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は **Tab** では切り替わりません。
-- エディタや外部 Debug Monitor にフォーカスがある間は F3・F4・F9・F10 だけを配信します。ゲームパッドは診断用の表示を更新します。エディタのマウス座標はウィンドウ内の論理座標で扱います。
+- エディタや外部 Debug Monitor にフォーカスがある間は F3・F4・F9・F10・Shift + F10 だけを配信します。`InputState::ShortcutShift()` で修飾キーを判定し、Shift 単独のゲーム入力は抑止します。ゲームパッドは診断用の表示を更新します。エディタのマウス座標はウィンドウ内の論理座標で扱います。
 - 別ウィンドウはゲーム本体を表示しているディスプレイの DPI 設定に合わせて開きます。異なる表示倍率のディスプレイへ移動すると、移動先の倍率に合わせて UI とマウス座標を調整します。
 - `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。
 

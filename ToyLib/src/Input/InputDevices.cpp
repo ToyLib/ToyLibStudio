@@ -228,6 +228,7 @@ void InputDevices::ProcessEvent(const SDL_Event& event, InputState& state)
 
 void InputDevices::SampleKeyboard(InputState& state, const bool* down, InputCapture capture)
 {
+    state.mShortcutShift = down[SDL_SCANCODE_LSHIFT] || down[SDL_SCANCODE_RSHIFT];
     for (size_t i = 0; i < std::size(kKeys); ++i)
     {
         const auto key = static_cast<Key>(i);

@@ -164,6 +164,12 @@ struct InputState : ButtonStates<Button>
         return input;
     }
 
+    // 別窓でゲーム操作を抑止している間も、ツール用の修飾キーは判定する。
+    bool ShortcutShift() const
+    {
+        return mShortcutShift || Keyboard.Down(Key::LeftShift) || Keyboard.Down(Key::RightShift);
+    }
+
     ButtonStates<Key> Keyboard;
     MouseState Mouse;
     GamepadState Gamepad;
@@ -175,6 +181,8 @@ struct InputState : ButtonStates<Button>
 private:
     friend class detail::InputBindings;
     friend class detail::InputDevices;
+    friend class detail::InputRouter;
+    bool mShortcutShift{};
     bool mUsingGamepad{};
     using ButtonValues = std::array<bool, static_cast<size_t>(Button::Count)>;
     void UpdateButtons(ButtonValues values);

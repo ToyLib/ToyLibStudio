@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "../../ToyLib/src/Camera/CameraOrbitInput.h"
 #include "Input/InputSystem.h"
+#include "Input/ToolShortcuts.h"
 #include "UI/UIInput.h"
 #include "../../ToyLib/src/Input/InputRouter.h"
 #include "../../ToyLib/src/Input/InputBindings.h"
@@ -63,11 +64,15 @@ void RunInputTests()
     raw[SDL_SCANCODE_A] = true;
     raw[SDL_SCANCODE_F7] = raw[SDL_SCANCODE_F8] = true;
     raw[SDL_SCANCODE_F3] = raw[SDL_SCANCODE_F4] = raw[SDL_SCANCODE_F9] = raw[SDL_SCANCODE_F10] = true;
-    raw[SDL_SCANCODE_F11] = true;
+    raw[SDL_SCANCODE_F11] = raw[SDL_SCANCODE_RSHIFT] = true;
     devices.SampleKeyboard(keys, raw, {.auxiliary = true, .keyboard = true});
     CHECK(!keys.Keyboard.Down(Key::A));
     CHECK(!keys.Keyboard.Down(Key::F7) && !keys.Keyboard.Down(Key::F8));
-    for (auto key : {Key::F3, Key::F4, Key::F9, Key::F10, Key::F11})
+    CHECK(!keys.Keyboard.Down(Key::F11) && !keys.Keyboard.Down(Key::RightShift));
+    CHECK(shortcut::PhaseMonitor.Pressed(keys) && !shortcut::Editor.Pressed(keys));
+    const auto plain = InputState{}.WithKeyPressed(Key::F10);
+    CHECK(shortcut::Editor.Pressed(plain) && !shortcut::PhaseMonitor.Pressed(plain));
+    for (auto key : {Key::F3, Key::F4, Key::F9, Key::F10})
     {
         CHECK(keys.Keyboard.Pressed(key));
     }

@@ -9,6 +9,7 @@
 #include <string>
 
 namespace toy { class Application; }
+namespace toy::shortcut { struct Binding; }
 
 namespace toy::kit::gear {
 
@@ -117,7 +118,7 @@ private:
     PanelHandle mMonitorOverlay;
     void RenderWindow(EditorWindow& target);
     void DrawEditorTools();
-    Key mPendingShortcut{Key::Count};
+    const shortcut::Binding* mPendingShortcut{};
     int mHelpSelection{};
     bool mHelpOpen{};
     bool mHelpStudio{};

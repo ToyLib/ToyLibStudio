@@ -15,6 +15,12 @@ struct Binding
     const char* label;
     Scope scope;
     bool auxiliary;
+    bool shift{};
+
+    bool Pressed(const InputState& input) const
+    {
+        return input.Keyboard.Pressed(key) && input.ShortcutShift() == shift;
+    }
 
     std::string Title() const { return std::string(label) + " (" + name + ")"; }
 };
@@ -38,7 +44,7 @@ inline constexpr auto VSync = Bind(Key::F8, "VSync", Scope::Developer);
 inline constexpr auto Selector = Bind(Key::F9, "Scene Selector", Scope::Studio, true);
 inline constexpr auto Editor = Bind(Key::F10, "Scene Editor", Scope::Studio, true);
 
-inline constexpr auto PhaseMonitor = Bind(Key::F11, "Phase Designer Live", Scope::Studio, true);
+inline constexpr Binding PhaseMonitor{Key::F10, "Shift + F10", "Phase Designer Live", Scope::Studio, true, true};
 
 inline constexpr std::array All{Help, Volume, Performance, Monitor, Lines, Colliders,
                                 Shadows, VSync, Selector, Editor, PhaseMonitor};
@@ -46,7 +52,8 @@ inline constexpr std::array All{Help, Volume, Performance, Monitor, Lines, Colli
 static_assert([] {
     for (size_t i = 1; i < All.size(); ++i)
     {
-        if (All[i - 1].key >= All[i].key)
+        const auto& previous = All[i - 1];
+        if (previous.key > All[i].key || (previous.key == All[i].key && previous.shift >= All[i].shift))
         {
             return false;
         }
