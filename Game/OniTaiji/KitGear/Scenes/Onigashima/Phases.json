@@ -2,19 +2,23 @@
   "initial": "Arrival",
   "phases": {
     "Landing": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "transitions": [{"event": "OniTaiji.Landed", "next": "Landed"}]
     },
     "Landed": {
+      "type": "Story",
       "time": {"hour": 8, "minute": 0},
       "transitions": [{"event": "OniTaiji.ScentLost", "next": "IslandAmbush"}]
     },
     "IslandAmbush": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "transitions": [{"event": "OniTaiji.IslandAttack", "next": "IslandVanguard"}]
     },
     "IslandVanguard": {
+      "type": "Gameplay",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "spawners": {"IslandVanguard": "Once"},
@@ -22,6 +26,7 @@
         "spawner": "IslandVanguard", "objective": "IslandVanguard", "next": "IslandFlank"}]
     },
     "IslandFlank": {
+      "type": "Gameplay",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "spawners": {"IslandFlank": "Once"},
@@ -29,32 +34,39 @@
         "spawner": "IslandFlank", "objective": "IslandFlank", "next": "IslandClear"}]
     },
     "IslandClear": {
+      "type": "Story",
       "transitions": [{"event": "OniTaiji.GateMarked", "next": "IslandGateLife"}],
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.13, "fadeInSec": 1.0}
     },
     "IslandGateLife": {
+      "type": "Story",
       "time": {"hour": 8, "minute": 0},
       "transitions": [{"event": "OniTaiji.GatePeach", "next": "IslandGateMemory"}]
     },
     "IslandGateMemory": {
+      "type": "Story",
       "time": {"hour": 8, "minute": 0},
       "transitions": [{"event": "OniTaiji.GatePeach", "next": "IslandGatePurify"}]
     },
     "IslandGatePurify": {
+      "type": "Story",
       "time": {"hour": 8, "minute": 0},
       "transitions": [{"event": "OniTaiji.GatePeach", "next": "IslandGateOpening"}]
     },
     "IslandGateOpening": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "transitions": [{"event": "OniTaiji.GateOpened", "next": "IslandGateOpen"}]
     },
     "IslandGateOpen": {
+      "type": "Story",
       "npcs": {"Grandfather": "Present"},
       "transitions": [{"event": "OniTaiji.AltarFound", "next": "IslandAltarCaptive"}],
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarCaptive": {
+      "type": "Cutscene",
       "events": [{"trigger": "PhaseStart", "scenario": "AltarCaptive"}],
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present"},
@@ -62,6 +74,7 @@
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarReveal": {
+      "type": "Cutscene",
       "events": [{"trigger": "PhaseStart", "scenario": "AltarReveal"}],
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
@@ -69,6 +82,7 @@
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarConfrontation": {
+      "type": "Cutscene",
       "events": [{"trigger": "PhaseStart", "scenario": "AltarConfrontation"}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "AltarConfrontation"}, "next": "IslandAltarDuel"}],
       "bgm": {"mode": "Stop"},
@@ -76,6 +90,7 @@
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarDuel": {
+      "type": "Gameplay",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present"},
@@ -84,12 +99,14 @@
         "spawner": "AltarDuel", "objective": "AltarDuel", "next": "IslandAltarSilence"}]
     },
     "IslandAltarSilence": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present"},
       "transitions": [{"event": "OniTaiji.MasterYields", "next": "IslandAltarPromise"}]
     },
     "IslandAltarPromise": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
@@ -97,12 +114,14 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterPromise"}, "next": "IslandAltarTruth"}]
     },
     "IslandAltarTruth": {
+      "type": "Story",
       "transitions": [{"event": "OniTaiji.UntieGrandfather", "next": "IslandAltarRupture"}],
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarRupture": {
+      "type": "Cutscene",
       "weatherFadeSec": 5,
       "weather": "STORM",
       "transitions": [{"event": "OniTaiji.CalamityRisen", "next": "IslandAltarCalamity"}],
@@ -111,6 +130,7 @@
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarCalamity": {
+      "type": "Cutscene",
       "weather": "STORM",
       "transitions": [{"event": "OniTaiji.CalamityLanded", "next": "IslandAltarBattle"}],
       "time": {"hour": 8, "minute": 0},
@@ -118,6 +138,7 @@
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarBattle": {
+      "type": "Gameplay",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
@@ -126,6 +147,7 @@
       "transitions": [{"event": "OniTaiji.CalamityHalf", "next": "IslandAltarTransform"}]
     },
     "IslandAltarTransform": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -133,6 +155,7 @@
       "transitions": [{"event": "OniTaiji.WingsOpen", "next": "IslandAltarAwakened"}]
     },
     "IslandAltarAwakened": {
+      "type": "Gameplay",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
@@ -142,6 +165,7 @@
         "spawner": "CalamityAwakened", "objective": "CalamityAwakened", "next": "IslandAltarCoreExpose"}]
     },
     "IslandAltarCoreExpose": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -149,6 +173,7 @@
       "transitions": [{"event": "OniTaiji.CoreExposed", "next": "IslandAltarCoreLife"}]
     },
     "IslandAltarCoreLife": {
+      "type": "Story",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -156,6 +181,7 @@
       "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCoreMemory"}]
     },
     "IslandAltarCoreMemory": {
+      "type": "Story",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -163,6 +189,7 @@
       "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCorePurify"}]
     },
     "IslandAltarCorePurify": {
+      "type": "Story",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -170,6 +197,7 @@
       "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCoreCleansing"}]
     },
     "IslandAltarCoreCleansing": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -177,6 +205,7 @@
       "transitions": [{"event": "OniTaiji.CorePurified", "next": "IslandAltarCoreSpirit"}]
     },
     "IslandAltarCoreSpirit": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 1.5},
@@ -185,6 +214,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritReunion"}, "next": "IslandAltarCoreMark"}]
     },
     "IslandAltarCoreMark": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -193,6 +223,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MarkSurge"}, "next": "IslandAltarCoreOffer"}]
     },
     "IslandAltarCoreOffer": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -201,6 +232,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterSacrifice"}, "next": "IslandAltarCoreShadowRise"}]
     },
     "IslandAltarCoreShadowRise": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -208,6 +240,7 @@
       "transitions": [{"event": "OniTaiji.ShadowRisen", "next": "IslandAltarCoreShadowReady"}]
     },
     "IslandAltarCoreShadowReady": {
+      "type": "Cutscene",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -216,6 +249,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FinalChallenge"}, "next": "IslandAltarFinalBattle"}]
     },
     "IslandAltarFinalBattle": {
+      "type": "Gameplay",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
@@ -224,6 +258,7 @@
       "transitions": [{"event": "OniTaiji.ShadowSplit", "next": "IslandAltarFinalClones"}]
     },
     "IslandAltarFinalClones": {
+      "type": "Gameplay",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
@@ -233,6 +268,7 @@
         "spawner": "IslandAltarFinalClones", "objective": "IslandAltarFinalClones", "next": "IslandAltarFinalReturn"}]
     },
     "IslandAltarFinalReturn": {
+      "type": "Gameplay",
       "weather": "STORM",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
@@ -243,6 +279,7 @@
       ]
     },
     "IslandAltarMercyRaise": {
+      "type": "Cutscene",
       "weatherFadeSec": 10,
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -250,12 +287,14 @@
       "transitions": [{"event": "OniTaiji.BladeRaised", "next": "IslandAltarMercyChoice"}]
     },
     "IslandAltarMercyChoice": {
+      "type": "Story",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
       "transitions": [{"event": "OniTaiji.Sheathe", "next": "IslandAltarMercySheathe"}]
     },
     "IslandAltarMercySheathe": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
@@ -263,12 +302,14 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "AcceptShadow"}, "next": "IslandAltarMercyRelease"}]
     },
     "IslandAltarMercyRelease": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
       "transitions": [{"event": "OniTaiji.MarkCleared", "next": "IslandAltarMercyFarewell"}]
     },
     "IslandAltarMercyFarewell": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
@@ -276,18 +317,21 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritFarewell"}, "next": "IslandAltarMercyFarewellFade"}]
     },
     "IslandAltarMercyFarewellFade": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
       "transitions": [{"event": "OniTaiji.SpiritDeparted", "next": "IslandAltarMercyFarewellEnd"}]
     },
     "IslandAltarMercyFarewellEnd": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "transitions": [{"event": "OniTaiji.OfferDumpling", "next": "IslandAltarMercyFarewellGift"}]
     },
     "IslandAltarMercyFarewellGift": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
@@ -295,6 +339,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShareDumpling"}, "next": "IslandAltarMercyFarewellHome"}]
     },
     "IslandAltarMercyFarewellHome": {
+      "type": "Cutscene",
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
@@ -302,6 +347,7 @@
                  "title": "一行は、海を渡り、懐かしい村へ。", "fontSize": 38, "color": [1.0, 0.96, 0.85]}
     },
     "Arrival": {
+      "type": "Story",
       "npcs": {
         "Master": "Present"
       },
@@ -313,6 +359,7 @@
       ]
     },
     "Duel": {
+      "type": "Gameplay",
       "bgm": {
         "fadeInSec": 0.35,
         "file": "Definitions/BGM/Battle/ActBoss.ogg",
@@ -330,6 +377,7 @@
       ]
     },
     "GateReady": {
+      "type": "Story",
       "bgm": {"mode": "Stop"},
       "events": [
         {
@@ -355,12 +403,14 @@
       ]
     },
     "Victory": {
+      "type": "Cutscene",
       "bgm": {"mode": "Stop"},
       "npcs": {
         "Master": "Present"
       }
     },
     "Wave1": {
+      "type": "Gameplay",
       "npcs": {
         "Master": "Present"
       },
@@ -380,6 +430,7 @@
       ]
     },
     "Wave2": {
+      "type": "Gameplay",
       "npcs": {
         "Master": "Present"
       },
@@ -409,6 +460,7 @@
       ]
     },
     "Wave3": {
+      "type": "Gameplay",
       "npcs": {
         "Master": "Present"
       },

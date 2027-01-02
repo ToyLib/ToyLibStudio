@@ -2,18 +2,21 @@
   "initial": "Approach",
   "phases": {
     "Approach": {
+      "type": "Story",
       "npcs": {"InumaruCompanion": "Present"},
       "transitions": [
         {"event": "OniTaiji.FoundInumaru", "next": "Riverbank"}
       ]
     },
     "Riverbank": {
+      "type": "Cutscene",
       "npcs": {"InumaruCompanion": "Present"},
       "transitions": [
         {"event": "OniTaiji.PeachArrived", "next": "MarkedPeach"}
       ]
     },
     "MarkedPeach": {
+      "type": "Story",
       "npcs": {"InumaruCompanion": "Present"},
       "interactions": {"RiverPeach": true},
       "transitions": [
@@ -21,6 +24,7 @@
       ]
     },
     "Touch": {
+      "type": "Cutscene",
       "npcs": {"InumaruCompanion": "Present"},
       "screen": {"fadeOut": 0.45, "blackout": 0.25},
       "transitions": [
@@ -28,6 +32,7 @@
       ]
     },
     "Memory": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present"},
       "time": {"hour": 6, "minute": 15},
@@ -40,6 +45,7 @@
       ]
     },
     "Release": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present"},
       "time": {"hour": 6, "minute": 15},
@@ -48,6 +54,7 @@
       ]
     },
     "Awaken": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present"},
       "time": {"hour": 6, "minute": 15},
@@ -57,23 +64,28 @@
       ]
     },
     "AfterMemory": {
+      "type": "Story",
       "screen": {"fadeIn": 0.8},
       "npcs": {"InumaruCompanion": "Present"}
     },
     "RiverMorning": {
+      "type": "Story",
       "time": {"hour": 6, "minute": 15},
       "transitions": [{"event": "OniTaiji.MorningBank", "next": "RiverMorningDrift"}]
     },
     "RiverMorningDrift": {
+      "type": "Cutscene",
       "time": {"hour": 6, "minute": 15},
       "transitions": [{"event": "OniTaiji.PeachArrived", "next": "RiverMorningPeach"}]
     },
     "RiverMorningPeach": {
+      "type": "Story",
       "time": {"hour": 6, "minute": 15},
       "interactions": {"MemoryPeach": true},
       "transitions": [{"event": "Interaction.Activated", "filter": {"placementId": "MemoryPeach"}, "next": "RiverMorningCradle"}]
     },
     "RiverMorningCradle": {
+      "type": "Cutscene",
       "time": {"hour": 6, "minute": 15}
     }
   }

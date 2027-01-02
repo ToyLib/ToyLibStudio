@@ -76,7 +76,6 @@ void VillageScene::UpdateMorning(float dt)
                 ally->Despawn();
             }
         }
-        GetActorHud().SetNameBoardsVisible(false);
         for (auto* body : {mPlayer, dog, bird, monkey})
         {
             if (body)
@@ -106,7 +105,6 @@ void VillageScene::UpdateMorning(float dt)
         }
         mMorningReady = true;
     }
-    HideStatus();
     if (walking)
     {
         mPlayer->SetCollisionEnabled(true);
@@ -261,8 +259,6 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
             RequestChange("Title");
             return;
         }
-        HideStatus();
-        GetActorHud().SetNameBoardsVisible(false);
         grandfather->SetPosition(stop + Vector3(-1.05f, 0, 1.85f));
         grandmother->SetPosition(stop + Vector3(1.05f, 0, 2.25f));
         peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
@@ -274,10 +270,6 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
             toy::kit::cutscene::StageShot(mReturnCut, first, Vector3::Zero);
             mReturnCut.Update(0.f, *camera, mDeparture.mView);
         }
-    }
-    if (auto* panel = Hud().Panel("PlayerStatus"))
-    {
-        panel->SetVisible(false);
     }
     if (Phases().Current() == "VillageReturnFinalEnd")
     {

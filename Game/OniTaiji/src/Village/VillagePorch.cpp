@@ -54,7 +54,6 @@ void VillageScene::UpdatePorch(float dt)
         constexpr float kHouseScale = 1.21f;
         house->SetPosition(center + (house->GetPosition() - center) * kHouseScale);
         house->SetScale(kHouseScale);
-        GetActorHud().SetNameBoardsVisible(false);
         // 縁側は家の描画モデルの一部なので、板の高さに足元を固定する。
         for (auto* guest : {mPlayer, master})
         {
@@ -79,7 +78,6 @@ void VillageScene::UpdatePorch(float dt)
         light->SetIntensity(.85f);
         mPorchReady = true;
     }
-    HideStatus();
     HoldSheathedPose();
     const bool end = Phases().Current() == "VillageReturnPorchEnd";
     if (!end && mLessonStarted)

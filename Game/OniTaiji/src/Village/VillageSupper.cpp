@@ -84,12 +84,6 @@ void VillageScene::UpdateSupper(float dt)
         BeginSupper();
     }
     const auto center = PlacedActor(SupperTableId()).Resolve()->GetPosition();
-    // F9 直接開始時にも HUD のバインドが終わった最初のフレームで隠す。
-    if (mSupper.Elapsed() == 0.f && dt > 0.f)
-    {
-        HideStatus();
-    }
-
     // 正面の一席だけを空け、仲間の追従中もそれぞれの椀の前に留める。
     const auto seat = [&](toy::kit::Prefab* guest, float x, float z, float height = 0.f)
     {

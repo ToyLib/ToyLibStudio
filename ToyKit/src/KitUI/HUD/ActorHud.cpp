@@ -249,6 +249,12 @@ void ActorHud::SetNameBoards(const HudNameBoards& boards, const std::string& sce
     }
 }
 
+void ActorHud::ShowNameBoardsWhen(HudBindings::Visible condition)
+{
+    mNameBoardCondition = std::move(condition);
+    Update();
+}
+
 void ActorHud::SetNameBoardsVisible(bool visible)
 {
     if (mNameBoardsVisible != visible)
@@ -436,15 +442,7 @@ void ActorHud::SyncMarkers(const LockOnController& selection)
 
 void ActorHud::Collect()
 {
-    std::erase_if(mBoards, [this](const auto& entry)
-    {
-        if (entry.second.Resolve())
-        {
-            return false;
-        }
-        mVisibility.erase(entry.first);
-        return true;
-    });
+    SyncNameBoards(false);
 }
 
 void ActorHud::SetAllVisible(bool visible)
@@ -456,11 +454,20 @@ void ActorHud::SetAllVisible(bool visible)
 
 void ActorHud::Update()
 {
+    SyncNameBoards(true);
+}
+
+void ActorHud::SyncNameBoards(bool force)
+{
+    // 通常フレームは失効した登録だけを回収し、表示条件が変わったときに全名札を同期する。
+    const bool allowed = !mNameBoardCondition || mNameBoardCondition();
+    const bool sync = force || allowed != mNameBoardConditionMet;
+    mNameBoardConditionMet = allowed;
     for (auto it = mBoards.begin(); it != mBoards.end();)
     {
         const auto& [id, entry] = *it++;
         auto* actor = static_cast<NameBoardActor*>(entry.Resolve());
-        if (!actor || !actor->Sync(IsVisible(id)))
+        if (!actor || (sync && !actor->Sync(IsVisible(id))))
         {
             Remove(id);
         }
@@ -471,7 +478,7 @@ bool ActorHud::IsVisible(Id id) const
 {
     const auto it = mVisibility.find(id);
     return mVisible && it != mVisibility.end() && it->second &&
-           (!mBoards.contains(id) || (mNameBoardsVisible && mStyles.enabled));
+           (!mBoards.contains(id) || (mNameBoardsVisible && mNameBoardConditionMet && mStyles.enabled));
 }
 
 void ActorHud::SetVisible(Id id, bool visible)
@@ -525,6 +532,8 @@ void ActorHud::Clear()
     mStyles = {};
     mDistance = {};
     mNameBoardsVisible = true;
+    mNameBoardCondition = {};
+    mNameBoardConditionMet = true;
     mVisible = true;
 }
 

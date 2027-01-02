@@ -31,6 +31,11 @@ public:
     std::optional<int> ProgressValue(const std::string& key) const;
     const PhaseDefinition* State() const { return mCurrent.empty() ? nullptr : &mDesc.phases.at(mCurrent); }
     const std::string& Current() const { return mCurrent; }
+    PhaseType CurrentType() const
+    {
+        const auto* state = State();
+        return state ? state->type : PhaseType::Gameplay;
+    }
     const PhaseDesc& Desc() const { return mDesc; }
     std::optional<std::string> AdvanceScenario(float dt);
     bool HandleEvent(const Event& event, bool samePhase = true, PhaseDecision* decision = nullptr);

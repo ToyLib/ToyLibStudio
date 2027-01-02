@@ -415,6 +415,12 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
+        const auto& names = toy::kit::kPhaseTypeNames;
+        int type = static_cast<int>(phase.type);
+        if (ImGui::Combo("フェーズの種類", &type, names.data(), static_cast<int>(names.size())))
+        {
+            phase.type = static_cast<toy::kit::PhaseType>(type);
+        }
         PhaseEnvironment(paths);
         std::vector<std::string> objectives;
         for (const auto& route : phase.transitions)

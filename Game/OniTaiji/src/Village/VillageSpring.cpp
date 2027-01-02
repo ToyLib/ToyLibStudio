@@ -131,10 +131,6 @@ void VillageScene::UpdateSpring(float dt)
     }
     const float t = mReturnCut.Elapsed() + (spring ? 0.f : cut.Duration());
     SetCurtain(1.f - std::min(t / 1.45f, 1.f), Vector3::Zero);
-    if (auto* panel = Hud().Panel("PlayerStatus"))
-    {
-        panel->SetVisible(false);
-    }
     HoldSheathedPose();
     auto* child = mSpring.mChild.Resolve();
     auto* tray = mSpring.mTray.Resolve();

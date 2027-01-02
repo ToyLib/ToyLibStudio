@@ -28,6 +28,8 @@ public:
     void SetNameBoards(const HudNameBoards& boards, const std::string& scene);
     // 演出中の名札だけを制御する。HUD 定義や個別の表示指定は変更しない。
     void SetNameBoardsVisible(bool visible);
+    // 個別の表示設定と併用し、初回・通常更新・ポーズ中に再評価する。
+    void ShowNameBoardsWhen(HudBindings::Visible condition);
     // Designer の単体プレビューでも実行時と同じ画像解決と接地設定を使う。
     static std::shared_ptr<Texture> LoadMarkerTexture(AssetManager& assets, const std::string& image);
     static void ConfigureMarker(GroundConformSpriteComponent& sprite, const HudLockOnMarkers& style);
@@ -60,6 +62,7 @@ private:
         std::shared_ptr<void> status;
         bool retained{};
     };
+    void SyncNameBoards(bool force);
     void SyncMarkers(const LockOnController& selection);
     void RefreshMarkers();
     void ClearMarkers();
@@ -75,6 +78,8 @@ private:
     HudNameBoards mStyles;
     NameBoardDistance mDistance;
     bool mNameBoardsVisible{true};
+    HudBindings::Visible mNameBoardCondition;
+    bool mNameBoardConditionMet{true};
     Id mNext{};
     bool mVisible{true};
     std::map<Id, bool> mVisibility;

@@ -2,6 +2,7 @@
   "initial": "Return",
   "phases": {
     "Return": {
+      "type": "Cutscene",
       "npcs": {
         "Grandfather": "Present",
         "Grandmother": "Present",
@@ -23,6 +24,7 @@
       ]
     },
     "Blackout": {
+      "type": "Cutscene",
       "screen": {"fadeOut": 0.8, "blackout": 1.5},
       "bgm": {"mode": "Stop"},
       "npcs": {
@@ -39,6 +41,7 @@
       ]
     },
     "Night": {
+      "type": "Cutscene",
       "screen": {"fadeIn": 1.0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Master": "Present"},
@@ -50,6 +53,7 @@
       ]
     },
     "ActEnd": {
+      "type": "Cutscene",
       "screen": {
         "fadeOut": 0.9, "blackout": 0.5, "fadeIn": 0.8, "hold": 2.5,
         "title": "第一幕　鬼退治　完", "fontSize": 52, "color": [1.0, 0.96, 0.85]

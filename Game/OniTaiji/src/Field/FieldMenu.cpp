@@ -119,7 +119,16 @@ std::string FieldScene::TargetUseReason(const PendingUse& request, const toy::ki
 
 void FieldScene::DefineUI()
 {
+    GetActorHud().ShowNameBoardsWhen([this]
+    {
+        return Phases().CurrentType() != toy::kit::PhaseType::Cutscene;
+    });
     using namespace toy::kit;
+    const auto showPartyStatus = [this]
+    {
+        return Phases().CurrentType() == PhaseType::Gameplay;
+    };
+    Hud().ShowPanelWhen("PlayerStatus", showPartyStatus);
     if (!bag)
     {
         return;
@@ -160,6 +169,7 @@ void FieldScene::DefineUI()
             continue;
         }
         const auto id = std::string(guardian.enemy) + "HP";
+        Hud().ShowGaugeWhen(id, showPartyStatus);
         // 出現演出中や退場後はパーティーにいないため、現在の同行者から探す。
         auto findMember = [this, type = guardian.companion]() -> const Character*
         {

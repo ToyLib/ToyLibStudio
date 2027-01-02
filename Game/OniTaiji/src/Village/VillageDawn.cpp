@@ -96,7 +96,6 @@ void VillageScene::RestoreDawn()
         {
             toy::kit::FaceTowardPointXZ(*person, granny->GetPosition());
         }
-        GetActorHud().SetNameBoardsVisible(false);
         UpdateWelcome(0.f);
         return;
     }

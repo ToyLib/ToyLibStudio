@@ -358,7 +358,8 @@ void HudBindings::SyncWidgets()
             w.gauge->SetRatio(0);
         }
         w.source = style.source;
-        w.available = !w.source;
+        // ゲージは UpdateValues で値を取得できた場合だけ表示する。
+        w.available = false;
         w.gaugeStyle = style.gauge;
         auto* owner = w.owner.Resolve();
         if (!owner)
@@ -371,7 +372,11 @@ void HudBindings::SyncWidgets()
         {
             if (!w.panel)
             {
-                w.panel = CreateHudPanel(*owner, *this, id, {}, style.color, style.alpha);
+                w.panel = CreateHudPanel(*owner, *this, id, {}, style.color, style.alpha, 90, [this, id]
+                {
+                    const auto it = panelConditions.find(id);
+                    return it == panelConditions.end() || !it->second || it->second();
+                });
             }
             w.panel->SetColor(style.color);
             w.panel->SetAlpha(style.alpha);

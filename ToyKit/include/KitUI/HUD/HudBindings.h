@@ -55,6 +55,12 @@ public:
     // 登録が同じ場合だけ解除し、再登録まで専用スロットを隠す。
     bool UnbindGauge(const std::string& id, GaugeId registration);
     void UpdateValues();
+    // 自動生成パネルの表示条件は子スロットにも適用される。
+    void ShowPanelWhen(std::string id, Visible condition)
+    {
+        CheckBindingId(id);
+        panelConditions.insert_or_assign(std::move(id), std::move(condition));
+    }
     void ShowGaugeWhen(std::string id, Visible condition)
     { CheckBindingId(id); gaugeConditions.insert_or_assign(std::move(id), std::move(condition)); }
     void ShowTextWhen(std::string id, std::function<bool(TextSpriteComponent&)> condition)
@@ -118,7 +124,7 @@ private:
         std::optional<std::string> clockFormat;
         std::optional<HudGaugeStyle> gaugeStyle;
         std::optional<HudGaugeSource> source;
-        bool available{true};
+        bool available{};
         Vector3 color{1, 1, 1};
     };
     GaugeReader readGauge;
@@ -139,6 +145,7 @@ private:
     };
     GaugeId mNextGauge{};
     std::map<std::string, ValueBinding> values;
+    std::map<std::string, Visible> panelConditions;
     std::map<std::string, Visible> gaugeConditions;
     std::map<std::string, std::function<bool(TextSpriteComponent&)>> textConditions;
     const Widget* FindWidget(const std::string& id) const;

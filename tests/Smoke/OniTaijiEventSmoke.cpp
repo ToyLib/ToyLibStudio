@@ -746,7 +746,10 @@ int main(int argc, char** argv)
         }
         step();
         CHECK(village->Phases().Current() == "VillageReturnSupper");
-        CHECK(!village->Hud().Gauge("PlayerHP")->IsVisible() && !village->Hud().Gauge("InumaruHP")->IsVisible());
+        for (const auto* id : {"PlayerHP", "InumaruHP", "HisuiHP", "SarukichiHP"})
+        {
+            CHECK(!village->Hud().Gauge(id)->IsVisible());
+        }
         checkReturn(village);
         CHECK(app.GetCameraManager()->HasTemporaryView() && !village->AllowsPause());
         const auto center = village->PlacedActor(tableId.c_str()).Resolve()->GetPosition();
@@ -1616,12 +1619,28 @@ int main(int argc, char** argv)
                 auto* scene = flow.CurrentScene();
                 CHECK(flow.CurrentRegisteredID() == id && !scene->LayoutBlocked());
                 CHECK(scene->Phases().Current() == phase);
+                CHECK(scene->Phases().CurrentType() == file.data.phases.at(phase).type);
                 ++count;
                 for (int i = 0; i < 6; ++i)
                 {
                     step();
                 }
                 CHECK(flow.IsSceneReady() && flow.CurrentScene() == scene);
+                if (auto* panel = scene->Hud().Panel("PlayerStatus"))
+                {
+                    const bool show = scene->Phases().CurrentType() == PhaseType::Gameplay;
+                    CHECK(panel->IsVisible() == show);
+                    for (const auto* gaugeId : {"PlayerHP", "PlayerMP", "MagicCooldown"})
+                    {
+                        auto* gauge = scene->Hud().Gauge(gaugeId);
+                        CHECK(gauge && gauge->IsVisible() == show);
+                    }
+                    for (const auto* gaugeId : {"InumaruHP", "HisuiHP", "SarukichiHP"})
+                    {
+                        auto* gauge = scene->Hud().Gauge(gaugeId);
+                        CHECK(show || !gauge || !gauge->IsVisible());
+                    }
+                }
                 if (id == "Village" || id == "River" || id == "Onigashima")
                 {
                     CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
@@ -2015,7 +2034,8 @@ int main(int argc, char** argv)
                 CHECK(mesh && mesh->GetToon() && mesh->GetLocalScale() * body->GetScale() == .5f);
                 const auto id = std::string(name.substr(0, name.size() - 9)) + "HP";
                 auto* gauge = flow.CurrentScene()->Hud().Gauge(id);
-                CHECK(gauge && gauge->IsVisible());
+                const bool show = flow.CurrentScene()->Phases().CurrentType() == PhaseType::Gameplay;
+                CHECK(gauge && gauge->IsVisible() == show);
                 const auto hp = body->GetStatus();
                 CHECK(hp && gauge->Ratio() == float(hp->hp) / hp->maxHp);
             }
@@ -3630,6 +3650,9 @@ int main(int argc, char** argv)
         const float startX = current.Resolve()->GetPosition().x;
         hero = dynamic_cast<Character*>(river->PartyMembers().front().Resolve());
         CHECK(hero);
+        auto& riverHud = river->GetActorHud();
+        const auto board = riverHud.Track(*hero, {"桃太郎"});
+        CHECK(board && riverHud.IsVisible(board));
         const auto fruit = river->PlacedActor("RiverPeach");
         CHECK(fruit.Resolve());
         const auto* skin = fruit.Resolve()->GetComponent<toy::MeshComponent>();
@@ -3637,6 +3660,9 @@ int main(int argc, char** argv)
         const auto upstream = fruit.Resolve()->GetPosition();
         walk(-2, 2.35f);
         CHECK(river->Phases().Current() == "Riverbank");
+        CHECK(river->Phases().CurrentType() == PhaseType::Cutscene);
+        CHECK(!riverHud.IsVisible(board));
+        CHECK(!river->Hud().Gauge("PlayerHP")->IsVisible());
         CHECK(current.Resolve()->GetPosition().x != startX);
         CHECK(fieldMessage(river).find("川上") != std::string::npos);
         CHECK(skin->IsVisible() && app.GetCameraManager()->HasTemporaryView());
@@ -3655,11 +3681,30 @@ int main(int argc, char** argv)
             sawSeal |= text.find("首輪") != std::string::npos && std::abs(fruit.Resolve()->GetRotation().y) < .1f;
         }
         CHECK(sawPeach && sawSeal && river->Phases().Current() == "MarkedPeach");
+        CHECK(riverHud.IsVisible(board));
+        riverHud.Remove(board);
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !ui->IsGamePaused());
         CHECK((fruit.Resolve()->GetPosition() - river->FindMarker("PeachShallows")->position).Length() < .12f);
         walk(-2, 7);
         walk(-2, 2.35f);
         CHECK(skin->IsVisible() && river->Phases().Current() == "MarkedPeach");
+        CHECK(river->Phases().CurrentType() == PhaseType::Story);
+        for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown"})
+        {
+            CHECK(!river->Hud().Gauge(id)->IsVisible());
+        }
+        for (const auto* id : {"BossHP", "InumaruHP", "HisuiHP", "SarukichiHP"})
+        {
+            auto* gauge = river->Hud().Gauge(id);
+            CHECK(gauge && !gauge->IsVisible());
+        }
+        // 値が 0 でも供給元があれば表示し、解除すると再び隠す。
+        const auto registration = river->Hud().BindGauge("BossHP", [] { return 0.f; });
+        step();
+        CHECK(river->Hud().Gauge("BossHP")->IsVisible());
+        CHECK(river->Hud().UnbindGauge("BossHP", registration));
+        step();
+        CHECK(!river->Hud().Gauge("BossHP")->IsVisible());
         const auto memoryPeach = river->PlacedActor("MemoryPeach");
         CHECK(memoryPeach.Resolve());
         auto* oldSkin = memoryPeach.Resolve()->GetComponent<toy::MeshComponent>();
@@ -4254,6 +4299,8 @@ int main(int argc, char** argv)
                         }
                         step();
                         CHECK(scene->Phases().Current() == "VillageWave1");
+                        CHECK(scene->Phases().CurrentType() == PhaseType::Gameplay);
+                        CHECK(scene->Hud().Gauge("PlayerHP")->IsVisible());
                         CHECK(app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
                         checkWaveMusic();
                         if (mode == "--village-field-last")

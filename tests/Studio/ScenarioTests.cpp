@@ -911,12 +911,16 @@ void PhaseEditing()
     CHECK(initial.source && initial.data == draft.data && !initial.Dirty());
     const SceneAudioDesc music{BGMMode::Play, "Definitions/BGM/Boss.ogg", .65f, 1.5f};
     auto& start = draft.data.phases.at("Start");
+    CHECK(start.type == PhaseType::Gameplay);
+    start.type = PhaseType::Story;
+    CHECK(draft.Dirty());
     start.bgm = music;
     CHECK(draft.Dirty());
     start.spawners = {{"BunnyCamp", SpawnerState::Once}, {"CactoroCamp", SpawnerState::Once}};
     start.interactions["Object/Peach"] = true;
     draft.Save(phasePaths, ScenarioEventsForTests());
     draft.Open(phasePaths, scene);
+    CHECK(draft.data.phases.at("Start").type == PhaseType::Story);
     CHECK(draft.data.phases.at("Start").bgm == music);
     CHECK(!draft.Dirty());
     draft.data.Rename("Start", "Temp");

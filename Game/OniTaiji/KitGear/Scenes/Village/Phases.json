@@ -2,6 +2,7 @@
   "initial": "Home",
   "phases": {
     "VillageDawn": {
+      "type": "Story",
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.5},
       "npcs": {"Grandmother": "Present"},
@@ -15,12 +16,14 @@
       ]
     },
     "VillageCoastRoad": {
+      "type": "Story",
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13},
       "npcs": {"Grandmother": "Present"},
       "transitions": [{"event": "OniTaiji.LeaveVillage", "next": "VillageDeparture"}]
     },
     "VillageDeparture": {
+      "type": "Cutscene",
       "time": {"hour": 6, "minute": 0},
       "npcs": {"Grandmother": "Present"},
       "screen": {"fadeOut": 3.2, "blackout": 0.4, "fadeIn": 0.6, "hold": 2.0,
@@ -28,6 +31,7 @@
       "bgm": {"mode": "Stop"}
     },
     "VillageReturn": {
+      "type": "Cutscene",
       "time": {"hour": 16, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
@@ -35,6 +39,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "VillageWelcome"}, "next": "VillageReturnFriends"}]
     },
     "VillageReturnFriends": {
+      "type": "Cutscene",
       "time": {"hour": 16, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
@@ -42,6 +47,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FriendsAtHome"}, "next": "VillageReturnRest"}]
     },
     "VillageReturnRest": {
+      "type": "Cutscene",
       "time": {"hour": 16, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
@@ -49,6 +55,7 @@
       "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnRest"}, "next": "VillageReturnSupper"}]
     },
     "VillageReturnSupper": {
+      "type": "Cutscene",
       "screen": {"fadeIn": 0.9},
       "time": {"hour": 18, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
@@ -56,12 +63,14 @@
       "transitions": [{"event": "OniTaiji.SupperOver", "next": "VillageReturnSupperFade"}]
     },
     "VillageReturnSupperFade": {
+      "type": "Cutscene",
       "screen": {"fadeOut": 1.6, "blackout": 0.55},
       "time": {"hour": 18, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
       "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnSupperFade"}, "next": "VillageReturnPorch"}]
     },
     "VillageReturnPorch": {
+      "type": "Cutscene",
       "screen": {"fadeIn": 1.4},
       "time": {"hour": 21, "minute": 0},
       "bgm": {"mode": "Stop"},
@@ -70,6 +79,7 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FinalLesson"}, "next": "VillageReturnPorchEnd"}]
     },
     "VillageReturnPorchEnd": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"ReturningMaster": "Present"},
@@ -77,6 +87,7 @@
       "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnPorchEnd"}, "next": "VillageReturnMorning"}]
     },
     "VillageReturnMorning": {
+      "type": "Cutscene",
       "screen": {"fadeIn": 1.3},
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 2.0},
@@ -85,76 +96,90 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "UntilNextTime"}, "next": "VillageReturnMorningSendoff"}]
     },
     "VillageReturnMorningSendoff": {
+      "type": "Cutscene",
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12},
       "npcs": {"InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"},
       "transitions": [{"event": "OniTaiji.GuardiansDeparted", "next": "VillageReturnMorningAlone"}]
     },
     "VillageReturnMorningAlone": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.MorningWalk", "next": "VillageReturnMorningWalk"}],
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12}
     },
     "VillageReturnMorningWalk": {
+      "type": "Story",
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12}
     },
     "VillageReturnPeach": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.ShowPeach", "next": "VillageReturnNewborn"}],
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnNewborn": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.NoticeHorns", "next": "VillageReturnFinalHorns"}],
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalHorns": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.HearInfant", "next": "VillageReturnFinalChoice"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalChoice": {
+      "type": "Story",
       "transitions": [{"event": "OniTaiji.Embrace", "next": "VillageReturnFinalEmbrace"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalEmbrace": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.RememberFriend", "next": "VillageReturnFinalMemory"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalMemory": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.TeacherReturns", "next": "VillageReturnFinalTeacher"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalTeacher": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.ChooseName", "next": "VillageReturnFinalName"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "VillageReturnFinalName": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.RollCredits", "next": "VillageReturnFinalCredits"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "VillageReturnFinalCredits": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.YearsLater", "next": "VillageReturnFinalSpring"}],
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
     },
     "VillageReturnFinalSpring": {
+      "type": "Cutscene",
       "transitions": [{"event": "OniTaiji.TellEnding", "next": "VillageReturnFinalTale"}],
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
     },
     "VillageReturnFinalTale": {
+      "type": "Cutscene",
       "events": [{"trigger": "PhaseStart", "scenario": "TrueEnding", "delay": 0.65}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "TrueEnding"}, "next": "VillageReturnFinalAct"}],
       "time": {"hour": 6, "minute": 30},
@@ -162,6 +187,7 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
     },
     "VillageReturnFinalAct": {
+      "type": "Cutscene",
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"},
       "screen": {"fadeOut": 1.8, "blackout": 0.65, "fadeIn": 1.0, "hold": 3.0,
@@ -169,6 +195,7 @@
       "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnFinalAct"}, "next": "VillageReturnFinalEnd"}]
     },
     "VillageReturnFinalEnd": {
+      "type": "Cutscene",
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "bgm": {"mode": "Stop"},
@@ -176,6 +203,7 @@
                  "title": "鬼退治　おしまい", "fontSize": 56, "color": [1.0, 0.85, 0.78]}
     },
     "Home": {
+      "type": "Story",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {
         "Grandfather": "Present",
@@ -223,6 +251,7 @@
       ]
     },
     "FindShrine": {
+      "type": "Story",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {
         "Grandfather": "Present",
@@ -262,6 +291,7 @@
       ]
     },
     "OldPromise": {
+      "type": "Story",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {
         "Grandfather": "Present",
@@ -309,6 +339,7 @@
       ]
     },
     "HomeAgain": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "transitions": [
         {"event": "OniTaiji.Dusk", "next": "Dusk"}
@@ -342,6 +373,7 @@
       ]
     },
     "Dusk": {
+      "type": "Cutscene",
       "time": {"hour": 18, "minute": 5, "duration": 2.0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
@@ -353,6 +385,7 @@
       ]
     },
     "InumaruRun": {
+      "type": "Cutscene",
       "time": {"hour": 18, "minute": 5},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "transitions": [
@@ -360,6 +393,7 @@
       ]
     },
     "AskElders": {
+      "type": "Story",
       "time": {"hour": 18, "minute": 15},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "interactions": {"Grandfather": true, "Grandmother": true},
@@ -375,6 +409,7 @@
       ]
     },
     "OldFriends": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0, "duration": 4.0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "transitions": [
@@ -382,6 +417,7 @@
       ]
     },
     "PeachSecret": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "events": [
@@ -392,6 +428,7 @@
       ]
     },
     "NightShrine": {
+      "type": "Story",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "interactions": {"PeachShrine": true},
@@ -400,6 +437,7 @@
       ]
     },
     "Unseal": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "transitions": [
@@ -407,6 +445,7 @@
       ]
     },
     "Stele": {
+      "type": "Story",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "interactions": {"OathStele": true},
@@ -415,6 +454,7 @@
       ]
     },
     "TouchStele": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "screen": {"fadeOut": 0.55, "blackout": 0.3},
@@ -423,6 +463,7 @@
       ]
     },
     "FourOaths": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 6, "minute": 30},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
@@ -435,6 +476,7 @@
       ]
     },
     "OathBreak": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 6, "minute": 30},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
@@ -444,6 +486,7 @@
       ]
     },
     "AfterOath": {
+      "type": "Cutscene",
       "screen": {"fadeIn": 0.8},
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
@@ -455,6 +498,7 @@
       ]
     },
     "PromiseKept": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "transitions": [
@@ -462,6 +506,7 @@
       ]
     },
     "ShadowBattle": {
+      "type": "Gameplay",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "spawners": {"ShadowRift": "Active"},
@@ -471,6 +516,7 @@
       ]
     },
     "PeachLesson": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "spawners": {"ShadowRift": "Active"},
@@ -482,6 +528,7 @@
       ]
     },
     "PeachPowers": {
+      "type": "Story",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "spawners": {"ShadowRift": "Active"},
@@ -490,6 +537,7 @@
       ]
     },
     "SealPurified": {
+      "type": "Story",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "spawners": {"ShadowRift": "Once"},
@@ -498,6 +546,7 @@
       ]
     },
     "BlackTablet": {
+      "type": "Story",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "transitions": [
@@ -505,6 +554,7 @@
       ]
     },
     "TabletMemory": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "events": [
@@ -515,6 +565,7 @@
       ]
     },
     "EldersSilent": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "transitions": [
@@ -522,6 +573,7 @@
       ]
     },
     "PillarRises": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
       "transitions": [
@@ -529,6 +581,7 @@
       ]
     },
     "IslandSeal": {
+      "type": "Cutscene",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "events": [
@@ -539,6 +592,7 @@
       ]
     },
     "SealRevealed": {
+      "type": "Story",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
       "interactions": {"Grandfather": true},
@@ -551,6 +605,7 @@
       ]
     },
     "SilentVillage": {
+      "type": "Story",
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -559,6 +614,7 @@
       ]
     },
     "GrandmotherFound": {
+      "type": "Story",
       "transitions": [
         {"event": "Scenario.Finished", "filter": {"eventID": "GrandmotherAwakens"}, "next": "GrandmotherHealed"}
       ],
@@ -567,6 +623,7 @@
       "npcs": {"FallenGrandmother": "Present"}
     },
     "GrandmotherHealed": {
+      "type": "Story",
       "transitions": [
         {"event": "OniTaiji.TabletResonated", "next": "TabletEcho"}
       ],
@@ -575,6 +632,7 @@
       "npcs": {"FallenGrandmother": "Present"}
     },
     "TabletEcho": {
+      "type": "Cutscene",
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "screen": {"fadeOut": 0.55, "blackout": 0.3},
@@ -583,6 +641,7 @@
       ]
     },
     "SealMemory": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 23, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
@@ -595,6 +654,7 @@
       ]
     },
     "SealMemoryFade": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 23, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
@@ -604,6 +664,7 @@
       ]
     },
     "AfterSealMemory": {
+      "type": "Cutscene",
       "screen": {"fadeIn": 0.8},
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
@@ -616,6 +677,7 @@
       ]
     },
     "VillageWave1": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -626,18 +688,21 @@
       ]
     },
     "FirstWaveCleared": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "FlyingHisui": "Present"},
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "HisuiArrives"}, "afterCut": "Hisui", "next": "VillageWave2WestMist"}]
     },
     "VillageWave2WestMist": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "transitions": [{"event": "OniTaiji.PackRevealed", "next": "VillageWave2West"}]
     },
     "VillageWave2West": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -646,12 +711,14 @@
         "objective": "WestShadows", "next": "VillageWave2EastMist"}]
     },
     "VillageWave2EastMist": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "transitions": [{"event": "OniTaiji.PackRevealed", "next": "VillageWave2East"}]
     },
     "VillageWave2East": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -660,12 +727,14 @@
         "objective": "EastShadows", "next": "SecondWaveCleared"}]
     },
     "SecondWaveCleared": {
+      "type": "Cutscene",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RunningSarukichi": "Present"},
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SarukichiArrives"}, "afterCut": "Sarukichi", "next": "VillageWave3"}]
     },
     "VillageWave3": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -673,6 +742,7 @@
       "transitions": [{"event": "OniTaiji.RiftBurned", "next": "VillageWave3Purified"}]
     },
     "VillageWave3Purified": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -680,12 +750,14 @@
       "transitions": [{"event": "OniTaiji.PackDefeated", "next": "ThirdWaveCleared"}]
     },
     "ThirdWaveCleared": {
+      "type": "Cutscene",
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RisingOni": "Present"},
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShadowOniRises"}, "afterCut": "ShadowOni", "next": "VillageWaveBoss"}]
     },
     "VillageWaveBoss": {
+      "type": "Gameplay",
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
@@ -694,17 +766,20 @@
         "objective": "VillageBoss", "next": "ShadowOniDefeated"}]
     },
     "ShadowOniDefeated": {
+      "type": "Cutscene",
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterInvitation"}, "afterCut": "Vision", "next": "VisionFades"}]
     },
     "VisionFades": {
+      "type": "Cutscene",
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
       "transitions": [{"event": "OniTaiji.VisionGone", "next": "ActEnd"}]
     },
     "ActEnd": {
+      "type": "Cutscene",
       "screen": {
         "fadeOut": 0.9, "blackout": 0.5, "fadeIn": 0.8, "hold": 2.5,
         "title": "第二幕　桃の記憶　完", "fontSize": 52, "color": [1.0, 0.96, 0.85]
@@ -714,10 +789,12 @@
       "npcs": {"FallenGrandmother": "Present"}
     },
     "RevisitLands": {
+      "type": "Gameplay",
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "ShadowWarning": {
+      "type": "Cutscene",
       "events": [
         {"trigger": "PhaseStart", "scenario": "ShadowWarning", "delay": 0.1}
       ],
@@ -728,6 +805,7 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "BeyondShrine": {
+      "type": "Story",
       "time": {"hour": 18, "minute": 5},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     }

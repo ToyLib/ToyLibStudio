@@ -2,6 +2,7 @@
   "initial": "Opening",
   "phases": {
     "Opening": {
+      "type": "Cutscene",
       "npcs": {
         "Momotaro": "Present",
         "Master": "Present"

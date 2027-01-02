@@ -2,6 +2,7 @@
   "initial": "Collect",
   "phases": {
     "Collect": {
+      "type": "Gameplay",
       "transitions": [
         {
           "event": "StarRelayGear.AllStarsCollected",
@@ -10,6 +11,7 @@
       ]
     },
     "Deliver": {
+      "type": "Gameplay",
       "npcs": {
         "Master": "Present"
       }

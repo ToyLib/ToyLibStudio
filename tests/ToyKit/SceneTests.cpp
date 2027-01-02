@@ -886,9 +886,9 @@ void PhaseNPCs(bool useCode)
     const auto root = fs::temp_directory_path() / ("PhaseNPCs_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(root / "Scenes/Room");
     std::ofstream(root / "Scenes/Room/Phases.json") << R"({"initial":"A","phases":{
-        "A":{"npcs":{"West":"Present"},"transitions":[{"event":"Test.Next","next":"B"}]},
-        "B":{"npcs":{"West":"Present","East":"Present"},"transitions":[{"event":"Test.Next","next":"C"}]},
-        "C":{"npcs":{"East":"Present"},"transitions":[{"event":"Test.Next","next":"B"}]}
+        "A":{"type":"Gameplay","npcs":{"West":"Present"},"transitions":[{"event":"Test.Next","next":"B"}]},
+        "B":{"type":"Gameplay","npcs":{"West":"Present","East":"Present"},"transitions":[{"event":"Test.Next","next":"C"}]},
+        "C":{"type":"Gameplay","npcs":{"East":"Present"},"transitions":[{"event":"Test.Next","next":"B"}]}
     }})";
     if (useCode)
     {

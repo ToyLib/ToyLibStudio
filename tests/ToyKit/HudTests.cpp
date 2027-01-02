@@ -348,12 +348,22 @@ void RunHudTests()
     hud.SetAllVisible(true);
     CHECK(!hud.IsVisible(first) && hud.IsVisible(second));
     const auto next = hud.BindHealth("Boss", read, {});
+    int checks{};
+    hud.ShowNameBoardsWhen([&checks]
+    {
+        ++checks;
+        return checks == 1;
+    });
+    hud.Collect();
+    CHECK(checks == 2 && hud.IsVisible(next));
     hud.Remove(first);
     CHECK(hud.IsVisible(next));
     hud.Remove(second);
     CHECK(!hud.IsVisible(second) && hud.IsVisible(next));
     hud.Clear();
     CHECK(!hud.IsVisible(next));
+    hud.Update();
+    CHECK(checks == 2);
 
     // HUD を先に破棄しても、値と表示条件が Scene の参照を保持しない。
     auto capture = std::make_shared<int>(10);

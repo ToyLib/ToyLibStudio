@@ -101,6 +101,8 @@ GetActorHud().SetNameBoardsVisible(true);
 
 この指定は Scene ごとの真偽値で、呼び出し回数は数えない。停止中に登録した個体や HUD の再読込にも適用する。再開時も HUD の無効設定、個別の非表示、全体停止は残る。シーン終了時に Clear で一時指定を解除する。ボス・プレイヤー・同行者の固定ゲージはこの切り替えに影響されない。
 
+`ShowNameBoardsWhen(condition)` で名札全体の表示条件を追加できる。登録時と通常更新、ポーズ中に条件を評価する。`SetNameBoardsVisible` や個別設定で隠した名札は条件が真になっても隠れたままになる。`ShowNameBoardsWhen({})` または `Clear()` で条件を解除する。鬼退治では `Cutscene` の間だけ全員の名札を隠す。
+
 ### 固定ゲージ
 
 HUD 定義に Gauge 型の BossHP を用意する。例の mBoss は Scene が保持する TargetHandle で、個体の生ポインタを保存しない。

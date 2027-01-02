@@ -242,7 +242,7 @@ void RunLaunchModeTests()
     std::ofstream(studio / "Scenes/Unknown/Layout.json") << "{}";
     edit("Definitions/Scenes/Unknown/Layout.json", true, "Title");
     std::ofstream(studio / "Scenes/Run/Phases.json")
-        << R"({"initial":"Day","phases":{"Day":{},"Night":{}}})";
+        << R"({"initial":"Day","phases":{"Day":{"type":"Gameplay"},"Night":{"type":"Gameplay"}}})";
     auto play = [&](bool developer, const char* expected)
     {
         options.nextGame = "OniTaiji";

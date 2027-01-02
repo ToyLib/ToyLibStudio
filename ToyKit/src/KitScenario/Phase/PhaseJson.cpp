@@ -92,6 +92,7 @@ std::string PhasesJson(const PhaseDesc& document)
     for (const auto& [id, phase] : document.phases)
     {
         auto& value = root["phases"][id] = Json::object();
+        value["type"] = kPhaseTypeNames.at(static_cast<size_t>(phase.type));
         if (const auto& time = phase.time)
         {
             value["time"] = {{"hour",time->hour},{"minute",time->minute},{"duration",time->duration}};
@@ -192,8 +193,15 @@ PhaseDesc ParsePhases(const std::string& json)
     }
     for (const auto& [id, value] : phases.items())
     {
-        CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "weatherFadeSec", "bgm", "screen"});
+        CheckKeys(value, {"type", "spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "weatherFadeSec", "bgm", "screen"});
+        const auto type = value.value("type", std::string{});
+        const auto it = std::ranges::find(kPhaseTypeNames, type);
+        if (it == kPhaseTypeNames.end())
+        {
+            throw std::invalid_argument("missing or invalid phase type: " + id);
+        }
         auto& phase = document.phases[id];
+        phase.type = static_cast<PhaseType>(it - kPhaseTypeNames.begin());
         if (value.contains("screen"))
         {
             const auto& data = value.at("screen");

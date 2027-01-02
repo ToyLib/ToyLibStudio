@@ -303,15 +303,15 @@ int main()
     {
         // 同じイベントで達成した目標と、同名の進行キーを区別する。
         auto goals = ParsePhases(R"({"initial":"A","phases":{
-            "A":{"transitions":[
+            "A":{"type":"Gameplay","transitions":[
                 {"event":"Test.Visit","next":"Special","all":[
                     {"objective":"One","complete":true},
                     {"objective":"Two","complete":false},
                     {"key":"One","op":"Equal","value":0}]},
                 {"event":"Test.Visit","objective":"One","next":"Done"},
                 {"event":"Test.Visit","count":2,"objective":"Two","next":"Done"}]},
-            "Special":{"transitions":[{"event":"Test.Back","next":"A"}]},
-            "Done":{}}})");
+            "Special":{"type":"Gameplay","transitions":[{"event":"Test.Back","next":"A"}]},
+            "Done":{"type":"Gameplay"}}})");
         CHECK(ParsePhases(PhasesJson(goals)) == goals);
         PhaseController run;
         run.SetProgressValue("One", 0);
@@ -481,12 +481,12 @@ int main()
     {
         PhaseHistory history;
         PhaseController controller;
-        auto document = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
+        auto document = ParsePhases(R"({"initial":"A","phases":{"A":{"type":"Gameplay","transitions":[
             {"event":"Test.Step","count":2,"next":"B","all":[
                 {"key":"Score","op":"AtLeast","value":2},
                 {"objective":"Seen","complete":true}]},
             {"event":"Test.Step","objective":"Seen","next":"C"},
-            {"event":"Test.Other","objective":"Other","next":"C"}]},"B":{},"C":{}}})");
+            {"event":"Test.Other","objective":"Other","next":"C"}]},"B":{"type":"Gameplay"},"C":{"type":"Gameplay"}}})");
         controller.Start(document, "A", {{"Score", {{{"Test.Step"}}}}});
         const Event step{.name = "Test.Step"};
         auto send = [&](bool same)
@@ -552,7 +552,19 @@ int main()
         CHECK(phases.Current() == "MasterEvent" && phases.State()->Present("Master"));
         CHECK(!phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
     }
-    auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
+    for (const auto* invalid : {R"({"initial":"A","phases":{"A":{}}})",
+                                R"({"initial":"A","phases":{"A":{"type":"Battle"}}})"})
+    {
+        try
+        {
+            ParsePhases(invalid);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    }
+    auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"type":"Gameplay","transitions":[
         {"event":"Test.Z","next":"A"},{"event":"Character.Died","filter":{"role":"Enemy"},"count":2,"next":"A"},{"event":"Test.A","next":"A"}]}}})");
     ordered.phases.at("A").SetState("Guide", NPCState::ExitStage);
     CHECK(!ordered.phases.at("A").Present("Guide"));
@@ -570,8 +582,8 @@ int main()
     catch (const std::invalid_argument&) {}
     PhaseController phases;
     phases.Start(ParsePhases(R"({"initial":"A","phases":{
-        "A":{"transitions":[{"event":"Test.Next","next":"B"}]},
-        "B":{"spawners":{"Boss":"Once"},"transitions":[{"event":"Character.Died","filter":{"role":"Enemy"},"count":1,"next":"A"}]}
+        "A":{"type":"Story","transitions":[{"event":"Test.Next","next":"B"}]},
+        "B":{"type":"Cutscene","spawners":{"Boss":"Once"},"transitions":[{"event":"Character.Died","filter":{"role":"Enemy"},"count":1,"next":"A"}]}
     }})"));
     try
     {
@@ -580,27 +592,30 @@ int main()
     }
     catch (const std::invalid_argument&) {}
     CHECK(phases.Current() == "A");
+    CHECK(phases.CurrentType() == PhaseType::Story);
+    CHECK(ParsePhases(PhasesJson(phases.Desc())) == phases.Desc());
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Inactive);
     for (auto scope : {EventScope::Self, EventScope::Target, EventScope::Broadcast})
         CHECK(!phases.HandleEvent({.name="Test.Next", .scope=scope}));
     CHECK(phases.HandleEvent({.name="Test.Next", .scope=EventScope::Phase}));
     CHECK(!phases.HandleEvent({.name="Test.Next"}));
+    CHECK(phases.CurrentType() == PhaseType::Cutscene);
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Once);
     phases.HandleEvent(death);
     CHECK(phases.Current() == "A");
     // A に再入場したときに未達の条件の回数もリセットする。
     phases.Start(ParsePhases(R"({"initial":"A","phases":{
-        "A":{"transitions":[{"event":"Character.Died","count":2,"next":"B"},
-                            {"event":"Test.Reset","next":"A"}]},"B":{}}})"));
+        "A":{"type":"Gameplay","transitions":[{"event":"Character.Died","count":2,"next":"B"},
+                            {"event":"Test.Reset","next":"A"}]},"B":{"type":"Gameplay"}}})"));
     CHECK(!phases.HandleEvent(death));
     CHECK(phases.HandleEvent({.name="Test.Reset"}));
     CHECK(!phases.HandleEvent(death));
     CHECK(phases.HandleEvent(death) && phases.Current() == "B");
     // 入場待ちの台本は退場時に破棄し、再入場では遅延を最初から計る。
     phases.Start(ParsePhases(R"({"initial":"A","phases":{
-        "A":{"events":[{"trigger":"PhaseStart","scenario":"Intro","delay":1}],
+        "A":{"type":"Gameplay","events":[{"trigger":"PhaseStart","scenario":"Intro","delay":1}],
              "transitions":[{"event":"Test.Next","next":"B"}]},
-        "B":{"transitions":[{"event":"Test.Back","next":"A"}]}}})"));
+        "B":{"type":"Gameplay","transitions":[{"event":"Test.Back","next":"A"}]}}})"));
     CHECK(!phases.AdvanceScenario(.5f));
     CHECK(phases.HandleEvent({.name="Test.Next"}));
     CHECK(!phases.AdvanceScenario(2.f));
@@ -649,7 +664,7 @@ int main()
     {
         try
         {
-            auto d = ParsePhases(std::string(R"({"initial":"A","phases":{"A":)") + invalid + "}}");
+            auto d = ParsePhases(std::string(R"({"initial":"A","phases":{"A":)") + std::string(invalid).insert(1, R"("type":"Gameplay",)") + "}}");
             d.ValidateReferences({"Boss"}, {"Master"}, [](const auto& id) { return id == "Intro"; });
             CHECK(false);
         }

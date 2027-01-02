@@ -5,6 +5,18 @@
 
 [鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃色に光る敵が落とした桃を1個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
+## フェーズの種類
+
+Phase Designer の「フェーズの種類」で、各フェーズの主な役割を選びます。新規作成時は `Gameplay` です。`Phases.json` では各フェーズに `type` が必須で、省略した場合や次の3種類以外を指定した場合は読み込みに失敗します。
+
+| type | 用途 | 鬼退治での例 |
+| --- | --- | --- |
+| `Gameplay` | 通常の探索や戦闘 | 草原の探索、村の防衛戦 |
+| `Story` | 移動や選択などの操作で物語を進める場面 | 清流で桃の印に触れる |
+| `Cutscene` | 演出や自動進行する場面 | 清流で桃が流れてくる演出 |
+
+C++ では `PhaseDefinition::type` に `PhaseType` を指定し、実行中は `Phases().CurrentType()` で取得します。フェーズ開始前やフェーズのないシーンでは `PhaseType::Gameplay` を返します。種類に応じた入力や HUD の制御は作品側で決めます。鬼退治では `Gameplay` の間だけ桃太郎のステータスと同行中の三獣の HP を表示します。名札は `Cutscene` の間だけ隠します。
+
 ## 実行時に遷移条件を確認する
 
 開発者モードで Phase Designer の「このフェーズから再生」を押すと、ゲームと一緒に **Phase Designer Live** が開きます。通常起動した KitGear 対応ゲームでも **Shift + F10** で開閉できます。ゲームは停止しません。別窓が使えない場合はゲーム画面内に表示します。
@@ -112,6 +124,7 @@ GameFlowDesigner の「環境」で BGM を「フェーズ固有」にすると�
 
 ```json
 {
+  "type": "Gameplay",
   "bgm": { "mode": "Play", "file": "Definitions/BGM/Boss.ogg", "volume": 0.8, "fadeInSec": 1 }
 }
 ```
@@ -136,6 +149,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 ```json
 {
+  "type": "Gameplay",
   "weather": "RAIN",
   "weatherFadeSec": 5,
   "time": { "hour": 18, "minute": 30, "duration": 3 }
@@ -170,6 +184,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 ```json
 {
+  "type": "Gameplay",
   "spawners": { "Forest": "Paused", "Arena": "Once" },
   "npcs": { "Master": "Present" }
 }
@@ -211,6 +226,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 ```json
 {
+  "type": "Story",
   "npcs": {"Master": "Present"},
   "interactions": {"Master": true},
   "events": [{

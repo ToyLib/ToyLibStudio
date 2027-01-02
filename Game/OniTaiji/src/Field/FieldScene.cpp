@@ -8,18 +8,6 @@
 
 namespace onitaiji {
 
-void FieldScene::HideStatus()
-{
-    for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown", "InumaruHP", "HisuiHP", "SarukichiHP"})
-    {
-        Hud().ShowGaugeWhen(id, [] { return false; });
-    }
-    if (auto* panel = Hud().Panel("PlayerStatus"))
-    {
-        panel->SetAlpha(0.f);
-    }
-}
-
 void FieldScene::PreparePhaseStart(const std::string& phase)
 {
     mDirectStart = true;

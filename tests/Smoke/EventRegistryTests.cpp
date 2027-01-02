@@ -201,7 +201,7 @@ void EventDocuments()
     {
         PhaseController controller;
         const auto registry = document.Build();
-        controller.Start(ParsePhases(R"({"initial":"Run","phases":{"Run":{}}})"), "Run", registry.ProgressUpdates());
+        controller.Start(ParsePhases(R"({"initial":"Run","phases":{"Run":{"type":"Gameplay"}}})"), "Run", registry.ProgressUpdates());
         const Event completed{.name = "Trial.Finished", .payload = {{"grade", "A"}}};
         controller.HandleEvent(completed, false);
         CHECK(!controller.ProgressValue("Regions"));
@@ -316,7 +316,7 @@ void EventDocuments()
     CHECK(toy::kit::ReadFlow(path) == updated.Build());
     try { toy::kit::SaveFlow(game_entry::ProjectData(game), numeric, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
     CHECK(Rejects([&] { ValidateEventReferences(EventRegistry{}, flow); }));
-    auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
+    auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"type":"Gameplay","transitions":[
         {"event":"Trial.Finished","filter":{"stars":5,"time":3.0},"next":"A"}]}}})");
     ValidateEventReferences(bus.Registry(), phases);
     CHECK(refs.front().use == EventUse::SceneTransition);

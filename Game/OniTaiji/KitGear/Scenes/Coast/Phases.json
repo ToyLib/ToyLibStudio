@@ -2,16 +2,19 @@
   "initial": "Shore",
   "phases": {
     "Shore": {
+      "type": "Story",
       "time": {"hour": 7, "minute": 0},
       "transitions": [{"event": "OniTaiji.CoastAlarm", "next": "BlackTide"}]
     },
     "BlackTide": {
+      "type": "Cutscene",
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"SurfLeft": "Present", "SurfCenter": "Present", "SurfRight": "Present"},
       "transitions": [{"event": "OniTaiji.ShadowsLanded", "next": "Wave1"}]
     },
     "Wave1": {
+      "type": "Gameplay",
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "spawners": {"Wave1": "Once"},
@@ -21,6 +24,7 @@
       ]
     },
     "Wave2": {
+      "type": "Gameplay",
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "spawners": {"Wave2": "Once"},
@@ -30,6 +34,7 @@
       ]
     },
     "Wave3": {
+      "type": "Gameplay",
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "spawners": {"Wave3": "Once"},
@@ -39,11 +44,13 @@
       ]
     },
     "ShoreClear": {
+      "type": "Story",
       "transitions": [{"event": "OniTaiji.BoardBoat", "next": "Sailing"}],
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.1, "fadeInSec": 1.2}
     },
     "Sailing": {
+      "type": "Cutscene",
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.1, "fadeInSec": 1.2}
     }

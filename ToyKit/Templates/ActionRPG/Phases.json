@@ -2,6 +2,7 @@
   "initial": "Raid",
   "phases": {
     "Raid": {
+      "type": "Gameplay",
       "npcs": {"Guide": "Present"}, "spawners": {"Raid": "Once"}
     }
   }

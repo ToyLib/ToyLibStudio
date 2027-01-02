@@ -91,6 +91,15 @@ struct PhaseScreen
     std::array<float, 3> color{1.f, 1.f, 1.f};
 };
 
+enum class PhaseType
+{
+    Gameplay,
+    Story,
+    Cutscene
+};
+
+inline constexpr std::array kPhaseTypeNames{"Gameplay", "Story", "Cutscene"};
+
 struct PhaseDefinition
 {
     bool operator==(const PhaseDefinition&) const = default;
@@ -111,6 +120,7 @@ struct PhaseDefinition
     std::optional<WeatherType> weather;
     // 入場時の天候変更とシーン標準への復帰に使う秒数。
     float weatherFadeSec{};
+    PhaseType type{PhaseType::Gameplay};
     std::optional<SceneAudioDesc> bgm;
     std::optional<PhaseScreen> screen;
     void SetState(const std::string& id, SpawnerState state);

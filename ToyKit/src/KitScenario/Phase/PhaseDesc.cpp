@@ -174,6 +174,10 @@ void PhaseDesc::Validate() const
         {
             throw std::invalid_argument("empty phase ID");
         }
+        if (static_cast<size_t>(phase.type) >= kPhaseTypeNames.size())
+        {
+            throw std::invalid_argument("invalid phase type: " + id);
+        }
         std::set<std::string> cuts;
         std::vector<const PhaseTransition*> seen;
         for (const auto& route : phase.transitions)

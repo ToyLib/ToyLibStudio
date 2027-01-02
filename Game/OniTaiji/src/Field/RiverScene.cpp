@@ -126,7 +126,6 @@ void RiverScene::OnCharactersPlaced()
         {
             UpdateCradle(0.f);
         }
-        HideStatus();
         return;
     }
     // 帰路の判定範囲から離し、回想直後の自動帰村を防ぐ。
@@ -331,9 +330,6 @@ void RiverScene::UpdateCradle(float dt)
     const Vector3 bank(0, 0, -2.6f);
     if (!mCradle.Started())
     {
-        GetActorHud().SetNameBoardsVisible(false);
-        HideStatus();
-        Hud().ShowGaugeWhen("BossHP", [] { return false; });
         mFruitScale = fruit->GetScale();
         fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
         toy::kit::cutscene::AppendShots(mCradle, mDirection.cuts.at("MorningCradle"), mShallows, {{"Life", [this]()
@@ -344,10 +340,6 @@ void RiverScene::UpdateCradle(float dt)
         // 桃の寄りの間に、岸の中央へ立ち位置をそろえる。
         mPlayer->SetPosition(bank);
         toy::kit::FaceTowardPointXZ(*mPlayer, mShallows);
-    }
-    if (auto* panel = Hud().Panel("PlayerStatus"))
-    {
-        panel->SetVisible(false);
     }
     if (mCradle.Update(dt, *camera, mPeachView))
     {

@@ -13,6 +13,10 @@ namespace onitaiji
 
 void StoryScene::DefineUI()
 {
+    GetActorHud().ShowNameBoardsWhen([this]
+    {
+        return Phases().CurrentType() != toy::kit::PhaseType::Cutscene;
+    });
     mPlay = PrepareStagedDialogue();
     if (!mPlay)
     {
