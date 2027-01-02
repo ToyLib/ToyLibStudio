@@ -52,13 +52,14 @@ void VillageScene::BindObjectiveText()
         }
         return keys;
     });
-    mObjectiveText = [this]() -> std::string
+    mObjectiveText = [this](std::string& caption) -> std::string
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
         if (phase == "VillageReturnSupper")
         {
-            return mDirection.cuts.at("Supper").CaptionAt(mSupper.Elapsed());
+            caption = mDirection.cuts.at("Supper").CaptionAt(mSupper.Elapsed());
+            return {};
         }
         if (phase.starts_with("VillageReturnFinal"))
         {
@@ -66,7 +67,8 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnNewborn")
         {
-            return mDirection.cuts.at("Newborn").CaptionAt(mReturnCut.Elapsed());
+            caption = mDirection.cuts.at("Newborn").CaptionAt(mReturnCut.Elapsed());
+            return {};
         }
         if (phase == "VillageReturnPeach")
         {
@@ -74,7 +76,8 @@ void VillageScene::BindObjectiveText()
             {
                 return {};
             }
-            return mDirection.cuts.at("Peach").CaptionAt(mReturnCut.Elapsed());
+            caption = mDirection.cuts.at("Peach").CaptionAt(mReturnCut.Elapsed());
+            return {};
         }
         if (phase == "VillageReturnMorningWalk")
         {
@@ -100,7 +103,8 @@ void VillageScene::BindObjectiveText()
         {
             if (mTablet.mView)
             {
-                return "黒い木札の割れ目に、金色の紋が……。";
+                caption = "黒い木札の割れ目に、金色の紋が……。";
+                return {};
             }
             if (NearTablet())
             {
@@ -118,7 +122,8 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PillarRises")
         {
-            return mDirection.cuts.at("Tremor").CaptionAt(mTremor.mCut.Elapsed());
+            caption = mDirection.cuts.at("Tremor").CaptionAt(mTremor.mCut.Elapsed());
+            return {};
         }
         if (phase == "IslandSeal")
         {
@@ -136,14 +141,19 @@ void VillageScene::BindObjectiveText()
         {
             if (mSearch.mRecovery.Playing())
             {
-                return "草原の桃の光が、お婆さんを包んでいく……";
+                caption = "草原の桃の光が、お婆さんを包んでいく……";
+                return {};
             }
             return NearGrandmother() ? "L2＋←　草原の桃でお婆さんを回復しよう" : "祠のお婆さんのそばへ戻ろう";
         }
         if (phase == "GrandmotherHealed")
         {
-            return mTablet.mView ? "黒い木札のひびから、青い光がこぼれる……" :
-                "師匠とお爺さんは鬼ヶ島へ　L2＋↑　雪原の桃で黒い木札の記憶を映そう";
+            if (mTablet.mView)
+            {
+                caption = "黒い木札のひびから、青い光がこぼれる……";
+                return {};
+            }
+            return "師匠とお爺さんは鬼ヶ島へ　L2＋↑　雪原の桃で黒い木札の記憶を映そう";
         }
         if (phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
         {
@@ -151,7 +161,8 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "AfterSealMemory")
         {
-            return "桃に宿した「あの子」の命……。";
+            caption = "桃に宿した「あの子」の命……。";
+            return {};
         }
         if (phase == "VillageWave1")
         {
@@ -226,7 +237,8 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "Dusk")
         {
-            return "……ひぐらしの声が、やんだ。";
+            caption = "……ひぐらしの声が、やんだ。";
+            return {};
         }
         if (phase == "BeyondShrine")
         {
@@ -238,12 +250,14 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            return mDirection.cuts.at("NightShrine").CaptionAt(mNight.mCut.Elapsed());
+            caption = mDirection.cuts.at("NightShrine").CaptionAt(mNight.mCut.Elapsed());
+            return {};
         }
         if (phase == "Unseal")
         {
-            return mUnseal.mCut.Elapsed() < mDirection.cuts.at("Unseal").shots.at(0).duration ? "三つの桃の光が、ひとつの紋に重なる……。"
-                                            : "封印が解け、石段の奥から古い石碑がせり上がる。";
+            caption = mUnseal.mCut.Elapsed() < mDirection.cuts.at("Unseal").shots.at(0).duration ? "三つの桃の光が、ひとつの紋に重なる……。"
+                : "封印が解け、石段の奥から古い石碑がせり上がる。";
+            return {};
         }
         if (phase == "AfterOath")
         {
@@ -278,7 +292,8 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PromiseKept")
         {
-            return mDirection.cuts.at("Mist").CaptionAt(mMist.mCut.Elapsed());
+            caption = mDirection.cuts.at("Mist").CaptionAt(mMist.mCut.Elapsed());
+            return {};
         }
         if (phase == "Stele")
         {

@@ -371,7 +371,9 @@ int main(int argc, char** argv)
             auto* box = dynamic_cast<toy::MessageBoxActor*>(handle.Resolve());
             if (box && box->IsEnabled())
             {
-                CHECK(text.empty() && !box->IsOpen());
+                CHECK(text.empty() && !box->IsOpen() && !box->IsOnUIStack());
+                CHECK(box->GetPosition().x == box->GetRect().pos.x);
+                CHECK(box->GetPosition().y == box->GetRect().pos.y);
                 auto* body = box->GetComponent<toy::MessageTextComponent>();
                 CHECK(body->IsVisible() && body->GetAlphaMultiplier() == 1.f && body->GetPageCount() == 1);
                 text = body->GetText();
@@ -911,7 +913,7 @@ int main(int argc, char** argv)
             step();
             if (i == 25)
             {
-                CHECK(stream->Hud().Text("Objective")->GetText().find("泣き声") != std::string::npos);
+                CHECK(fieldMessage(stream).find("泣き声") != std::string::npos);
             }
         }
         CHECK(app.GetCameraManager()->HasTemporaryView());
@@ -2728,6 +2730,10 @@ int main(int argc, char** argv)
         }
         approach(altar, [&] { return island->Phases().Current() == "IslandAltarCaptive"; });
         step();
+        auto* captiveBox = dynamic_cast<toy::MessageBoxActor*>(ui->GetTop());
+        CHECK(captiveBox && captiveBox->IsOpen() && ui->IsGamePaused());
+        CHECK(captiveBox->ShowAuto("割り込み") == 0);
+        CHECK(captiveBox->ShowAuto("") == 0 && captiveBox->IsEnabled());
         CHECK(island->Phases().Current() == "IslandAltarCaptive" && !island->AllowsPause());
         CHECK(island->PlacedPrefab("Grandfather").Resolve()->GetPosition().y > altar.y + 1.f);
         CHECK(!island->PlacedPrefab("AltarMaster").Resolve() && app.GetCameraManager()->HasTemporaryView());
@@ -3593,7 +3599,7 @@ int main(int argc, char** argv)
         walk(-2, 2.35f);
         CHECK(river->Phases().Current() == "Riverbank");
         CHECK(current.Resolve()->GetPosition().x != startX);
-        CHECK(river->Hud().Text("Objective")->GetText().find("川上") != std::string::npos);
+        CHECK(fieldMessage(river).find("川上") != std::string::npos);
         CHECK(skin->IsVisible() && app.GetCameraManager()->HasTemporaryView());
         CHECK(std::abs(fruit.Resolve()->GetRotation().y) > .95f);
         bool sawPeach{};
@@ -3605,9 +3611,9 @@ int main(int argc, char** argv)
             const auto pos = fruit.Resolve()->GetPosition();
             CHECK(pos.x >= lastX - .001f);
             lastX = pos.x;
-            const auto& text = river->Hud().Text("Objective")->GetText();
+            const auto text = fieldMessage(river);
             sawPeach |= pos.x > upstream.x + 2.f && pos.x < -4.f && text.find("ドンブラコ") != std::string::npos;
-            sawSeal |= fieldMessage(river).find("首輪") != std::string::npos && std::abs(fruit.Resolve()->GetRotation().y) < .1f;
+            sawSeal |= text.find("首輪") != std::string::npos && std::abs(fruit.Resolve()->GetRotation().y) < .1f;
         }
         CHECK(sawPeach && sawSeal && river->Phases().Current() == "MarkedPeach");
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !ui->IsGamePaused());
@@ -3970,7 +3976,7 @@ int main(int argc, char** argv)
         CHECK(village->Hud().Text("Objective")->GetText().find("木札を拾う") != std::string::npos);
         confirm();
         CHECK(app.GetCameraManager()->HasTemporaryView());
-        CHECK(village->Hud().Text("Objective")->GetText().find("金色の紋") != std::string::npos);
+        CHECK(fieldMessage(village).find("金色の紋") != std::string::npos);
         for (int i = 0; i < 60 && !ui->IsGamePaused(); ++i)
         {
             step();
@@ -3995,7 +4001,7 @@ int main(int argc, char** argv)
         {
             step();
             if (village->Phases().Current() == "PillarRises" &&
-                village->Hud().Text("Objective")->GetText().find("黒い光") != std::string::npos)
+                fieldMessage(village).find("黒い光") != std::string::npos)
             {
                 CHECK(app.GetCameraManager()->HasTemporaryView());
                 sawPillar = true;

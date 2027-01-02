@@ -37,11 +37,12 @@ void RiverScene::DefineWorld()
 
 void RiverScene::BindObjectiveText()
 {
-    mObjectiveText = [this]() -> std::string
+    mObjectiveText = [this](std::string& caption) -> std::string
     {
         if (Phases().Current() == "RiverMorningCradle")
         {
-            return mDirection.cuts.at("MorningCradle").CaptionAt(mCradle.Elapsed());
+            caption = mDirection.cuts.at("MorningCradle").CaptionAt(mCradle.Elapsed());
+            return {};
         }
         if (Phases().Current() == "RiverMorning")
         {
@@ -49,7 +50,8 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "RiverMorningDrift")
         {
-            return mDirection.cuts.at("MorningDrift").CaptionAt(mDrift.Elapsed());
+            caption = mDirection.cuts.at("MorningDrift").CaptionAt(mDrift.Elapsed());
+            return {};
         }
         if (Phases().Current() == "Approach")
         {
@@ -61,7 +63,8 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "Release")
         {
-            return "若い師匠は、そっと桃を川に流しました。";
+            caption = "若い師匠は、そっと桃を川に流しました。";
+            return {};
         }
         if (Phases().Current() == "AfterMemory")
         {
@@ -75,7 +78,8 @@ void RiverScene::BindObjectiveText()
         {
             return {};
         }
-        return mDirection.cuts.at("BlackDrift").CaptionAt(mDrift.Elapsed());
+        caption = mDirection.cuts.at("BlackDrift").CaptionAt(mDrift.Elapsed());
+        return {};
     };
 }
 

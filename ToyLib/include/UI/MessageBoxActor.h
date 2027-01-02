@@ -103,6 +103,10 @@ public:
 
     void Show(const std::string& text, std::function<void()> onClose = nullptr);
 
+    // 自動送り用。先頭ページを即時表示し、空文字で消す。通常会話中は変更しない。
+    // 入力とゲーム進行には触れず、ページ数を返す。消去時・会話中は 0。
+    int ShowAuto(const std::string& text);
+
     // 選択肢付き（事前に AttachChoiceList が必要）
     void ShowWithChoices(const std::string& text,
                          const std::vector<std::string>& choices,
@@ -116,7 +120,7 @@ public:
     void SetFrameVisible(bool visible) { SetFrameVisible(visible, visible); }
     void SetFrameVisible(bool background, bool border);
     void SetTextInsets(Vector2 start, Vector2 end, Vector2 offset);
-    // 専用のプレビュー用 Actor で、入力や UI スタックに触れず先頭ページを表示する。
+    // Designer 専用。プレビュー用 Actor に先頭ページを表示し、ページ数を返す。
     int PreviewMessage(const std::string& text);
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return mEnabled; }
@@ -131,6 +135,8 @@ protected:
     void OnHidden() override;
     
 private:
+    void PrepareMessage(const std::string& text, std::function<void()> onClose);
+    int ShowImmediate(const std::string& text);
     void ApplyFont();
     void ApplyIndicatorStyle();
     void UpdateIndicator(float dt);

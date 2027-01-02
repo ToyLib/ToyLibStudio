@@ -78,7 +78,8 @@ private:
     bool mGreetingSkipped{};
 
 protected:
-    std::function<std::string()> mObjectiveText;
+    // 戻り値は目標欄、引数は演出に同期する字幕。
+    std::function<std::string(std::string& caption)> mObjectiveText;
     void HideStatus();
     void BlockCommandInput();
     void PreparePhaseStart(const std::string& phase) override;

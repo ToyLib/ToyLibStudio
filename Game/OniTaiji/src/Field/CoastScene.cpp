@@ -47,7 +47,7 @@ void CoastScene::OnCharactersPlaced()
 
 void CoastScene::BindObjectiveText()
 {
-    mObjectiveText = [this]() -> std::string
+    mObjectiveText = [this](std::string&) -> std::string
     {
         const auto& phase = Phases().Current();
         if (phase == "ShoreClear")

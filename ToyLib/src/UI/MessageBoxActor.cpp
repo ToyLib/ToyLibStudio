@@ -95,15 +95,31 @@ void MessageBoxActor::SetTextInsets(Vector2 start, Vector2 end, Vector2 offset)
 
 int MessageBoxActor::PreviewMessage(const std::string& text)
 {
-    // 通常会話のフェードアウト後も、入力を受けない字幕は定位置に不透明で表示する。
+    return ShowImmediate(text);
+}
+
+int MessageBoxActor::ShowAuto(const std::string& text)
+{
+    if (IsVisible())
+    {
+        return 0;
+    }
+    if (text.empty())
+    {
+        SetEnabled(false);
+        return 0;
+    }
+    return ShowImmediate(text);
+}
+
+int MessageBoxActor::ShowImmediate(const std::string& text)
+{
+    PrepareMessage(text, nullptr);
+    // UI スタックを経由しないため、直前のフェードアウトを解除する。
     for (auto* visual : GetAllComponents<VisualComponent>())
     {
         visual->SetAlphaMultiplier(1.f);
     }
-    const auto rect = GetRect();
-    SetPosition(Vector3(rect.pos.x, rect.pos.y, GetPosition().z));
-    SetEnabled(true);
-    mText->SetMessage(text);
     mText->FinishTyping();
     return mText->GetPageCount();
 }
@@ -134,6 +150,12 @@ void MessageBoxActor::AttachChoiceList(ChoiceListActor* list)
 
 void MessageBoxActor::Show(const std::string& text, std::function<void()> onClose)
 {
+    PrepareMessage(text, std::move(onClose));
+    UIScreen::Show();
+}
+
+void MessageBoxActor::PrepareMessage(const std::string& text, std::function<void()> onClose)
+{
     mOnClose = std::move(onClose);
 
     // 通常メッセージとして開く（前回の選択肢は捨てる）
@@ -148,8 +170,6 @@ void MessageBoxActor::Show(const std::string& text, std::function<void()> onClos
     ApplyLayout();
 
     mText->SetMessage(text);
-
-    UIScreen::Show();
 }
 
 void MessageBoxActor::ShowWithChoices(const std::string& text,
@@ -356,6 +376,12 @@ void MessageBoxActor::OnLayoutChanged(const UIRect& rect)
     if (!mText)
     {
         return;
+    }
+
+    // 自動送りとプレビューは開閉アニメーションの開始位置からずらさない。
+    if (mEnabled && !IsVisible())
+    {
+        SetPosition(Vector3(rect.pos.x, rect.pos.y, GetPosition().z));
     }
 
     // 背景サイズ（Actor 位置 = 矩形の左上）

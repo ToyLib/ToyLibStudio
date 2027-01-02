@@ -151,11 +151,7 @@ void DialogueController::SetCaption(const std::string& text)
         return;
     }
     mCaption = text;
-    if (text.empty())
-    {
-        box->SetEnabled(false);
-    }
-    else if (box->PreviewMessage(text) > 1)
+    if (box->ShowAuto(text) > 1)
     {
         LogError("DialogueBox caption exceeds one page: %s", text.c_str());
     }

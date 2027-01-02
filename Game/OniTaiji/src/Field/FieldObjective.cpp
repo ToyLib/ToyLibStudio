@@ -62,10 +62,11 @@ void FieldScene::BindObjectiveHUD()
     Hud().ShowTextWhen("Objective", [visible](auto&) { return visible(); });
     Hud().BindText("Objective", [this, visible]()
     {
-        auto objective = mObjectiveText && visible() ? mObjectiveText() : std::string{};
+        std::string caption;
+        auto objective = mObjectiveText && visible() ? mObjectiveText(caption) : std::string{};
         if (auto* dialogue = Dialogue())
         {
-            dialogue->SetCaption(ExtractSpeech(objective));
+            dialogue->SetCaption(caption.empty() ? ExtractSpeech(objective) : caption);
         }
         return objective;
     });
@@ -73,7 +74,7 @@ void FieldScene::BindObjectiveHUD()
 
 void FieldScene::BindObjectiveText()
 {
-    mObjectiveText = [this]() -> std::string
+    mObjectiveText = [this](std::string&) -> std::string
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();

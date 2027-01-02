@@ -385,7 +385,7 @@ void OnigashimaScene::DefineUI()
     FieldScene::DefineUI();
     if (IsThirdAct(Phases().Current()))
     {
-        mObjectiveText = [this] { return TrailObjective(); };
+        mObjectiveText = [this](std::string&) { return TrailObjective(); };
         if (Phases().Current().starts_with("IslandAltarFinal"))
         {
             BindBossGauge(Phases().Current(), "禍影・桃太郎");
