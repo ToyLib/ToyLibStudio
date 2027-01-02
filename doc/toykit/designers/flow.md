@@ -107,6 +107,6 @@ C++ では `FlowProject` に `flow`、`scenes`、`scenarios` を設定して `Va
 
 ## 台詞と照明
 
-シナリオの環境プリセットを選び「局所光の補間（秒）」を指定すると、切り替え時に同名の局所光が現在の光量から新しい光量へ滑らかに変化します。新しい光源は光量0から始まります。消灯も滑らかにするには同名の光源を残し、光量を0にしてください。削除した光源、天候、時計、光源の色や位置は即時に切り替わります。
+シナリオの環境プリセットを選び「天候と局所光の補間（秒）」を指定すると、天候と同名の局所光の光量が指定秒数で変化します。[プロローグ](../../../Game/OniTaiji/KitGear/Scenarios/Prologue.json) の farewell では、雨から晴れに移る間に道の灯りを消します。新しい光源は光量0から始まります。消灯も滑らかにするには同名の光源を残し、光量を0にしてください。削除した光源、時計、画面効果の有効・無効、光源の色や位置は即時に切り替わります。
 
 例は [師匠の独白](../../../Game/OniTaiji/KitGear/Scenarios/MasterNight.json) の `environment.duration` です。省略時は0秒で、`ScenarioPlayer::OnEnvironment` はプリセットIDと秒数を受け取ります。`SceneEnvironment::SwitchPreset(id, duration)` でも同じ演出を指定できます。

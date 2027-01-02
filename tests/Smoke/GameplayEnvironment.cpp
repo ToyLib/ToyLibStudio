@@ -23,6 +23,7 @@
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/WeatherOverlayComponent.h"
 #include "Environment/EnvironmentSystem.h"
+#include "KitScene/Environment/EnvironmentDocument.h"
 #include "TestBody.h"
 #include "ToyKit.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
@@ -98,6 +99,25 @@ void CheckSkyAndWeather(toy::Application& app)
     }
     CHECK(clock->GetHour() == 17 && !env->Active());
     *clock = before;
+    {
+        auto preset = [](const std::string& name)
+        {
+            std::ifstream file("Game/OniTaiji/KitGear/Scenes/Prologue/Environments/" + name + ".json");
+            return EnvironmentAsset{.desc = ParseEnvironment(std::string(std::istreambuf_iterator<char>(file), {}))};
+        };
+        EnvironmentRuntime runtime(app);
+        runtime.SetSettings(preset("TrailRain"));
+        const float rain = env->State().overlay.rain;
+        CHECK(rain > 0.f);
+        runtime.SetSettings(preset("Clear"), 2.5f);
+        CHECK(env->WeatherFadeRemaining() == 2.5f && env->State().overlay.rain == rain);
+        CHECK(env->Settings().weather.type == toy::WeatherType::CLEAR);
+        CHECK(runtime.Light(0) && runtime.Light(0)->GetIntensity() == 1.f);
+        runtime.Update(1.25f);
+        CHECK(std::abs(runtime.Light(0)->GetIntensity() - .5f) < .001f);
+        runtime.Update(1.25f);
+        CHECK(runtime.Light(0)->GetIntensity() == 0.f);
+    }
     auto* sky = actor.CreateComponent<toy::SpaceDomeComponent>();
     toy::RenderQueue queue;
     sky->GatherRenderItems(queue);

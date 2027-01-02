@@ -210,7 +210,8 @@
         "position": "Departure"
       },
       "environment": {
-        "id": "Clear"
+        "id": "Clear",
+        "duration": 2.5
       },
       "id": "farewell",
       "next": "keep",

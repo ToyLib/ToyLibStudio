@@ -4784,6 +4784,7 @@ int main(int argc, char** argv)
     auto* intro = dynamic_cast<onitaiji::PrologueScene*>(flow.CurrentScene());
     CHECK(intro && !intro->AllowsPause() && !intro->LayoutBlocked() && intro->GetSceneLayoutDesc()->staging);
     bool narration = false, conversation = false;
+    bool clearing{};
     for (int i = 0; i < 500 && flow.IsSceneReady() && flow.CurrentScene() == intro; ++i)
     {
         if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
@@ -4799,11 +4800,18 @@ int main(int argc, char** argv)
                 CHECK(narration && effect.type == toy::PostEffectType::None);
                 conversation = true;
             }
+            else if (!clearing && intro->GetEnvironment()->PresetID() == "Clear")
+            {
+                const auto* sky = app.GetEnvironmentSystem();
+                CHECK(conversation && sky->Settings().weather.type == toy::WeatherType::CLEAR);
+                CHECK(sky->WeatherFadeRemaining() > 0.f && sky->State().overlay.rain > 0.f);
+                clearing = true;
+            }
             confirm();
         }
         else step();
     }
-    CHECK(narration && conversation);
+    CHECK(narration && conversation && clearing);
     ready();
     if (mode.empty())
     {

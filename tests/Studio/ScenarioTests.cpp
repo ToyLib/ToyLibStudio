@@ -894,6 +894,8 @@ void Scenarios()
     CHECK(intro.lines.at("gift").camera.value().position == "HomeEye");
     CHECK(intro.lines.at("departure").environment == "TrailRain");
     CHECK(intro.lines.at("growth").routes.at(0).next == "curse");
+    CHECK(intro.lines.at("farewell").environment == "Clear");
+    CHECK(intro.lines.at("farewell").environmentDuration == 2.5f);
     CHECK(intro.lines.at("farewell").routes.at(0).next == "keep");
     CHECK(intro.lines.at("keep").speaker == "師匠");
     const auto& victory = catalog.Get("OniVictory");

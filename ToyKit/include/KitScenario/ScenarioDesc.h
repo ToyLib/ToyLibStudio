@@ -38,7 +38,7 @@ struct ScenarioLine
     std::optional<ScenarioCamera> camera;
     std::optional<std::string> environment; // 未指定なら前の環境を維持
     int defaultChoice{};
-    float environmentDuration{}; // プリセット切替時の局所光の補間秒数
+    float environmentDuration{}; // プリセット切替時の天候と局所光の補間秒数
     std::string Message() const;
 };
 

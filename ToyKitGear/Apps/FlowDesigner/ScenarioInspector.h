@@ -121,7 +121,7 @@ struct ScenarioInspector
         ImGui::SetItemTooltip("%s", Tr("Loads the chosen environment from the running scene when this line starts."));
         if (node.environment)
         {
-            ImGui::DragFloat(Label("Local light blend (s)"), &node.environmentDuration, 0.05f, 0.f, 0.f, "%.2f");
+            ImGui::DragFloat(Label("Weather and local light blend (s)"), &node.environmentDuration, 0.05f, 0.f, 0.f, "%.2f");
             node.environmentDuration = std::max(0.f, node.environmentDuration);
         }
         if (!id.empty() && id != "Default" && !nav.environments.contains(id))

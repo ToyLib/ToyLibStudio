@@ -42,7 +42,20 @@
       ]
     },
     "intensity": 1.0,
-    "localLights": []
+    "localLights": [
+      {
+        "name": "TrailLight",
+        "type": "Point",
+        "enabled": true,
+        "color": [1.0, 0.8125, 0.625],
+        "intensity": 0.0,
+        "position": [0.5, 6.75, -2.75],
+        "radius": 8.0,
+        "constant": 1.0,
+        "linear": 0.25,
+        "quadratic": 0.125
+      }
+    ]
   },
   "particles": [],
   "time": {

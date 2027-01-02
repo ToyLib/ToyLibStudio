@@ -229,7 +229,17 @@ void EnvironmentRuntime::SetSettings(EnvironmentAsset asset, float duration)
     {
         AddLight(l);
     }
-    Apply(true);
+    // プリセット適用前の空と画面効果から、局所光と同じ秒数で遷移する。
+    if (duration > 0.f)
+    {
+        const auto& weather = mSettings.weather;
+        mApp.GetEnvironmentSystem()->TransitionWeather(weather.type, weather.intensity, duration);
+        Apply(true, weather.type);
+    }
+    else
+    {
+        Apply(true);
+    }
     Update(0);
 }
 
