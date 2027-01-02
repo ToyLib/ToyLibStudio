@@ -34,7 +34,7 @@ struct Workspace : Navigation
         {
             if (!Paths::ValidId(jump.scene))
             {
-                throw std::runtime_error("シーン ID を確認してください。");
+                throw std::runtime_error(Tr("Check the scene ID."));
             }
             const auto file = project.Paths().Source(Paths::ScenePath(jump.scene, Paths::SceneFile::Phases));
             FollowPhase(file, jump.name, jump.index, [jump](const auto& draft)
@@ -45,7 +45,7 @@ struct Workspace : Navigation
                     static_cast<size_t>(jump.index) >= it->second.transitions.size() ||
                     it->second.transitions[jump.index] != jump.route)
                 {
-                    throw std::runtime_error("履歴と一致する遷移設定がありません。 " + jump.scene + " / " + jump.name);
+                    throw std::runtime_error(Tr("No transition matches this history entry. ") + jump.scene + " / " + jump.name);
                 }
             });
         });
@@ -231,7 +231,7 @@ struct Workspace : Navigation
             }
             if (ImGui::IsItemHovered())
             {
-                ImGui::SetTooltip("再生中は Phase Designer Live でイベントと進行条件を確認できます（Shift + F10 で開閉）");
+                ImGui::SetTooltip("%s", Tr("During playback, check events and progress conditions in Phase Designer Live (Shift + F10 to show or hide)."));
             }
             ImGui::SameLine();
             ImGui::TextDisabled("%s / %s", Utf8(phases.draft.file.parent_path().filename()).c_str(),
@@ -240,7 +240,7 @@ struct Workspace : Navigation
         if (history && historyProject == project.game)
         {
             ImGui::SameLine();
-            if (ImGui::Button("前回の実行履歴"))
+            if (ImGui::Button(Label("Last run history")))
             {
                 showHistory = true;
             }
@@ -248,7 +248,7 @@ struct Workspace : Navigation
             {
                 const auto size = ImGui::GetIO().DisplaySize;
                 ImGui::SetNextWindowSize({size.x * .88f, size.y * .8f}, ImGuiCond_FirstUseEver);
-                if (ImGui::Begin("Phase Designer / 前回の実行履歴", &showHistory))
+                if (ImGui::Begin(Label("Phase Designer / Last run history"), &showHistory))
                 {
                     monitor.Draw(*history, eventPanel.Registry());
                 }

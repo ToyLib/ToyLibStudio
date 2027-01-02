@@ -2,6 +2,8 @@
 #include "../../ToyKitGear/Apps/Common/GameplayEffectEditor.h"
 #include "GearUI/LuaEditorStyle.h"
 #include "GearUI/Text.h"
+#include "GearUI/EventText.h"
+#include "GearUI/ShortcutTitle.h"
 #include "TestSupport.h"
 #include <imgui.h>
 
@@ -57,6 +59,22 @@ void RunTextTests()
     CHECK(std::string_view(Tr("Preview##Audio")) == "試聴");
     CHECK(std::string_view(Tr("Actor##Attach")) == "本体");
     CHECK(std::string_view(Tr("Actor")) == "アクター");
+    CHECK(std::string_view(Tr("Flight##Character")) == "飛行を有効にする");
+    CHECK(std::string_view(Tr("Flight")) == "飛び方");
+    CHECK(std::string_view(Tr("Target")) == "照射先");
+    CHECK(std::string_view(EventScopeText(toy::kit::EventScope::Target)) == "対象");
+    CHECK(ShortcutTitle(toy::shortcut::PhaseMonitor) == "フェーズデザイナー Live (Shift + F10)");
+    const auto historyId = ImGui::GetID(Label("Follow latest"));
+    static constexpr char operations[] = "Add value\0Set value\0";
+    const auto checkOperations = [](std::string_view first, std::string_view second)
+    {
+        const char* items = Items(operations);
+        CHECK(std::string_view(items) == first);
+        items += first.size() + 1;
+        CHECK(std::string_view(items) == second);
+        CHECK(items[second.size() + 1] == '\0');
+    };
+    checkOperations("加算", "代入");
     const auto id = ImGui::GetID(Label("Preview##Audio"));
     CHECK(id != ImGui::GetID(Label("Preview")));
     static constexpr char choices[] = "Preview\0Preview##Audio\0";
@@ -67,6 +85,11 @@ void RunTextTests()
     CHECK(second() == "試聴");
     SetLanguage(Language::English);
     CHECK(second() == "Preview");
+    CHECK(std::string_view(Tr("Flight##Character")) == "Flight");
+    CHECK(std::string_view(EventScopeText(toy::kit::EventScope::Target)) == "Target");
+    CHECK(ShortcutTitle(toy::shortcut::PhaseMonitor) == "Phase Designer Live (Shift + F10)");
+    CHECK(ImGui::GetID(Label("Follow latest")) == historyId);
+    checkOperations("Add value", "Set value");
     CHECK(std::string_view(Tr("Preview##Audio")) == "Preview");
     CHECK(ImGui::GetID(Label("Preview##Audio")) == id);
     SetLanguage(Language::Japanese);

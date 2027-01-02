@@ -118,10 +118,10 @@ struct PresetLibrary
         const float clearWidth = ImGui::CalcTextSize(Tr("Clear")).x + 2 * style.FramePadding.x;
         const float width = (ImGui::GetContentRegionAvail().x - clearWidth - 2 * style.ItemSpacing.x) / 2;
         ImGui::SetNextItemWidth(width);
-        choose("##Category", "All categories", category, categories);
+        choose("##Category", Tr("All categories"), category, categories);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(width);
-        choose("##Tag", "All tags", tag, tags);
+        choose("##Tag", Tr("All tags"), tag, tags);
         ImGui::SameLine();
         if (ImGui::Button(Label("Clear")))
         {

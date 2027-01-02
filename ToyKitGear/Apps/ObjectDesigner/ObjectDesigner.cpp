@@ -240,7 +240,7 @@ struct Workspace final : studio::assets::Editor
             distance = savedDistance;
             if (previewChanged && !actions.Failed() && effects.size() != draft.particles.size())
             {
-                actions.Message("Cannot rebuild particle preview", true);
+                actions.Message(Tr("Cannot rebuild particle preview"), true);
             }
         }
         ShowControls();
@@ -348,7 +348,7 @@ struct Workspace final : studio::assets::Editor
             auto texture = assets->GetTexture(textureMount, textureRelative);
             if (!texture)
             {
-                throw std::runtime_error("Cannot load texture: " + value.texture);
+                throw std::runtime_error(Tr("Cannot load texture: ") + value.texture);
             }
             app.GetRenderer()->WaitIdle();
             board->SetTexture(texture);
@@ -357,7 +357,7 @@ struct Workspace final : studio::assets::Editor
         {
             if (!ApplyPrimitive(*figure, *value.primitive))
             {
-                throw std::runtime_error("Cannot create primitive");
+                throw std::runtime_error(Tr("Cannot create primitive"));
             }
         }
         else
@@ -366,7 +366,7 @@ struct Workspace final : studio::assets::Editor
             auto asset = assets->GetMesh(meshMount, meshRelative);
             if (!asset || asset->GetVertexArray().empty())
             {
-                throw std::runtime_error("Cannot load mesh: " + value.model);
+                throw std::runtime_error(Tr("Cannot load mesh: ") + value.model);
             }
             app.GetRenderer()->WaitIdle();
             mesh->SetMesh(asset);

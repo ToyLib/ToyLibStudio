@@ -96,8 +96,8 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SetItemTooltip("%s", Tr("Unique ID for interaction and camera following. Player is reserved."));
         if (group.kind == LayoutDraft::Static && placement->type.starts_with("Object/"))
         {
-            ImGui::Checkbox("配置時に音を再生", &placement->playSoundOnSpawn);
-            ImGui::SetItemTooltip("オブジェクトに設定された音を再生します。保存後のシーン再読み込みで反映されます。");
+            ImGui::Checkbox(Label("Play sound on spawn"), &placement->playSoundOnSpawn);
+            ImGui::SetItemTooltip("%s", Tr("Play the sound assigned to the object. Save and reload the scene to apply."));
         }
     }
     if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
@@ -336,16 +336,16 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::InputText(Label("Spawner ID"), &draft.desc.spawners.at(group.spawnerIndex).id);
         auto& spawn = draft.desc.spawners.at(group.spawnerIndex);
         auto& delay = spawn.respawnDelaySec;
-        ImGui::Text("候補 %zu 地点", spawn.points.size());
+        ImGui::Text(Tr("Candidate locations: %zu"), spawn.points.size());
         int sample = static_cast<int>(spawn.sampleCount.value_or(0));
-        if (ImGui::InputInt("採用数 (0 = 自動)", &sample))
+        if (ImGui::InputInt(Label("Spawn count (0 = auto)"), &sample))
         {
             spawn.sampleCount = sample > 0 ? std::optional<size_t>(sample) : std::nullopt;
         }
-        if (ImGui::TreeNode("ドロップ設定と抽選プレビュー"))
+        if (ImGui::TreeNode(Label("Drop settings and roll preview")))
         {
             auto& pools = draft.desc.dropPools;
-            if (ImGui::Button("定義を追加"))
+            if (ImGui::Button(Label("Add definition")))
             {
                 pools.emplace_back();
             }
@@ -354,8 +354,8 @@ void SceneViewer::Session::Inspector(float scale)
                 ImGui::PushID(static_cast<int>(i));
                 auto& pool = pools[i];
                 ImGui::Separator();
-                ImGui::InputText("Drop ID", &pool.id);
-                if (ImGui::BeginCombo("回収物", pool.object.c_str()))
+                ImGui::InputText(Label("Drop ID"), &pool.id);
+                if (ImGui::BeginCombo(Label("Collectible"), pool.object.c_str()))
                 {
                     const DefinitionFiles objects(paths, DefinitionPaths::Objects);
                     for (const auto& [key, file] : objects.Entries())
@@ -376,7 +376,7 @@ void SceneViewer::Session::Inspector(float scale)
                     ImGui::EndCombo();
                 }
                 int amount = static_cast<int>(pool.count);
-                if (ImGui::InputInt("所持者数", &amount))
+                if (ImGui::InputInt(Label("Carrier count"), &amount))
                 {
                     pool.count = std::max(1, amount);
                 }
@@ -398,8 +398,8 @@ void SceneViewer::Session::Inspector(float scale)
                         selected += enemy.sampleCount.value_or(0);
                     }
                 }
-                ImGui::Text("候補 %zu → 出現 %zu → 所持 %zu", candidates, selected, pool.count);
-                const bool remove = ImGui::Button("定義を削除");
+                ImGui::Text(Tr("Candidates %zu → Spawned %zu → Carriers %zu"), candidates, selected, pool.count);
+                const bool remove = ImGui::Button(Label("Delete definition"));
                 ImGui::PopID();
                 if (remove)
                 {
@@ -409,8 +409,8 @@ void SceneViewer::Session::Inspector(float scale)
             }
             const auto seedId = ImGui::GetID("dropSeed");
             int seed = ImGui::GetStateStorage()->GetInt(seedId, 1);
-            ImGui::InputInt("シード", &seed);
-            if (ImGui::Button("再抽選"))
+            ImGui::InputInt(Label("Seed"), &seed);
+            if (ImGui::Button(Label("Reroll")))
             {
                 seed = static_cast<int>(static_cast<unsigned>(seed) + 1);
             }
@@ -430,7 +430,7 @@ void SceneViewer::Session::Inspector(float scale)
                         auto slot = std::ranges::find_if(plan, [&](const auto& s) { return s.group == g && s.point == j; });
                         const auto& pos = enemy.points[j].position;
                         ImGui::Text("%s #%zu (%.1f, %.1f) %s", enemy.id.c_str(), j + 1, pos.x, pos.z,
-                                    slot == plan.end() ? "対象外" : slot->pool.empty() ? "出現" : slot->pool.c_str());
+                                    slot == plan.end() ? Tr("Excluded") : slot->pool.empty() ? Tr("Spawned") : slot->pool.c_str());
                     }
                 }
             }

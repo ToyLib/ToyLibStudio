@@ -243,9 +243,9 @@ struct GearConfig::Workspace
             ImGui::TextDisabled("%s", Utf8(game_entry::SettingsFile(game)).c_str());
             if (ImGui::Button(Label("Restore all defaults")))
             {
-                ImGui::OpenPopup("ResetSettings");
+                ImGui::OpenPopup(Label("Reset settings"));
             }
-            if (ImGui::BeginPopupModal("ResetSettings", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            if (ImGui::BeginPopupModal(Label("Reset settings"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextWrapped("%s", Tr("Back up the invalid settings and replace them with defaults?"));
                 if (ImGui::Button(Label("Restore all defaults")))

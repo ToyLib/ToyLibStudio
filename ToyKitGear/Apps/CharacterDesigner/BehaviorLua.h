@@ -48,7 +48,7 @@ public:
             if (lit.closed && !registry.actions.contains(value))
             {
                 ImGui::PushID(int(lit.begin));
-                if (ImGui::SmallButton(("Unknown Action  L" + std::to_string(lit.line) + "  " + value).c_str()))
+                if (ImGui::SmallButton((Tr("Unknown Action  L") + std::to_string(lit.line) + "  " + value).c_str()))
                 {
                     editor.Jump(lit.line);
                 }

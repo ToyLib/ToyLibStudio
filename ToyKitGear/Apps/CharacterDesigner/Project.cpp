@@ -72,23 +72,23 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
 const std::vector<LuaTemplate>& LuaTemplates()
 {
     static const std::vector<LuaTemplate> templates{
-        {"Empty", "初期化・入力・更新の空の関数から始めます。", {}},
-        {"Timed", "一定時間ごとに対象の方向を向きます。", {
-            {"intervalSec", 2, {"判定間隔", "s", .05f, 60, .05f}}}},
-        {"DistanceBased", "対象との距離に応じて前進・待機・後退を切り替えます。", {
-            {"desiredDistance", 4, {"理想の距離", "m", 0, 100, .1f}},
-            {"tolerance", 1, {"許容幅", "m", 0, 100, .1f}},
-            {"forwardSpeed", 3, {"前進速度", "m/s", .1f, 50, .1f}},
-            {"backSpeed", 2, {"後退速度", "m/s", .1f, 50, .1f}}}},
-        {"RandomChoice", "一定時間ごとに歩行か待機を抽選します。", {
-            {"choiceSec", 3, {"抽選間隔", "s", .05f, 60, .05f}},
-            {"walkChance", .5f, {"歩く確率", "", 0, 1, .01f}},
-            {"radius", 3, {"移動半径", "m", 0, 100, .1f}},
-            {"walkSpeed", 2, {"歩行速度", "m/s", .1f, 50, .1f}}}},
-        {"ActionSequence", "近接攻撃の完了を待ってから後退し、再び接近します。", {
-            {"retreatSec", .8f, {"後退時間", "s", 0, 10, .05f}}}},
-        {"Combat", "間合いに入ると近接攻撃し、次の攻撃まで対象を観察します。", {
-            {"cooldownSec", 1, {"攻撃後の待ち時間", "s", 0, 60, .05f}}}}
+        {"Empty", "Start with empty initialization, input and update functions.", {}},
+        {"Timed", "Turn toward the target at regular intervals.", {
+            {"intervalSec", 2, {"Check interval", "s", .05f, 60, .05f}}}},
+        {"DistanceBased", "Approach, wait or retreat based on the distance to the target.", {
+            {"desiredDistance", 4, {"Preferred distance", "m", 0, 100, .1f}},
+            {"tolerance", 1, {"Tolerance", "m", 0, 100, .1f}},
+            {"forwardSpeed", 3, {"Forward speed", "m/s", .1f, 50, .1f}},
+            {"backSpeed", 2, {"Retreat speed", "m/s", .1f, 50, .1f}}}},
+        {"RandomChoice", "Randomly choose whether to walk or wait at regular intervals.", {
+            {"choiceSec", 3, {"Decision interval", "s", .05f, 60, .05f}},
+            {"walkChance", .5f, {"Walking probability", "", 0, 1, .01f}},
+            {"radius", 3, {"Movement radius", "m", 0, 100, .1f}},
+            {"walkSpeed", 2, {"Walking speed", "m/s", .1f, 50, .1f}}}},
+        {"ActionSequence", "Wait for the melee attack to finish, retreat, then approach again.", {
+            {"retreatSec", .8f, {"Retreat duration", "s", 0, 10, .05f}}}},
+        {"Combat", "Attack in melee range and observe the target until the next attack.", {
+            {"cooldownSec", 1, {"Post-attack delay", "s", 0, 60, .05f}}}}
     };
     return templates;
 }
@@ -100,10 +100,10 @@ BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
     const auto file = project.Paths().Resolve(Paths::StandardLuaTemplates() / Paths::LuaFile(item.name));
     if (!fs::is_regular_file(fs::symlink_status(file)))
     {
-        throw std::runtime_error("Cannot read " + Utf8(file));
+        throw std::runtime_error(Tr("Cannot read ") + Utf8(file));
     }
     BehaviorDraft::Spec spec;
-    spec.description = item.description;
+    spec.description = Tr(item.description.c_str());
     spec.draftSource = rt::ReadLuaSource(file);
     if (const auto error = toy::kit::LuaEngine::CheckSyntax(*spec.draftSource); !error.empty())
     {
@@ -113,7 +113,9 @@ BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
     for (const auto& param : item.parameters)
     {
         spec.defaults.emplace(param.key, param.value);
-        spec.fields.emplace(param.key, param.field);
+        auto field = param.field;
+        field.label = Tr(field.label.c_str());
+        spec.fields.emplace(param.key, std::move(field));
     }
     return spec;
 }

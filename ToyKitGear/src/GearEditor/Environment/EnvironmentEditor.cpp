@@ -1,3 +1,4 @@
+#include "GearUI/ChoiceText.h"
 #include "MeshRenderingPanel.h"
 #include "GearUI/Theme.h"
 #include "GearEditor/Environment/ParticleEditor.h"
@@ -99,7 +100,7 @@ void EditEnvironment(EnvironmentRuntime& env, Application& app, bool paused = fa
         if (d.postEffect)
         {
             int type = static_cast<int>(d.postEffect->type);
-            if (ImGui::Combo(Label("Effect type"), &type, PostEffectNames, IM_ARRAYSIZE(PostEffectNames)))
+            if (ImGui::Combo(Label("Effect type"), &type, toy::kit::gear::ChoiceText(PostEffectNames).data(), IM_ARRAYSIZE(PostEffectNames)))
             {
                 d.postEffect->type = static_cast<PostEffectType>(type);
                 changed = true;
@@ -114,7 +115,7 @@ void EditEnvironment(EnvironmentRuntime& env, Application& app, bool paused = fa
         if (paused)
         {
             ImGui::TextDisabled(Tr("Save values: %02d:%02d / %s"), d.time.hour, d.time.minute,
-                                WeatherNames[static_cast<int>(d.weather.type)]);
+                                Tr(WeatherNames[static_cast<int>(d.weather.type)]));
         }
         char label[16];
         std::snprintf(label, sizeof(label), "%02d:%02d", minutes / 60, minutes % 60);
@@ -133,7 +134,7 @@ void EditEnvironment(EnvironmentRuntime& env, Application& app, bool paused = fa
         changed |= ImGui::DragFloat(Label("Time scale"), &d.time.scale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         changed |= ImGui::Checkbox(Label("Restore time on exit"), &d.time.restoreOnExit);
         int sky = static_cast<int>(d.sky);
-        if (ImGui::Combo(Label("Sky"), &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
+        if (ImGui::Combo(Label("Sky"), &sky, toy::kit::gear::ChoiceText(SkyNames).data(), IM_ARRAYSIZE(SkyNames)))
         {
             d.sky = static_cast<SkyType>(sky);
             changed = true;
@@ -151,7 +152,7 @@ void EditEnvironment(EnvironmentRuntime& env, Application& app, bool paused = fa
         else
         {
             int type = static_cast<int>(weather);
-            if (ImGui::Combo(Label("Weather"), &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)) ||
+            if (ImGui::Combo(Label("Weather"), &type, toy::kit::gear::ChoiceText(WeatherNames).data(), IM_ARRAYSIZE(WeatherNames)) ||
                 (paused && weather != d.weather.type && ImGui::SmallButton(Label("Use current weather"))))
             {
                 weather = static_cast<WeatherType>(type);

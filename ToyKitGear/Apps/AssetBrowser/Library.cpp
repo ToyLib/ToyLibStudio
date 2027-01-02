@@ -1,3 +1,4 @@
+#include "GearUI/Text.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include "KitStudio/Asset/AssetCatalog.h"
 #include "KitCore/Project/ProjectPaths.h"
@@ -29,7 +30,7 @@ Library::Library(const Project& selected)
 {
     if (!project.Paths().Enabled() || fs::is_symlink(root) || fs::is_symlink(project.game))
     {
-        throw std::runtime_error("Select a game with a local KitGear directory.");
+        throw std::runtime_error(toy::kit::gear::Tr("Select a game with a local KitGear directory."));
     }
     Refresh();
 }
@@ -80,7 +81,7 @@ Path Library::Logical(const Path& file) const
     const auto logical = project.Paths().Logical(file);
     if (logical.empty() && !Inside(file, root))
     {
-        throw std::runtime_error("No logical path for this file.");
+        throw std::runtime_error(toy::kit::gear::Tr("No logical path for this file."));
     }
     return logical;
 }

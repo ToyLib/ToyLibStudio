@@ -452,26 +452,26 @@ void SkillPanel::Bindings(CharacterDesc& c, const toy::kit::DefinitionPaths& pat
             }
         }
     }
-    if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
+    if (ImGui::BeginCombo(Label("Preset"), Tr(preset.c_str())))
     {
         if ((c.role == CharacterRole::Player || c.role == CharacterRole::Companion) &&
-            !motionKeys.empty() && ImGui::Selectable("Heal", preset == "Heal"))
+            !motionKeys.empty() && ImGui::Selectable(Label("Heal"), preset == "Heal"))
         {
             preset = "Heal";
         }
-        if (c.combat && !motionKeys.empty() && ImGui::Selectable("AreaAttack", preset == "AreaAttack"))
+        if (c.combat && !motionKeys.empty() && ImGui::Selectable(Label("AreaAttack"), preset == "AreaAttack"))
         {
             preset = "AreaAttack";
         }
-        if (c.role == CharacterRole::Player && ImGui::Selectable("ApplyEffect", preset == "ApplyEffect"))
+        if (c.role == CharacterRole::Player && ImGui::Selectable(Label("ApplyEffect"), preset == "ApplyEffect"))
         {
             preset = "ApplyEffect";
         }
-        if (c.role != CharacterRole::None && ImGui::Selectable("Cast", preset == "Cast"))
+        if (c.role != CharacterRole::None && ImGui::Selectable(Label("Cast"), preset == "Cast"))
         {
             preset = "Cast";
         }
-        if (!choices.empty() && ImGui::Selectable("LeapAttack", preset == "LeapAttack"))
+        if (!choices.empty() && ImGui::Selectable(Label("LeapAttack"), preset == "LeapAttack"))
         {
             preset = "LeapAttack";
         }
@@ -479,7 +479,7 @@ void SkillPanel::Bindings(CharacterDesc& c, const toy::kit::DefinitionPaths& pat
         {
             const auto& spec = registry.actions.at(id);
             if ((spec.source != runtime::ActionSource::Character || name == "Dodge" || name == "Guard") && (!spec.playerOnly || c.role == CharacterRole::Player) &&
-                ImGui::Selectable(name.c_str(), name == preset))
+                ImGui::Selectable(Label(name.c_str()), name == preset))
             {
                 preset = name;
             }
@@ -554,8 +554,8 @@ void SkillPanel::Bindings(CharacterDesc& c, const toy::kit::DefinitionPaths& pat
     for (const auto& [id, spec] : registry.actions)
     {
         const auto source = spec.source == runtime::ActionSource::Standard ? "ToyKit" :
-                            spec.source == runtime::ActionSource::Native ? "C++" : "Character";
-        if (!ImGui::TreeNode(id.c_str(), "%s  /  %s  [%s]", id.c_str(), spec.preset.c_str(), source))
+                            spec.source == runtime::ActionSource::Native ? "C++" : Tr("Character");
+        if (!ImGui::TreeNode(id.c_str(), "%s  /  %s  [%s]", id.c_str(), Tr(spec.preset.c_str()), source))
         {
             continue;
         }

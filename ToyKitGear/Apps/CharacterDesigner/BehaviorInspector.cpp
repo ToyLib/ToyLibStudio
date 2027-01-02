@@ -153,7 +153,7 @@ void BehaviorDesigner::Parameters(const rt::CharacterRegistry::BehaviorSpec& spe
         {
             for (auto style : {CombatStyle::Aggressive, CombatStyle::Balanced, CombatStyle::Defensive})
             {
-                if (ImGui::Selectable(CombatStyleNames[static_cast<int>(style)]))
+                if (ImGui::Selectable(Label(CombatStyleNames[static_cast<int>(style)])))
                 {
                     auto args = spec.Resolve(values);
                     CombatPersonality base;
@@ -411,7 +411,7 @@ void BehaviorDesigner::ActionBindings(const rt::CharacterRegistry& registry, con
         ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 8);
         if (ImGui::BeginCombo("##Action", value.empty() ? (slot.required ? Tr("Required") : Tr("None")) : value.c_str()))
         {
-            if (!slot.required && ImGui::Selectable(Tr("None"), value.empty()))
+            if (!slot.required && ImGui::Selectable(Label("None"), value.empty()))
             {
                 row.actionBindings[name].clear();
             }
@@ -628,7 +628,7 @@ void BehaviorDesigner::Inspector(const Project& project, const rt::CharacterReso
             const std::string value = it == row.signalBindings.end() ? "" : it->second;
             if (ImGui::BeginCombo(label.c_str(), value.empty() ? Tr("None") : value.c_str()))
             {
-                if (ImGui::Selectable(Tr("None"), value.empty()))
+                if (ImGui::Selectable(Label("None"), value.empty()))
                 {
                     row.signalBindings.erase(slot);
                 }

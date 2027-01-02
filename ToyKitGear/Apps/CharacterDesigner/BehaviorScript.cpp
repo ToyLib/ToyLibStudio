@@ -29,18 +29,18 @@ void BehaviorDesigner::NewLua(const Project& project, const rt::CharacterRegistr
     }
     ImGui::InputText(Label("Name"), &luaName);
     const auto& templates = LuaTemplates();
-    if (ImGui::BeginCombo(Label("Template"), templates[templateIndex].name.c_str()))
+    if (ImGui::BeginCombo(Label("Template"), Tr(templates[templateIndex].name.c_str())))
     {
         for (std::size_t i = 0; i < templates.size(); ++i)
         {
-            if (ImGui::Selectable(templates[i].name.c_str(), i == templateIndex) && i != templateIndex)
+            if (ImGui::Selectable(Label(templates[i].name.c_str()), i == templateIndex) && i != templateIndex)
             {
                 templateIndex = i;
                 newSpec = {};
                 parameterName.clear();
                 parameterValue = 0;
             }
-            BehaviorTip(templates[i].description.c_str());
+            BehaviorTip(Tr(templates[i].description.c_str()));
         }
         ImGui::EndCombo();
     }
@@ -212,8 +212,8 @@ void BehaviorDesigner::ReferenceContents(const rt::CharacterRegistry& registry, 
     }
     if (ImGui::TreeNode(Label("Character traits")))
     {
-        ImGui::TextUnformatted("hasPatrol (0/1)   healthRatio (nil without HP), meleeReach (Enemy / Companion)");
-        ImGui::TextUnformatted("Companion: leaderDistance (-1 if absent)");
+        ImGui::TextUnformatted(Tr("hasPatrol (0/1)   healthRatio (nil without HP), meleeReach (Enemy / Companion)"));
+        ImGui::TextUnformatted(Tr("Companion: leaderDistance (-1 if absent)"));
         ImGui::TreePop();
     }
     ImGui::TextUnformatted(Tr("ctx:emitSignal(\"Patrol.Provoked\", \"Target\")  to the current target's agent"));

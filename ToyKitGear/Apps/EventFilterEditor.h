@@ -25,7 +25,7 @@ inline EventValue InitialValue(const EventFieldDesc& field)
         case EventFieldType::Number: return 0.0;
         case EventFieldType::String: return field.choices.empty() ? std::string{} : field.choices.front();
     }
-    throw std::invalid_argument("Invalid event field type");
+    throw std::invalid_argument(Tr("Invalid event field type"));
 }
 
 inline EventPayload RequiredFields(const EventDesc& desc)

@@ -447,7 +447,7 @@ bool RuntimePreview::Reload()
     {
         resolver.Definitions().Clear();
         actor->ReloadScripts(ResolveScripts(resolver, definition, actor->DefinitionId()));
-        reloadStatus = "Lua reloaded";
+        reloadStatus = Tr("Lua reloaded");
         return true;
     }
     catch (const std::exception& e)

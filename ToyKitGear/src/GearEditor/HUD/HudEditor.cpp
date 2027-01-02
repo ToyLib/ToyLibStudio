@@ -1,3 +1,4 @@
+#include "GearUI/ChoiceText.h"
 #include "Utils/Log.h"
 #include "KitUI/HUD/StandardHud.h"
 #include "GearUI/Theme.h"
@@ -442,7 +443,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     auto* slot = location.Slot();
     const bool nested = slot && slot->CanParent();
     ImGui::SetNextItemWidth(130);
-    ImGui::Combo("##newType", &newType, kinds, IM_ARRAYSIZE(kinds));
+    ImGui::Combo("##newType", &newType, toy::kit::gear::ChoiceText(kinds).data(), IM_ARRAYSIZE(kinds));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(ImGui::CalcTextSize(Tr("+ Child")).x + ImGui::GetStyle().FramePadding.x * 2 +
                                   ImGui::GetStyle().ItemSpacing.x));
@@ -456,7 +457,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     if (slot)
     {
         ImGui::SeparatorText(Tr("Inspector"));
-        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s   /   %s", slot->id.c_str(), kinds[static_cast<int>(slot->type)]);
+        ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s   /   %s", slot->id.c_str(), Tr(kinds[static_cast<int>(slot->type)]));
         if (editor::DangerButton(Label("Delete slot...")))
         {
             deleteTarget = selected;
@@ -561,7 +562,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     }
     auto& l = slot->layout;
     int anchor = static_cast<int>(l.anchor);
-    if (ImGui::Combo(Label("Anchor"), &anchor, anchors, IM_ARRAYSIZE(anchors)))
+    if (ImGui::Combo(Label("Anchor"), &anchor, toy::kit::gear::ChoiceText(anchors).data(), IM_ARRAYSIZE(anchors)))
     {
         l.anchor = static_cast<UIAnchor>(anchor);
         Changed();

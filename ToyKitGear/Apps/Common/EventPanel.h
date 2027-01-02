@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/EventText.h"
 #include "GearUI/Theme.h"
 #include "KitEvent/EventCatalog.h"
 #include "Project.h"
@@ -47,7 +48,7 @@ class EventPanel
                 return;
             }
         }
-        status = "定義を特定できません。 " + focusName;
+        status = Tr("Cannot identify the definition. ") + focusName;
         focusName.clear();
     }
 
@@ -94,7 +95,12 @@ class EventPanel
             auto& field = fields[i];
             ImGui::InputText(Label("Field name"),&field.name);
             int type = static_cast<int>(field.type);
-            if (ImGui::Combo(Label("Type"), &type, EventFieldTypeNames.data(), int(EventFieldTypeNames.size())))
+            auto types = EventFieldTypeNames;
+            for (auto& name : types)
+            {
+                name = Tr(name);
+            }
+            if (ImGui::Combo(Label("Type"), &type, types.data(), static_cast<int>(types.size())))
             {
                 field.type = static_cast<EventFieldType>(type);
                 field.choices.clear();
@@ -175,7 +181,7 @@ class EventPanel
             }
             ++count;
             ImGui::TextColored(ref.IsSignal() ? toy::kit::gear::theme::Accent() : toy::kit::gear::theme::Info(),
-                               "%s  %s",ref.IsSignal() ? "Signal" : "Slot",ref.name.c_str());
+                               "%s  %s",ref.IsSignal() ? Tr("Signal") : Tr("Slot"),ref.name.c_str());
             if (navigation && ref.CanNavigate())
             {
                 ImGui::PushID(&ref);
@@ -204,22 +210,22 @@ class EventPanel
     void ProgressUpdates(const EventRegistry& registry, std::vector<ProgressUpdate>& rules)
     {
         ImGui::PushID("updates");
-        if (ImGui::SmallButton("イベントによる自動更新を追加"))
+        if (ImGui::SmallButton(Label("Add automatic update on event")))
         {
             rules.emplace_back();
             status.clear();
         }
         if (rules.size() > 1)
         {
-            ImGui::TextDisabled("上から最初に一致した更新だけを適用します。");
+            ImGui::TextDisabled("%s", Tr("Updates are checked from top to bottom. Only the first match is applied."));
         }
         for (size_t i = 0; i < rules.size(); ++i)
         {
             ImGui::PushID(static_cast<int>(i));
             auto& rule = rules[i];
-            ImGui::Text("イベント %zu", i + 1);
+            ImGui::Text(Tr("Event %zu"), i + 1);
             ImGui::SameLine();
-            const bool remove = ImGui::SmallButton("更新を削除");
+            const bool remove = ImGui::SmallButton(Label("Remove update"));
             bool moveUp{};
             if (i > 0)
             {
@@ -239,12 +245,12 @@ class EventPanel
                 }
             }
             int operation = static_cast<int>(rule.operation);
-            if (ImGui::Combo("操作", &operation, "加算\0代入\0"))
+            if (ImGui::Combo(Label("Operation"), &operation, toy::kit::gear::Items("Add value\0Set value\0")))
             {
                 rule.operation = static_cast<ProgressUpdate::Operation>(operation);
                 status.clear();
             }
-            if (ImGui::InputInt("値", &rule.value))
+            if (ImGui::InputInt(Label("Value"), &rule.value))
             {
                 status.clear();
             }
@@ -267,12 +273,12 @@ class EventPanel
     void ProgressKeys(const EventRegistry& registry)
     {
         auto& rows = catalog->ProgressKeys();
-        if (ImGui::Button("進行キーを追加"))
+        if (ImGui::Button(Label("Add progress key")))
         {
             rows.emplace_back();
             status.clear();
         }
-        ImGui::TextWrapped("イベントによる自動更新は、同じイベントのフェーズ遷移を判定する前に適用されます。");
+        ImGui::TextWrapped("%s", Tr("Event updates are applied before phase transitions are evaluated for the same event."));
         ImGui::BeginChild("ProgressKeys");
         for (size_t i = 0; i < rows.size(); ++i)
         {
@@ -292,21 +298,21 @@ class EventPanel
             const bool locked = used && catalog->Registry().ProgressKeys().contains(row.key) &&
                 std::ranges::count(rows, row.key, &ProgressKeyDesc::key) == 1;
             ImGui::BeginDisabled(locked);
-            if (ImGui::InputTextWithHint("進行キー", "QuestCount", &row.key))
+            if (ImGui::InputTextWithHint(Label("Progress key"), "QuestCount", &row.key))
             {
                 status.clear();
             }
             ImGui::SameLine();
             const bool remove = ImGui::SmallButton(Label("Remove"));
             ImGui::EndDisabled();
-            if (ImGui::InputTextWithHint("表示名", "達成したクエスト数", &row.label))
+            if (ImGui::InputTextWithHint(Label("Display name"), Tr("Quests completed"), &row.label))
             {
                 status.clear();
             }
             ProgressUpdates(registry, row.updates);
             if (locked)
             {
-                ImGui::TextDisabled("参照先（使用中のキーは改名・削除できません）");
+                ImGui::TextDisabled("%s", Tr("References (keys in use cannot be renamed or deleted)"));
                 for (const auto& location : refs->second)
                 {
                     ImGui::BulletText("%s", location.c_str());
@@ -383,7 +389,12 @@ class EventPanel
             ImGui::InputTextWithHint(Label("Name"),"Category.EventName",&desc.name);
             ImGui::InputText(Label("Description"),&desc.description);
             int scope = static_cast<int>(desc.defaultScope);
-            if (ImGui::Combo(Label("Default scope"),&scope,EventScopeNames.data(), int(EventScopeNames.size())))
+            auto scopes = EventScopeNames;
+            for (size_t i = 0; i < scopes.size(); ++i)
+            {
+                scopes[i] = EventScopeText(static_cast<EventScope>(i));
+            }
+            if (ImGui::Combo(Label("Default scope"), &scope, scopes.data(), static_cast<int>(scopes.size())))
             {
                 desc.defaultScope = static_cast<EventScope>(scope);
             }
@@ -554,7 +565,7 @@ public:
                 }
                 ImGui::EndTabItem();
             }
-            if (ImGui::BeginTabItem("進行キー", nullptr, focusTab && focusKey ? ImGuiTabItemFlags_SetSelected : 0))
+            if (ImGui::BeginTabItem(Label("Progress key"), nullptr, focusTab && focusKey ? ImGuiTabItemFlags_SetSelected : 0))
             {
                 ProgressKeys(preview);
                 if (focusKey)

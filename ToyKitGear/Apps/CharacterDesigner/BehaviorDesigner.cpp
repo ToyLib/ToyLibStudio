@@ -27,7 +27,7 @@ const toy::kit::StateMachineOption* DefaultMachine(CharacterRole role)
             return &option;
         }
     }
-    throw std::logic_error("Missing default State Machine preset");
+    throw std::logic_error(Tr("Missing default state machine preset."));
 }
 
 void MachinePicker(const CharacterDesc& actor, const toy::kit::StateMachineOption*& selected)

@@ -1,3 +1,5 @@
+#include "GearUI/EventText.h"
+#include "GearUI/Text.h"
 #include "GearEditor/PhaseMonitor.h"
 #include "GearUI/Theme.h"
 #include "KitScenario/ScenarioDesc.h"
@@ -52,7 +54,7 @@ std::string OpenSource(std::source_location location)
     const auto file = fs::absolute(fs::u8path(location.file_name()), ec);
     if (ec || !fs::is_regular_file(file, ec))
     {
-        return std::string("ソースが見つかりません  ") + location.file_name();
+        return std::string(Tr("Source not found  ")) + location.file_name();
     }
     const auto editor = ReadStartupSettings().sourceEditor;
     const auto line = std::to_string(location.line());
@@ -130,11 +132,11 @@ std::string Outcome(const PhaseRecord& record)
     const auto& decision = record.decision;
     switch (decision.status)
     {
-    case Status::Disabled: return "ゲーム側で進行停止中";
-    case Status::ChangingScene: return "シーン移動中";
-    case Status::NoPhase: return "フェーズなし";
-    case Status::PreviousPhase: return "前フェーズで発行";
-    case Status::OutsideScope: return "配送範囲外";
+    case Status::Disabled: return Tr("Progress paused by game");
+    case Status::ChangingScene: return Tr("Changing scenes");
+    case Status::NoPhase: return Tr("No phase");
+    case Status::PreviousPhase: return Tr("Emitted in previous phase");
+    case Status::OutsideScope: return Tr("Outside event scope");
     case Status::Evaluated: break;
     }
     if (decision.selected)
@@ -155,7 +157,7 @@ std::string Outcome(const PhaseRecord& record)
             }
             else if (row.conditionsMet)
             {
-                return "回数待ち";
+                return Tr("Waiting for event count");
             }
             else
             {
@@ -165,23 +167,23 @@ std::string Outcome(const PhaseRecord& record)
     }
     if (unmet)
     {
-        return "条件未成立";
+        return Tr("Conditions not met");
     }
     if (objective)
     {
-        return "目標の達成待ち";
+        return Tr("Waiting for objectives");
     }
-    return named ? "フィルター不一致" : "対象遷移なし";
+    return named ? Tr("Filter mismatch") : Tr("No matching transition");
 }
 
 void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const PhaseDecision* decision,
                 std::optional<PhaseJump>& jump)
 {
-    ImGui::SeparatorText("進行キー");
+    ImGui::SeparatorText(Tr("Progress key"));
     auto show = [&](const std::string& id, const std::string& label)
     {
         const auto it = state.values.find(id);
-        std::string value = it == state.values.end() ? "未設定" : std::to_string(it->second);
+        std::string value = it == state.values.end() ? Tr("Unset") : std::to_string(it->second);
         bool changed{};
         if (decision && it != state.values.end())
         {
@@ -189,13 +191,13 @@ void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const
             changed = old == decision->before.end() || old->second != it->second;
             if (changed)
             {
-                value = (old == decision->before.end() ? "未設定" : std::to_string(old->second)) + " → " + value;
+                value = (old == decision->before.end() ? Tr("Unset") : std::to_string(old->second)) + " → " + value;
             }
         }
         ImGui::TextColored(changed ? theme::Accent() : ImGui::GetStyleColorVec4(ImGuiCol_Text),
                            "%s   %s", label.c_str(), value.c_str());
         ImGui::PushID(id.c_str());
-        if (ImGui::SmallButton("進行キー定義"))
+        if (ImGui::SmallButton(Label("Progress key definition")))
         {
             jump = PhaseJump{PhaseJump::Target::Progress, id};
         }
@@ -218,19 +220,19 @@ void DrawValues(const PhaseSnapshot& state, const EventRegistry& registry, const
     }
     if (registry.ProgressKeys().empty() && state.values.empty())
     {
-        ImGui::TextDisabled("進行キーなし");
+        ImGui::TextDisabled("%s", Tr("No progress keys"));
     }
     if (!state.objectives.empty())
     {
-        ImGui::SeparatorText("Objective");
+        ImGui::SeparatorText(Tr("Objective"));
         for (const auto& [id, goal] : state.objectives)
         {
             ImGui::TextColored(goal.Complete() ? theme::Accent() : theme::Warning(),
                                "%s  %d / %d  %s", id.c_str(), goal.current, goal.required,
-                               goal.Complete() ? "達成" : "未達成");
+                               goal.Complete() ? Tr("Complete") : Tr("Incomplete"));
             if (goal.lost || goal.missingSeconds > 0)
             {
-                ImGui::TextWrapped("生成 %d  消失 %d  待機 %.1f 秒", goal.spawned, goal.lost, goal.missingSeconds);
+                ImGui::TextWrapped(Tr("Spawned %d  Lost %d  Waiting %.1f s"), goal.spawned, goal.lost, goal.missingSeconds);
             }
         }
     }
@@ -241,7 +243,7 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record, const std
 {
     if (state.routes.empty())
     {
-        ImGui::TextDisabled("このフェーズに遷移はありません");
+        ImGui::TextDisabled("%s", Tr("No transitions in this phase"));
     }
     for (size_t i = 0; i < state.routes.size(); ++i)
     {
@@ -256,22 +258,22 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record, const std
         ImGui::TextWrapped("%zu  %s → %s", i + 1, when.event.c_str(), route.next.c_str());
         ImGui::PopStyleColor();
         ImGui::PushID(static_cast<int>(i));
-        if (ImGui::SmallButton("遷移設定"))
+        if (ImGui::SmallButton(Label("Transition settings")))
         {
             jump = PhaseJump{PhaseJump::Target::Transition, state.phase, scene, static_cast<int>(i), route};
         }
         ImGui::PopID();
         if (chosen)
         {
-            ImGui::TextColored(theme::Accent(), "この遷移を実行");
+            ImGui::TextColored(theme::Accent(), "%s", Tr("Transition taken"));
         }
         else if (record && record->decision.selected && i > *record->decision.selected)
         {
-            ImGui::TextDisabled("先の遷移が成立したため未判定");
+            ImGui::TextDisabled("%s", Tr("Skipped because an earlier transition matched"));
         }
         else if (event && !named)
         {
-            ImGui::TextDisabled("別のイベントを待機");
+            ImGui::TextDisabled("%s", Tr("Waiting for a different event"));
         }
         for (const auto& [field, expected] : when.filter)
         {
@@ -279,7 +281,8 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record, const std
             const bool failed = named && (!event->payload.contains(field) || event->payload.at(field) != expected);
             if (failed)
             {
-                detail += "   受信 " + (event->payload.contains(field) ? Value(event->payload.at(field)) : "なし");
+                detail += Tr("   Received ");
+                detail += (event->payload.contains(field) ? Value(event->payload.at(field)) : Tr("None"));
             }
             ImGui::PushStyleColor(ImGuiCol_Text, failed ? theme::Warning() : theme::Muted());
             ImGui::TextWrapped("%s", detail.c_str());
@@ -287,16 +290,16 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record, const std
         }
         if (!route.objective.empty())
         {
-            ImGui::TextWrapped("目標 %s  （全目標の達成が必要）", route.objective.c_str());
+            ImGui::TextWrapped(Tr("Objective %s  (all objectives required)"), route.objective.c_str());
         }
         else if (when.count > 1)
         {
-            ImGui::Text("イベント回数  %d / %d", row.hits, when.count);
+            ImGui::Text(Tr("Event count  %d / %d"), row.hits, when.count);
         }
         if (!route.conditions.empty())
         {
             ImGui::TextColored(row.conditionsMet ? theme::Accent() : theme::Warning(), "%s  %s",
-                route.matchAny ? "OR" : "AND", row.conditionsMet ? "成立" : "未成立");
+                route.matchAny ? "OR" : "AND", row.conditionsMet ? Tr("Met") : Tr("Not met"));
         }
         for (size_t j = 0; j < route.conditions.size(); ++j)
         {
@@ -304,21 +307,21 @@ void DrawRoutes(const PhaseSnapshot& state, const PhaseRecord* record, const std
             const auto actual = row.actual[j];
             const bool ok = actual && test.Matches(*actual);
             using Comparison = ProgressCondition::Comparison;
-            constexpr std::array kOperators{"== ", "!= ", ">= ", "<= ", "オン", "オフ"};
+            const std::array kOperators{"== ", "!= ", ">= ", "<= ", Tr("On"), Tr("Off")};
             std::string expected = kOperators.at(static_cast<size_t>(test.comparison));
-            std::string value = actual ? std::to_string(*actual) : "未設定";
+            std::string value = actual ? std::to_string(*actual) : Tr("Unset");
             if (test.IsObjective())
             {
-                expected = test.comparison == Comparison::Set ? "達成" : "未達成";
-                value = actual.value_or(0) ? "達成" : "未達成";
+                expected = test.comparison == Comparison::Set ? Tr("Complete") : Tr("Incomplete");
+                value = actual.value_or(0) ? Tr("Complete") : Tr("Incomplete");
             }
             else if (test.comparison < Comparison::Set)
             {
                 expected += std::to_string(test.value);
             }
             ImGui::PushStyleColor(ImGuiCol_Text, ok ? theme::Accent() : theme::Warning());
-            ImGui::TextWrapped("%s  %s%s  %s  （実際 %s）", ok ? "OK" : "NG",
-                test.IsObjective() ? "Objective / " : "", test.key.c_str(), expected.c_str(), value.c_str());
+            ImGui::TextWrapped(Tr("%s  %s%s  %s  (actual %s)"), ok ? "OK" : Tr("Failed##Condition"),
+                test.IsObjective() ? Tr("Objective / ") : "", test.key.c_str(), expected.c_str(), value.c_str());
             ImGui::PopStyleColor();
         }
     }
@@ -331,28 +334,28 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
     if (!mError.empty())
     {
         ImGui::TextWrapped("%s", mError.c_str());
-        if (ImGui::SmallButton("閉じる"))
+        if (ImGui::SmallButton(Label("Close")))
         {
             mError.clear();
         }
     }
     const auto& records = history.Records();
     auto* scene = flow ? flow->CurrentScene() : nullptr;
-    ImGui::TextColored(theme::Accent(), "%s", flow ? "LIVE  /  Phase Designer" : "Phase Designer  /  前回の実行");
+    ImGui::TextColored(theme::Accent(), "%s", flow ? Tr("LIVE  /  Phase Designer") : Tr("Phase Designer  /  Last run"));
     if (scene)
     {
         ImGui::SameLine();
         ImGui::Text("%s / %s", scene->GetSceneID(), scene->Phases().Current().c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("最新を追跡"))
+    if (ImGui::Button(Label("Follow latest")))
     {
         mPinned.reset();
     }
     if (flow)
     {
         ImGui::SameLine();
-        if (ImGui::Button("履歴をクリア"))
+        if (ImGui::Button(Label("Clear history")))
         {
             history.Clear();
             mPinned.reset();
@@ -362,11 +365,11 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
     const float width = ImGui::GetContentRegionAvail().x;
     const PhaseRecord* selected = mPinned ? &*mPinned : nullptr;
     ImGui::BeginChild("History", {width * .32f, 0}, true);
-    ImGui::SeparatorText("イベント履歴  /  新しい順");
-    ImGui::TextDisabled("%zu / %zu 件   選択で詳細を固定", records.size(), PhaseHistory::kCapacity);
+    ImGui::SeparatorText(Tr("Event history  /  Newest first"));
+    ImGui::TextDisabled(Tr("%zu / %zu events   Select to pin details"), records.size(), PhaseHistory::kCapacity);
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##search", "イベント・シーン・フェーズ・台本・ノード", &mSearch);
-    ImGui::Checkbox("遷移候補・値の変化のみ", &mRelevantOnly);
+    ImGui::InputTextWithHint("##search", Tr("Event, scene, phase, script or node"), &mSearch);
+    ImGui::Checkbox(Label("Only show transition candidates or value changes"), &mRelevantOnly);
     ImGui::BeginChild("Records");
     for (auto it = records.rbegin(); it != records.rend(); ++it)
     {
@@ -414,12 +417,12 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
     if (selected)
     {
         const auto& record = *selected;
-        ImGui::TextDisabled("%s  #%llu   +%.3f s", mPinned ? "固定中" : "最新",
+        ImGui::TextDisabled("%s  #%llu   +%.3f s", mPinned ? Tr("Pinned") : Tr("Latest"),
             static_cast<unsigned long long>(record.number), record.seconds);
         ImGui::TextWrapped("%s / %s", record.scene.c_str(), record.decision.state.phase.c_str());
-        ImGui::TextWrapped("%s   [%s]", record.event.name.c_str(), ToString(record.event.scope));
+        ImGui::TextWrapped("%s   [%s]", record.event.name.c_str(), EventScopeText(record.event.scope));
         ImGui::TextColored(record.decision.selected ? theme::Accent() : theme::Warning(), "%s", Outcome(record).c_str());
-        if (ImGui::SmallButton("イベント定義"))
+        if (ImGui::SmallButton(Label("Event definition")))
         {
             request = PhaseJump{PhaseJump::Target::Event, record.event.name};
         }
@@ -427,7 +430,7 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         if (location.line() && *location.file_name())
         {
             ImGui::SameLine();
-            if (ImGui::SmallButton("発火元 C++"))
+            if (ImGui::SmallButton(Label("C++ source")))
             {
                 mError = OpenSource(location);
             }
@@ -438,7 +441,7 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         if (const auto& trace = record.event.scenario)
         {
             ImGui::TextWrapped("%s / %s", trace->eventID.c_str(), trace->lineID.c_str());
-            if (ImGui::SmallButton("シナリオのノード"))
+            if (ImGui::SmallButton(Label("Scenario node")))
             {
                 request = PhaseJump{.target = PhaseJump::Target::Scenario, .scenario = trace};
             }
@@ -450,7 +453,7 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
                     ImGui::TextWrapped("%s  #%d  %s", selection->lineID.c_str(), selection->index + 1,
                                        selection->choice->c_str());
                 }
-                if (ImGui::SmallButton(selection->choice ? "選択肢の設定" : "終了時の設定"))
+                if (ImGui::SmallButton(selection->choice ? Label("Choice settings") : Label("End settings")))
                 {
                     request = PhaseJump{.target = PhaseJump::Target::ScenarioRoute, .scenario = trace};
                 }
@@ -459,7 +462,7 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         const auto& source = record.event.source;
         if (source.instanceId || !source.definitionId.empty() || !source.placementId.empty())
         {
-            ImGui::TextWrapped("発行元  %s  %s  #%llu", source.definitionId.c_str(), source.placementId.c_str(),
+            ImGui::TextWrapped(Tr("Source  %s  %s  #%llu"), source.definitionId.c_str(), source.placementId.c_str(),
                                static_cast<unsigned long long>(source.instanceId));
         }
         for (const auto& [name, value] : record.event.payload)
@@ -467,29 +470,29 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
             ImGui::TextWrapped("%s = %s", name.c_str(), Value(value).c_str());
         }
         DrawValues(record.decision.state, registry, &record.decision, request);
-        ImGui::SeparatorText("判定時の遷移条件");
+        ImGui::SeparatorText(Tr("Conditions when the event was processed"));
         DrawRoutes(record.decision.state, &record, record.scene, request);
     }
     else
     {
-        ImGui::TextDisabled("該当するイベントがありません");
+        ImGui::TextDisabled("%s", Tr("No matching events"));
     }
     ImGui::EndChild();
     if (flow)
     {
         ImGui::SameLine();
         ImGui::BeginChild("Current", {}, true);
-        ImGui::TextColored(theme::Accent(), "現在の状態");
+        ImGui::TextColored(theme::Accent(), "%s", Tr("Current state"));
         if (scene)
         {
             const auto state = scene->Phases().Inspect();
             DrawValues(state, registry, nullptr, request);
-            ImGui::SeparatorText("次の遷移条件");
+            ImGui::SeparatorText(Tr("Next transition conditions"));
             DrawRoutes(state, nullptr, scene->GetSceneID(), request);
         }
         else
         {
-            ImGui::TextDisabled("シーン読み込み中");
+            ImGui::TextDisabled("%s", Tr("Loading scene"));
         }
         ImGui::EndChild();
     }
@@ -500,18 +503,18 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
     else if (request)
     {
         mConfirm = std::move(request);
-        ImGui::OpenPopup("設定へ移動");
+        ImGui::OpenPopup(Label("Open settings"));
     }
-    if (ImGui::BeginPopupModal("設定へ移動", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    if (ImGui::BeginPopupModal(Label("Open settings"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::TextUnformatted("再生を終了して Phase Designer で設定を開きますか？");
-        if (ImGui::Button("終了して開く"))
+        ImGui::TextUnformatted(Tr("Stop playback and open settings in Phase Designer?"));
+        if (ImGui::Button(Label("Stop and open")))
         {
             mJump = std::exchange(mConfirm, std::nullopt);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("キャンセル"))
+        if (ImGui::Button(Label("Cancel")))
         {
             mConfirm.reset();
             ImGui::CloseCurrentPopup();

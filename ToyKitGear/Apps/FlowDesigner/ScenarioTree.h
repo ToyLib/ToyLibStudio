@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/Text.h"
 #include "KitScenario/Phase/PhaseJson.h"
 #include "PhaseEditor.h"
 #include <set>
@@ -26,7 +27,7 @@ struct ScenarioTree
                 const auto file = toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
                 if (!paths.IsSceneDestination(file, toy::kit::DefinitionPaths::SceneFile::Phases))
                 {
-                    throw std::invalid_argument("Invalid phase source: " + file.string());
+                    throw std::invalid_argument(toy::kit::gear::Tr("Invalid phase source: ") + file.string());
                 }
                 if (!fs::exists(file))
                 {

@@ -53,7 +53,7 @@ public:
     {
         if (!asset || asset->GetVertexArray().empty())
         {
-            throw std::runtime_error("Cannot load model.");
+            throw std::runtime_error(Tr("Cannot load model."));
         }
         const auto& parts = asset->SkinParts();
         auto bounds = parts.empty() ? toy::BoundingVolumeComponent::MeshBounds(asset->GetVertexArray())

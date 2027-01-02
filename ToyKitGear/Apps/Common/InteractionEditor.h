@@ -60,7 +60,7 @@ inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKin
         }
         ImGui::Checkbox(Label("Require grounded"), &spec->requireGrounded);
         ImGui::Checkbox(Label("Enabled by default"), &spec->enabled);
-        ImGui::SeparatorText("Signal");
+        ImGui::SeparatorText(Tr("Signal"));
         ImGui::LabelText(Label("Emitted signal"), "%s", spec->signal.c_str());
     }
     ImGui::PopID();

@@ -225,11 +225,11 @@ inline void Targeting(AgentSettings& b)
     ImGui::SetItemTooltip("%s", Tr("Range limit for choosing a new target. Set sight under Sensor."));
     auto& t = b.targeting;
     using namespace toy::kit;
-    if (ImGui::BeginCombo(Label("Target policy"), TargetPolicyNames[static_cast<int>(t.policy)]))
+    if (ImGui::BeginCombo(Label("Target policy"), Tr(TargetPolicyNames[static_cast<int>(t.policy)])))
     {
         for (auto value : {TargetPolicy::Nearest, TargetPolicy::LowestHp})
         {
-            if (ImGui::Selectable(TargetPolicyNames[static_cast<int>(value)], t.policy == value))
+            if (ImGui::Selectable(Label(TargetPolicyNames[static_cast<int>(value)]), t.policy == value))
             {
                 t.policy = value;
             }

@@ -178,7 +178,7 @@ struct AnimationPanel
         if (character.role == toy::kit::CharacterRole::Enemy || character.role == toy::kit::CharacterRole::Companion || character.flight)
         {
             bool enabled = character.flight.has_value();
-            if (ImGui::Checkbox("Flight", &enabled))
+            if (ImGui::Checkbox(Label("Flight##Character"), &enabled))
             {
                 if (enabled)
                 {
@@ -199,9 +199,9 @@ struct AnimationPanel
             }
             if (auto& flight = character.flight)
             {
-                ImGui::InputFloat("Height above ground", &flight->height);
-                ImGui::InputFloat("Rise speed", &flight->riseSpeed);
-                ImGui::InputFloat("Descent speed", &flight->fallSpeed);
+                ImGui::InputFloat(Label("Height above ground"), &flight->height);
+                ImGui::InputFloat(Label("Rise speed"), &flight->riseSpeed);
+                ImGui::InputFloat(Label("Descent speed"), &flight->fallSpeed);
                 ImGui::TextUnformatted("PlayMotion: takeOff / hover / glide / land");
             }
         }

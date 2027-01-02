@@ -456,7 +456,15 @@ void IntegratedWorkspace()
     CHECK(!run.HandleEvent(record.event, true, &record.decision));
     draw();
     draw();
-    CHECK(ImGui::FindWindowByName("Phase Designer / 前回の実行履歴"));
+    const auto previousLanguage = toy::kit::gear::GetLanguage();
+    for (auto language : {toy::kit::gear::Language::English, toy::kit::gear::Language::Japanese})
+    {
+        toy::kit::gear::SetLanguage(language);
+        draw();
+        const auto* title = toy::kit::gear::Label("Phase Designer / Last run history");
+        CHECK(ImGui::FindWindowByName(title));
+    }
+    toy::kit::gear::SetLanguage(previousLanguage);
     using Jump = toy::kit::gear::PhaseJump;
     Jump route{Jump::Target::Transition, "Revisit", "Field", 0, record.decision.state.routes.at(0).route};
     work.FollowLive(route);

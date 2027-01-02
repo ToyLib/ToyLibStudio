@@ -41,7 +41,7 @@ static Tool Create(toy::Application& app, const Key& key, const Project& project
     {
         return MakeTerrain(app, project);
     }
-    throw std::runtime_error("Unknown asset type: " + key.folder);
+    throw std::runtime_error(Tr("Unknown asset type: ") + key.folder);
 }
 
 struct AssetDesigner::Workspace
@@ -205,7 +205,7 @@ struct AssetDesigner::Workspace
                     std::error_code ec;
                     if (other.lexically_normal() == file.lexically_normal() || fs::equivalent(file, other, ec))
                     {
-                        throw std::runtime_error("Close the destination document first: " + Utf8(key.logical));
+                        throw std::runtime_error(Tr("Close the destination document first: ") + Utf8(key.logical));
                     }
                 }
             };

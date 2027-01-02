@@ -126,7 +126,7 @@ struct ActionLab
         enabled = true;
         std::vector<std::string> required;
         auto add = [&](std::string id, std::string slot, float duration, int priority) {
-            rt::ActionSpec spec{id, "Preview timer", {}};
+            rt::ActionSpec spec{id, Tr("Preview timer"), {}};
             spec.policy = {{slot}, priority, true, false, false, duration};
             spec.create = [duration] { return std::make_unique<Timer>(duration); };
             registry.RegisterAction(std::move(spec));

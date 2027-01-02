@@ -437,6 +437,16 @@ void PresetSearch()
     const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), actor).registry;
     const auto& specs = registry.behaviors;
     const auto& shy = specs.at("ToyKit.Preset.Shy");
+    const auto previousLanguage = toy::kit::gear::GetLanguage();
+    toy::kit::gear::SetLanguage(toy::kit::gear::Language::Japanese);
+    const auto japanese = LoadLuaTemplate(project, 1);
+    toy::kit::gear::SetLanguage(toy::kit::gear::Language::English);
+    const auto english = LoadLuaTemplate(project, 1);
+    toy::kit::gear::SetLanguage(previousLanguage);
+    CHECK(japanese.fields.at("intervalSec").label == "判定間隔");
+    CHECK(english.fields.at("intervalSec").label == "Check interval");
+    CHECK(japanese.description != english.description);
+    CHECK(japanese.draftSource == english.draftSource);
     for (std::size_t i = 0; i < LuaTemplates().size(); ++i)
     {
         const auto& name = LuaTemplates()[i].name;

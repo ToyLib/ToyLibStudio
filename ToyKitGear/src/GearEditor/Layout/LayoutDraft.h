@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Text.h"
 #include "KitScene/Layout/SceneLayoutDocument.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include <variant>
@@ -350,7 +351,7 @@ private:
         case Companion: return desc.companions;
         case Particle: return desc.particles;
         case Static: return desc.staticObjects;
-        default: throw std::logic_error("Expected placement list");
+        default: throw std::logic_error(toy::kit::gear::Tr("Expected placement list"));
         }
     }
 

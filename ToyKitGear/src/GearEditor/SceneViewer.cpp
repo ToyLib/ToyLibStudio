@@ -7,6 +7,7 @@
 #include "SceneViewerSession.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include "GearUI/Text.h"
+#include "GearUI/ShortcutTitle.h"
 
 using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
@@ -133,11 +134,11 @@ std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
             {
                 if (HasSession())
                 {
-                    monitor->ReportError("先にシーンの編集を終了してください。");
+                    monitor->ReportError(Tr("Finish editing the scene first."));
                 }
                 else if (!onPhaseJump)
                 {
-                    monitor->ReportError("Studio からゲームを起動してください。");
+                    monitor->ReportError(Tr("Launch the game from Studio."));
                 }
                 else
                 {
@@ -159,7 +160,7 @@ std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
         {
             ImGui::SetNextWindowSize({900, 550}, ImGuiCond_FirstUseEver);
             bool open = true;
-            if (ImGui::Begin(shortcut::PhaseMonitor.Title().c_str(), &open))
+            if (ImGui::Begin(ShortcutTitle(shortcut::PhaseMonitor).c_str(), &open))
             {
                 draw();
             }
@@ -170,7 +171,7 @@ std::shared_ptr<PhaseHistory> SceneViewer::ShowPhaseMonitor()
             }
         });
     };
-    mPhasePanel = gui->OpenToolWindow(shortcut::PhaseMonitor.Title().c_str(), draw,
+    mPhasePanel = gui->OpenToolWindow(ShortcutTitle(shortcut::PhaseMonitor).c_str(), draw,
         [this]() { mPhasePanel.reset(); }, fallback);
     if (!mPhasePanel)
     {
@@ -190,7 +191,7 @@ void SceneViewer::Open(IScene& owner, bool stage)
     }
     owner.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     mSession = std::make_unique<Session>(owner);
-    mPanel = RegisterStudioPanel(*gui, "Scene Editor",
+    mPanel = RegisterStudioPanel(*gui, Tr("Scene Editor"),
         [this] { DrawPanel(); }, [this] { Close(); });
     // 操作パネルの表示先やポーズ状態に関係なく、ゲーム画面に編集状態を示す。
     mEditBorder = gui->RegisterPanel([] {
@@ -397,7 +398,7 @@ void SceneViewer::DrawPanel()
         session.CheckScene(layoutDirty);
         ImGui::OpenPopup(Label("Scene Check"));
     }
-    ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio, HUD, Menu and Direction drafts. Nothing is saved."));
+    ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio, HUD, Menu and Cutscenes & Bosses drafts. Nothing is saved."));
     ImGui::SetNextWindowSizeConstraints({0,0}, {size.x * .9f, size.y * .75f});
     if (ImGui::BeginPopup(Label("Scene Check")))
     {
@@ -457,13 +458,13 @@ void SceneViewer::DrawPanel()
         {SceneEditorTab::Menu, Label("Menu"), Label("Menu *"), Tr("Menu *"),
          session.menu.Dirty(), false,
          Tr("Menu Designer")},
-        {SceneEditorTab::Direction, Label("Direction"), Label("Direction *"), Tr("Direction *"),
+        {SceneEditorTab::Direction, Label("Cutscenes & Bosses"), Label("Cutscenes & Bosses *"), Tr("Cutscenes & Bosses *"),
          session.direction.Dirty(), false,
          Tr("Cutscenes and boss battles")}
     };
     const bool dirty = std::ranges::any_of(tabs, [](const Tab& tab) { return tab.dirty; });
     bool close = ImGui::Button(dirty ? Label("Discard & close") : Label("Close"));
-    ImGui::SetItemTooltip("%s", Tr("Closes the editor. Unsaved Stage, Layout, Environment, Audio, HUD, Menu and Direction changes are discarded."));
+    ImGui::SetItemTooltip("%s", Tr("Closes the editor. Unsaved Stage, Layout, Environment, Audio, HUD, Menu and Cutscenes & Bosses changes are discarded."));
     ImGui::Separator();
 
     // 変更マークが付いてもタブ幅が変わらないようにする。

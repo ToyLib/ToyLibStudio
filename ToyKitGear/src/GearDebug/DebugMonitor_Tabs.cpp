@@ -552,7 +552,7 @@ void DebugMonitor::DrawAudioTab()
     const auto stats = mApp.GetAudioSystem()->GetStats();
     ImGui::Text(Tr("OpenAL   %s"), stats.ready ? Tr("Ready") : Tr("Unavailable"));
     ImGui::Text(Tr("Master   %.0f%%"), stats.masterVolume * 100.f);
-    ImGui::Text(Tr("BGM      %.0f%%   %s"), stats.musicVolume * 100.f, stats.musicEnabled ? "On" : "Off");
+    ImGui::Text(Tr("BGM      %.0f%%   %s"), stats.musicVolume * 100.f, stats.musicEnabled ? Tr("On") : Tr("Off"));
     ImGui::Separator();
     const auto track = [](const char* label, const AudioStats::Track& slot) {
         const char* state = slot.playing ? Tr("Playing") : slot.paused ? Tr("Paused") : Tr("Idle");
@@ -566,7 +566,7 @@ void DebugMonitor::DrawAudioTab()
     track(Tr("Override"), stats.overrideTrack);
     track(Tr("Preview##track"), stats.preview);
     ImGui::Separator();
-    ImGui::Text(Tr("New effects   %s"), stats.effectsEnabled ? "On" : "Off");
+    ImGui::Text(Tr("New effects   %s"), stats.effectsEnabled ? Tr("On") : Tr("Off"));
     DrawCount(Tr("One-shot"), stats.oneShots);
     DrawCount(Tr("Component"), stats.components);
     DrawCount(Tr("Playing sources"), stats.oneShots + stats.components +

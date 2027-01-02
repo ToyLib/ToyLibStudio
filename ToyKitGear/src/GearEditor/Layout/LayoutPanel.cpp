@@ -280,7 +280,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     bool resume = false;
     const bool unsavedTabs = EnvironmentDirty() || (hud && hud->Dirty()) || audio.Dirty() || menu.Dirty() || direction.Dirty();
     const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReloadScene();
-    const char* reason = unsavedTabs ? Tr("Save or discard unsaved Environment, Audio, HUD, Menu and Direction changes.") :
+    const char* reason = unsavedTabs ? Tr("Save or discard unsaved Environment, Audio, HUD, Menu and Cutscenes & Bosses changes.") :
         !canRestart || document.isNew ? Tr("A saved, reloadable scene is required.") : nullptr;
     const auto action = SceneFileBar{LayoutDirty(), canRestart && (LayoutDirty() || document.isNew),
                                      canRestart && !document.isNew, true, true, reason}.Draw();

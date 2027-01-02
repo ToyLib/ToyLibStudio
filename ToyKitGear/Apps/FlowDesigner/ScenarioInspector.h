@@ -1,4 +1,5 @@
 #pragma once
+#include "GearUI/EventText.h"
 #include "KitScenario/ScenarioDocument.h"
 #include "GearUI/Theme.h"
 #include "Navigation.h"
@@ -77,8 +78,8 @@ struct ScenarioInspector
         {
             using toy::kit::EventScope;
             auto& emission = *route.emission;
-            const auto defaultLabel = std::string(Tr("Default")) + " (" + toy::kit::ToString(desc->defaultScope) + ")";
-            if (ImGui::BeginCombo(Label("Scope"),emission.scope ? toy::kit::ToString(*emission.scope) : defaultLabel.c_str()))
+            const auto defaultLabel = std::string(Tr("Default")) + " (" + toy::kit::gear::EventScopeText(desc->defaultScope) + ")";
+            if (ImGui::BeginCombo(Label("Scope"),emission.scope ? toy::kit::gear::EventScopeText(*emission.scope) : defaultLabel.c_str()))
             {
                 if (ImGui::Selectable(defaultLabel.c_str(),!emission.scope))
                 {
@@ -86,7 +87,7 @@ struct ScenarioInspector
                 }
                 for (auto scope : {EventScope::Game,EventScope::Scene,EventScope::Phase,EventScope::Broadcast})
                 {
-                    if (ImGui::Selectable(toy::kit::ToString(scope),emission.scope == scope))
+                    if (ImGui::Selectable(toy::kit::gear::EventScopeText(scope),emission.scope == scope))
                     {
                         emission.scope = scope;
                     }

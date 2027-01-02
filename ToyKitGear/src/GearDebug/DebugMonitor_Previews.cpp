@@ -293,12 +293,12 @@ void DebugMonitor::DrawEnvironmentTab()
     }
     const auto& d = env.Settings();
     const auto& s = env.State();
-    ImGui::Text(Tr("Sky %s   Weather %s   Amount %.2f"), kit::SkyNames[static_cast<int>(d.sky)],
-                kit::WeatherNames[static_cast<int>(d.weather.type)], d.weather.intensity);
+    ImGui::Text(Tr("Sky %s   Weather %s   Amount %.2f"), Tr(kit::SkyNames[static_cast<int>(d.sky)]),
+                Tr(kit::WeatherNames[static_cast<int>(d.weather.type)]), d.weather.intensity);
     if (env.WeatherFadeRemaining() > 0.f)
     {
         ImGui::Text(Tr("Weather fade to %s   %.2f s remaining"),
-                    kit::WeatherNames[static_cast<int>(d.weather.type)], env.WeatherFadeRemaining());
+                    Tr(kit::WeatherNames[static_cast<int>(d.weather.type)]), env.WeatherFadeRemaining());
     }
     ImGui::Text(Tr("Lighting %s   Sun intensity %.2f"),
                 d.lighting.mode == LightingMode::Automatic ? Tr("Automatic") : Tr("Manual"), s.sunIntensity);
@@ -407,7 +407,7 @@ void DebugMonitor::DrawAnimationTab()
         ImGui::Text("%.2f / %.2f s    %.2fx", player->GetNormalizedTime()*duration, duration, player->Speed());
         ImGui::ProgressBar(player->GetNormalizedTime(), {-1,0});
         ImGui::Text(Tr("%s    Trail %s"), player->IsPaused() ? Tr("Paused") : player->IsFinished() ? Tr("Finished") :
-                    player->IsLooping() ? Tr("Loop") : Tr("Once"), HasFlag(player->GetFlags(), AnimFlags::Trail) ? "On" : "Off");
+                    player->IsLooping() ? Tr("Loop") : Tr("Once"), HasFlag(player->GetFlags(), AnimFlags::Trail) ? Tr("On") : Tr("Off"));
         if (player->FadeSource() >= 0)
         {
             ImGui::TextWrapped(Tr("From  %s"), clipLabel(player->FadeSource()).c_str());
@@ -506,7 +506,7 @@ void DebugMonitor::DrawCameraTab()
     const char* type = dynamic_cast<const FixedCameraComponent*>(active) ? "Fixed" :
                        dynamic_cast<const OrbitCameraComponent*>(active) ? "Orbit" :
                        dynamic_cast<const FollowCameraComponent*>(active) ? "Follow" : "Custom";
-    ImGui::Text(Tr("Active  %s #%llu%s"), type, static_cast<unsigned long long>(active->Handle().id),
+    ImGui::Text(Tr("Active  %s #%llu%s"), Tr(type), static_cast<unsigned long long>(active->Handle().id),
                 active->GetIsEnabled() ? "" : Tr(" (disabled)"));
     ImGui::TextWrapped(Tr("Owner  %s"), active->GetOwner()->GetActorID().c_str());
     const auto& eye = active->GetCameraPosition();

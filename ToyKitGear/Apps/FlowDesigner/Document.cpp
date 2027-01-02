@@ -1,3 +1,4 @@
+#include "GearUI/Text.h"
 #include "KitScenario/ScenarioDocument.h"
 #include "KitScenario/Phase/PhaseDesc.h"
 #include "Document.h"
@@ -106,7 +107,7 @@ void Preview::Start(const toy::kit::ScenarioDocument& data, const toy::kit::Even
     toy::kit::ValidateEventReferences(events, parsed);
     if (!from.empty() && !parsed.lines.contains(from))
     {
-        throw std::runtime_error("Unknown preview node: " + from);
+        throw std::runtime_error(toy::kit::gear::Tr("Unknown preview node: ") + from);
     }
     scenario = std::move(parsed);
     history = {from.empty() ? scenario.start : from};

@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include "GearUI/Text.h"
+#include "GearUI/ShortcutTitle.h"
 
 using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
@@ -102,7 +103,7 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
     const auto registered = flow.CurrentRegisteredID();
 
     const std::string current = flow.CurrentScene()->GetSceneID();
-    if (ImGui::Begin(shortcut::Selector.Title().c_str(), &open, ImGuiWindowFlags_NoCollapse |
+    if (ImGui::Begin(ShortcutTitle(shortcut::Selector).c_str(), &open, ImGuiWindowFlags_NoCollapse |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::TextDisabled("%s", Tr("Current scene"));

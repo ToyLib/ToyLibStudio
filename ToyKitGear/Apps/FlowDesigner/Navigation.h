@@ -88,7 +88,7 @@ struct Navigation
             }
             if (games.empty())
             {
-                throw std::runtime_error("No KitGear projects found.");
+                throw std::runtime_error(Tr("No KitGear projects found."));
             }
             auto it = std::find_if(games.begin(), games.end(), [this](const auto& path) {
                 return fs::exists(projects.Get(path).Paths().Source(toy::kit::DefinitionPaths::Flow()));
@@ -419,7 +419,7 @@ struct Navigation
             const int index = data.Find(id);
             if (data.eventID != trace.eventID || index < 0 || (route && !selection))
             {
-                throw std::runtime_error("履歴と一致するノードがありません。 " + trace.eventID + " / " + id);
+                throw std::runtime_error(Tr("No node matches the history entry. ") + trace.eventID + " / " + id);
             }
             if (selection)
             {
@@ -429,7 +429,7 @@ struct Navigation
                     (selection->choice ? i >= node.choices.size() || node.choices[i] != *selection->choice
                                        : !node.choices.empty()))
                 {
-                    throw std::runtime_error("履歴と一致する分岐がありません。 " + trace.eventID + " / " + id);
+                    throw std::runtime_error(Tr("No branch matches the history entry. ") + trace.eventID + " / " + id);
                 }
             }
             if (replace)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/Text.h"
 #include "KitUI/HUD/HudDocument.h"
 #include "KitUI/HUD/HudBindings.h"
 #include <optional>
@@ -58,7 +59,7 @@ private:
     bool showNames{true};
     bool showSample{true};
     int samplePages{-1};
-    std::string sampleText{"案内人「この先に分かれ道があります。\n右の道を進むと、村に着きますよ」"};
+    std::string sampleText{Tr("Guide: There is a fork in the road ahead.\nTake the right path to reach the village.")};
     int newType{1};
     std::optional<HudDrag> drag;
 

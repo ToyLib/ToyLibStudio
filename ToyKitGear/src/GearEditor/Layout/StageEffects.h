@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/ChoiceText.h"
 #include "KitScene/IScene.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include "GearUI/Theme.h"
@@ -76,7 +77,7 @@ public:
             int type = static_cast<int>(s.effect.type);
             ImGui::PushID(static_cast<int>(i));
             ImGui::SeparatorText(i == 0 ? Tr("Stage 0") : Tr("Stage 1"));
-            bool changed = ImGui::Combo(Label("Type"), &type, PostEffectNames, IM_ARRAYSIZE(PostEffectNames));
+            bool changed = ImGui::Combo(Label("Type"), &type, toy::kit::gear::ChoiceText(PostEffectNames).data(), IM_ARRAYSIZE(PostEffectNames));
             s.effect.type = static_cast<PostEffectType>(type);
             if (s.effect.type != PostEffectType::None)
             {
@@ -174,7 +175,7 @@ public:
             ImGui::EndCombo();
         }
         int fit = static_cast<int>(bg.fit);
-        if (ImGui::Combo(Label("Fit##image"), &fit, BackgroundFitNames, IM_ARRAYSIZE(BackgroundFitNames)))
+        if (ImGui::Combo(Label("Fit##image"), &fit, toy::kit::gear::ChoiceText(BackgroundFitNames).data(), IM_ARRAYSIZE(BackgroundFitNames)))
         {
             bg.fit = static_cast<BackgroundFit>(fit);
             dirty = true;

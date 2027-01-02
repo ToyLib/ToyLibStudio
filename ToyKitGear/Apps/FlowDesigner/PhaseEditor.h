@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GearUI/ChoiceText.h"
 #include "GearUI/Theme.h"
 #include "GearUI/BGMFields.h"
 #include "Document.h"
@@ -141,7 +142,7 @@ struct PhaseEditor
                 draw->AddText({x+12,row},palette.gold,(condition+"  ->  "+to).c_str());
                 if (!route.conditions.empty())
                 {
-                    constexpr std::array kOperators{" == ", " != ", " >= ", " <= ", " ON", " OFF"};
+                    const std::array kOperators{" == ", " != ", " >= ", " <= ", Tr(" ON"), Tr(" OFF")};
                     std::string summaryText;
                     for (const auto& test : route.conditions)
                     {
@@ -151,8 +152,8 @@ struct PhaseEditor
                         }
                         if (test.IsObjective())
                         {
-                            summaryText += "Objective " + test.key +
-                                (test.comparison == toy::kit::ProgressCondition::Comparison::Set ? " 達成" : " 未達成");
+                            summaryText += Tr("Objective ") + test.key +
+                                (test.comparison == toy::kit::ProgressCondition::Comparison::Set ? Tr(" complete") : Tr(" incomplete"));
                             continue;
                         }
                         summaryText += test.key + kOperators.at(static_cast<size_t>(test.comparison));
@@ -214,7 +215,7 @@ struct PhaseEditor
                     }
                     const auto color = i == markedRoute && ImGui::GetTime() < markUntil
                         ? toy::kit::gear::theme::Accent() : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
-                    ImGui::TextColored(color, "遷移 %d", i + 1);
+                    ImGui::TextColored(color, Tr("Transition %d"), i + 1);
                     if (i == focusRoute)
                     {
                         ImGui::SetScrollHereY(.15f);
@@ -287,7 +288,7 @@ struct PhaseEditor
         {
             const auto& names = toy::kit::WeatherNames;
             int type = static_cast<int>(*phase.weather);
-            if (ImGui::Combo(Label("Weather type"), &type, names, IM_ARRAYSIZE(names)))
+            if (ImGui::Combo(Label("Weather type"), &type, toy::kit::gear::ChoiceText(names).data(), IM_ARRAYSIZE(names)))
             {
                 phase.weather = static_cast<toy::WeatherType>(type);
             }
@@ -338,16 +339,16 @@ struct PhaseEditor
         const auto& key = condition.key;
         const bool objective = condition.IsObjective();
         const bool known = objective ? std::ranges::find(objectives, key) != objectives.end() : keys.contains(key);
-        std::string preview = key.empty() ? "選択してください" : "未定義: " + key;
+        std::string preview = key.empty() ? Tr("Select an item") : Tr("Undefined: ") + key;
         if (known)
         {
-            preview = objective ? "Objective / " + key : keys.at(key) + " (" + key + ")";
+            preview = objective ? Tr("Objective / ") + key : keys.at(key) + " (" + key + ")";
         }
-        if (ImGui::BeginCombo("判定対象", preview.c_str()))
+        if (ImGui::BeginCombo(Label("Condition target"), preview.c_str()))
         {
             if (!keys.empty())
             {
-                ImGui::SeparatorText("進行キー");
+                ImGui::SeparatorText(Tr("Progress key"));
                 for (const auto& [id, label] : keys)
                 {
                     if (ImGui::Selectable((label + " (" + id + ")").c_str(), !objective && key == id))
@@ -362,7 +363,7 @@ struct PhaseEditor
             }
             if (!objectives.empty())
             {
-                ImGui::SeparatorText("Objective（現在のフェーズ）");
+                ImGui::SeparatorText(Tr("Objectives (current phase)"));
                 ImGui::PushID("objectives");
                 for (const auto& id : objectives)
                 {
@@ -378,7 +379,7 @@ struct PhaseEditor
         }
         if (!key.empty() && !known)
         {
-            toy::kit::gear::EventProblem("参照先がありません。選び直すか条件を削除してください。");
+            toy::kit::gear::EventProblem(Tr("Missing reference. Select another target or remove the condition."));
         }
     }
 
@@ -415,9 +416,13 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        const auto& names = toy::kit::kPhaseTypeNames;
+        auto names = toy::kit::kPhaseTypeNames;
+        for (auto& name : names)
+        {
+            name = Tr(std::string_view(name) == "Gameplay" ? "Gameplay##Phase" : name);
+        }
         int type = static_cast<int>(phase.type);
-        if (ImGui::Combo("フェーズの種類", &type, names.data(), static_cast<int>(names.size())))
+        if (ImGui::Combo(Label("Phase type"), &type, names.data(), static_cast<int>(names.size())))
         {
             phase.type = static_cast<toy::kit::PhaseType>(type);
         }
@@ -439,9 +444,9 @@ struct PhaseEditor
                 ImGui::InputText(Label("After cut ID (optional)"), &item.afterCut);
             }
             if (item.when.event == "Item.Collected" && !draft.placements.dropPools.empty() &&
-                ImGui::BeginCombo("ドロップ条件", "定義から設定"))
+                ImGui::BeginCombo(Label("Drop conditions"), Tr("Use a definition")))
             {
-                if (ImGui::Selectable("発生元を限定しない"))
+                if (ImGui::Selectable(Label("Any source")))
                 {
                     item.when.filter.erase("dropId");
                 }
@@ -461,35 +466,35 @@ struct PhaseEditor
             {
                 if (!item.conditions.empty())
                 {
-                    ImGui::Checkbox("いずれかを満たす（オフならすべて）", &item.matchAny);
+                    ImGui::Checkbox(Label("Match any condition (uncheck to require all)"), &item.matchAny);
                 }
                 const bool hasTargets = !registry.ProgressKeys().empty() || !objectives.empty();
-                Items(item.conditions, "progress", "進行条件", {}, [&](auto& condition)
+                Items(item.conditions, "progress", "Progress conditions", {}, [&](auto& condition)
                 {
                     ConditionTarget(registry, objectives, condition);
                     if (condition.IsObjective())
                     {
                         using Comparison = toy::kit::ProgressCondition::Comparison;
                         int state = condition.comparison == Comparison::Set ? 0 : 1;
-                        if (ImGui::Combo("達成状況", &state, "達成\0未達成\0"))
+                        if (ImGui::Combo(Label("Completion status"), &state, toy::kit::gear::Items("Complete\0Incomplete\0")))
                         {
                             condition.comparison = state == 0 ? Comparison::Set : Comparison::Unset;
                         }
                         return;
                     }
                     int op = static_cast<int>(condition.comparison);
-                    if (ImGui::Combo("比較", &op, "等しい\0等しくない\0以上\0以下\0オン\0オフ\0"))
+                    if (ImGui::Combo(Label("Comparison"), &op, toy::kit::gear::Items("Equal\0Not equal\0At least\0At most\0On\0Off\0")))
                     {
                         condition.comparison = static_cast<toy::kit::ProgressCondition::Comparison>(op);
                     }
                     if (op < static_cast<int>(toy::kit::ProgressCondition::Comparison::Set))
                     {
-                        ImGui::InputInt("値", &condition.value);
+                        ImGui::InputInt(Label("Value"), &condition.value);
                     }
                 }, hasTargets);
                 if (!hasTargets)
                 {
-                    ImGui::TextDisabled("進行キーまたはこのフェーズの Objective を定義してください。");
+                    ImGui::TextDisabled("%s", Tr("Define a progress key or an objective for this phase."));
                 }
                 if (item.conditions.empty())
                 {

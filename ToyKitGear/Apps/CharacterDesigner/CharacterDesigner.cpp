@@ -355,7 +355,7 @@ struct Workspace final : studio::assets::Editor
         newModel = create;
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
-        static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb"};
+        static const SDL_DialogFileFilter filter{Tr("Animated model"), "gltf;glb"};
         SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::DefinitionPaths::Models)).c_str(), false);
     }
 
@@ -857,7 +857,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::InputText(Label("Name"), &c.name);
         ImGui::SetItemTooltip("%s", Tr("Name shown on the name board."));
         using namespace toy::kit::character;
-        if (ImGui::BeginCombo(Label("Role"), RoleNames[static_cast<int>(c.role)]))
+        if (ImGui::BeginCombo(Label("Role"), Tr(RoleNames[static_cast<int>(c.role)])))
         {
             for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
@@ -865,7 +865,7 @@ struct Workspace final : studio::assets::Editor
                 {
                     continue;
                 }
-                if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role) || role == c.role)
+                if (!ImGui::Selectable(Label(RoleNames[static_cast<int>(role)]), role == c.role) || role == c.role)
                 {
                     continue;
                 }

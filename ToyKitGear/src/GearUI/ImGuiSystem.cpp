@@ -1,5 +1,6 @@
 #include "GearUI/Theme.h"
 #include "GearUI/Text.h"
+#include "GearUI/ShortcutTitle.h"
 #include "Engine/Core/StartupSettings.h"
 #include "Input/ToolShortcuts.h"
 #include "Utils/Log.h"
@@ -521,7 +522,7 @@ void ImGuiSystem::PrepareInput()
         if (mApp.UsesEditorWindow())
         {
             auto* focus = SDL_GetKeyboardFocus();
-            mMonitorWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), shortcut::Monitor.Title(),
+            mMonitorWindow = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), ShortcutTitle(shortcut::Monitor),
                                                             mPanelFallbackFont, true);
             if (!mMonitorWindow->ready)
             {
@@ -826,7 +827,7 @@ void ImGuiSystem::DrawEditorTools()
 void ImGuiSystem::RenderHelp()
 {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
-    if (ImGui::Begin(shortcut::Help.Title().c_str(), &mHelpOpen,
+    if (ImGui::Begin(ShortcutTitle(shortcut::Help).c_str(), &mHelpOpen,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         if (ImGui::IsWindowAppearing())
@@ -846,7 +847,7 @@ void ImGuiSystem::RenderHelp()
             rows[count++] = &binding;
         }
 
-        ImGui::TextDisabled("Click or Up/Down + Enter");
+        ImGui::TextDisabled("%s", Tr("Click an item or use Up/Down and press Enter"));
         ImGui::Separator();
         const bool focused = ImGui::IsWindowFocused();
         if (focused)
@@ -865,7 +866,7 @@ void ImGuiSystem::RenderHelp()
                 ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             }
             ImGui::SameLine(ImGui::CalcTextSize(shortcut::PhaseMonitor.name).x + ImGui::GetFontSize() * 2.f);
-            ImGui::TextUnformatted(binding.label);
+            ImGui::TextUnformatted(Tr(binding.label));
             if (clicked || (selected && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
                                          ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))))
             {
@@ -888,7 +889,7 @@ void ImGuiSystem::RenderVolume()
 {
     auto* audioSystem = mApp.GetAudioSystem();
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
-    if (ImGui::Begin(shortcut::Volume.Title().c_str(), &mVolumeOpen,
+    if (ImGui::Begin(ShortcutTitle(shortcut::Volume).c_str(), &mVolumeOpen,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         auto slider = [audioSystem](const char* label, float value, auto setter)
@@ -900,7 +901,7 @@ void ImGuiSystem::RenderVolume()
                 (audioSystem->*setter)(percent / 100.f);
             }
         };
-        slider("Master", audioSystem->GetMasterVolume(), &AudioSystem::SetMasterVolume);
+        slider(Label("Master"), audioSystem->GetMasterVolume(), &AudioSystem::SetMasterVolume);
         slider("BGM", audioSystem->GetMusicVolume(), &AudioSystem::SetMusicVolume);
     }
     ImGui::End();

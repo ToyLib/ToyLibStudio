@@ -197,7 +197,7 @@ struct Application::Workspace
         auto logical = library->Logical(selected);
         if (logical.empty())
         {
-            throw std::runtime_error("File is outside the configured asset folders.");
+            throw std::runtime_error(Tr("File is outside the configured asset folders."));
         }
         auto tool = library->Designer(selected);
         if (!tool.empty())
@@ -222,7 +222,7 @@ struct Application::Workspace
             {
                 if (!app.GetAudioSystem()->PlayMusic(toy::MusicLayer::Preview,mount,path))
                 {
-                    throw std::runtime_error("Cannot play OGG.");
+                    throw std::runtime_error(Tr("Cannot play OGG."));
                 }
             }
             else
@@ -231,7 +231,7 @@ struct Application::Workspace
                 audio->Play();
                 if (!audio->IsPlaying())
                 {
-                    throw std::runtime_error("Cannot play WAV.");
+                    throw std::runtime_error(Tr("Cannot play WAV."));
                 }
             }
         }
@@ -404,7 +404,7 @@ struct Application::Workspace
             }
             items.push_back(&item);
         }
-        ImGui::TextDisabled("%zu items",items.size());
+        ImGui::TextDisabled(Tr("Items: %zu"),items.size());
         ImGui::BeginChild("Tiles");
         const int columns = std::max(1,int(ImGui::GetContentRegionAvail().x / 128));
         const float width = std::max(48.f,ImGui::GetContentRegionAvail().x / columns - ImGui::GetStyle().ItemSpacing.x);
