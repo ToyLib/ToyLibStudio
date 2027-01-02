@@ -416,6 +416,8 @@ struct PhaseEditor
                 phase.weather = static_cast<toy::WeatherType>(type);
             }
         }
+        ImGui::DragFloat(Label("Weather fade seconds"), &phase.weatherFadeSec, .1f, 0.f, 0.f, "%.2f");
+        phase.weatherFadeSec = std::max(0.f, phase.weatherFadeSec);
         source("Time of day", phase.time, toy::kit::PhaseTime{});
         if (auto& time = phase.time)
         {

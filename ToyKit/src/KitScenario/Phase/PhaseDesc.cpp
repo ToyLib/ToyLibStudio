@@ -269,6 +269,10 @@ void PhaseDesc::Validate() const
         {
             throw std::invalid_argument("invalid BGM in " + id);
         }
+        if (!std::isfinite(phase.weatherFadeSec) || phase.weatherFadeSec < 0.f)
+        {
+            throw std::invalid_argument("invalid weather fade duration in " + id);
+        }
         if (phase.weather && static_cast<size_t>(*phase.weather) >= std::size(WeatherNames))
         {
             throw std::invalid_argument("invalid weather in " + id);

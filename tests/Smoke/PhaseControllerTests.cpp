@@ -6,6 +6,7 @@
 #include "KitScenario/Phase/PhaseController.h"
 #include "KitScene/Layout/SceneLayoutDocument.h"
 #include "TestSupport.h"
+#include <limits>
 
 using namespace toy::kit;
 
@@ -364,10 +365,25 @@ int main()
     doc.initial = "Evening";
     doc.phases["Evening"].time = PhaseTime{18,30,2.5f};
     doc.phases["Evening"].weather = toy::WeatherType::RAIN;
+    doc.phases["Evening"].weatherFadeSec = 2.5f;
+    doc.phases["Default"].weatherFadeSec = 10.f;
     doc.phases["Snow"].weather = toy::WeatherType::SNOW;
     doc.phases["Evening"].bgm = SceneAudioDesc{.mode = BGMMode::Stop};
     doc.phases["Snow"].bgm = SceneAudioDesc{};
     CHECK(ParsePhases(PhasesJson(doc)) == doc);
+    for (float seconds : {-1.f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()})
+    {
+        auto invalid = doc;
+        invalid.phases["Snow"].weatherFadeSec = seconds;
+        try
+        {
+            PhasesJson(invalid);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    }
     for (const auto invalid : {PhaseTime{24,0,0}, PhaseTime{12,60,0}, PhaseTime{12,0,-1}})
     {
         doc.phases["Evening"].time = invalid;
@@ -508,6 +524,9 @@ int main()
         R"({"spawners":{"BadID":"Active"}})",
         R"({"onExit":[{"type":"StartSpawner"}]})",
         R"({"weather":"UNKNOWN"})",
+        R"({"weatherFadeSec":-1})",
+        R"({"weatherFadeSec":"1"})",
+        R"({"weatherFadeSec":true})",
         R"({"bgm":{"mode":"Play"}})",
         R"({"bgm":{"mode":"Play","file":"BGM/song.ogg","volume":2}})",
         R"({"bgm":{"mode":"Unknown"}})",

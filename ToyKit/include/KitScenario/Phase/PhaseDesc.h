@@ -94,6 +94,8 @@ struct PhaseDefinition
     std::string ScenarioAfterCut(const std::string& cut) const;
     std::optional<PhaseTime> time;
     std::optional<WeatherType> weather;
+    // 入場時の天候変更とシーン標準への復帰に使う秒数。
+    float weatherFadeSec{};
     std::optional<SceneAudioDesc> bgm;
     std::optional<PhaseScreen> screen;
     void SetState(const std::string& id, SpawnerState state);

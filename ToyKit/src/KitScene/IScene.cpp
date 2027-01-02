@@ -230,8 +230,16 @@ void IScene::Init(const SceneContext& ctx)
 
             if (phase.weather || restoreWeather)
             {
-                mApp->GetEnvironmentSystem()->SetWeather(phase.weather.value_or(base.weather.type),
-                                                         base.weather.intensity);
+                auto* environment = mApp->GetEnvironmentSystem();
+                const auto target = phase.weather.value_or(base.weather.type);
+                if (previous)
+                {
+                    environment->TransitionWeather(target, base.weather.intensity, phase.weatherFadeSec);
+                }
+                else
+                {
+                    environment->SetWeather(target, base.weather.intensity);
+                }
             }
         }
         EmitSignal(Events::Phase::Entered, {{"sceneId",id},{"phaseId",after}});

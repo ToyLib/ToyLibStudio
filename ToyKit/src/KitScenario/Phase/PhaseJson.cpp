@@ -104,6 +104,10 @@ std::string PhasesJson(const PhaseDesc& document)
         {
             value["bgm"] = detail::EncodeSceneAudio(*phase.bgm, true);
         }
+        if (phase.weatherFadeSec > 0.f)
+        {
+            value["weatherFadeSec"] = phase.weatherFadeSec;
+        }
         if (phase.weather)
         {
             value["weather"] = WeatherNames[static_cast<size_t>(*phase.weather)];
@@ -173,7 +177,7 @@ PhaseDesc ParsePhases(const std::string& json)
     }
     for (const auto& [id, value] : phases.items())
     {
-        CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "bgm", "screen"});
+        CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "weatherFadeSec", "bgm", "screen"});
         auto& phase = document.phases[id];
         if (value.contains("screen"))
         {
@@ -196,6 +200,15 @@ PhaseDesc ParsePhases(const std::string& json)
         if (value.contains("bgm"))
         {
             phase.bgm = detail::DecodeSceneAudio(value.at("bgm"));
+        }
+        if (value.contains("weatherFadeSec"))
+        {
+            const auto& seconds = value.at("weatherFadeSec");
+            if (!seconds.is_number() || seconds < 0)
+            {
+                throw std::invalid_argument("invalid weather fade duration in " + id);
+            }
+            phase.weatherFadeSec = seconds.get<float>();
         }
         if (value.contains("weather"))
         {
