@@ -1,3 +1,4 @@
+#include "TerrainGuides.h"
 #include "KitCore/Project/DefinitionPaths.h"
 #include "KitWorld/Terrain/TerrainRuntime.h"
 #include "KitWorld/Terrain/TerrainDocument.h"
@@ -43,11 +44,12 @@ struct Workspace final : studio::assets::Editor
     gear::TerrainEditor editor;
     std::optional<gear::TerrainEditor::BrushPreview> brush;
     MeshComponent* preview{};
-    bool requestNew{}, rebuild{}, failed{}, wire{}, sea{}, slope{};
+    bool requestNew{}, rebuild{}, failed{};
+    TerrainGuides guides;
     bool geometryChanged{}, relief{true}, painting{}, orbiting{};
     float lightAngle{135.f};
     uint64_t nextPreview{};
-    float seaLevel{}, angle{35}, yaw{}, pitch{.75f}, distance{300};
+    float yaw{}, pitch{.75f}, distance{300};
     float dimensions[2]{200,200};
     int resolution{2};
     gear::ImGuiSystem::PanelHandle viewport, controls;
@@ -513,88 +515,6 @@ struct Workspace final : studio::assets::Editor
         ImGui::End();
     }
 
-    void DrawBrush(const studio::PreviewGuides& world, const gear::TerrainEditor::BrushPreview& cursor)
-    {
-        const auto& grid = document.desc.grid;
-        const float cells = float(grid.resolution-1);
-        const auto [x,z,r,color] = cursor;
-        auto surface = [&](float px, float pz) {
-            const float y = grid.SampleGrid((.5f+px/grid.width)*cells,(.5f-pz/grid.depth)*cells);
-            return Vector3(px,y,pz);
-        };
-        const float w = grid.width*.5f, d = grid.depth*.5f;
-        auto inside = [&](Vector3 p) {
-            return std::abs(p.x) <= w && std::abs(p.z) <= d;
-        };
-
-        // Sample more densely on large brushes to follow ridges between grid cells.
-        const int segments = std::clamp(int(8*r*cells/std::min(grid.width,grid.depth)),64,1024);
-        auto previous = surface(x+r,z);
-        for (int i = 1; i <= segments; ++i)
-        {
-            const float theta = Math::ToRadians(360.f*i/segments);
-            const auto point = surface(x+r*std::cos(theta),z+r*std::sin(theta));
-            if (inside(previous) && inside(point))
-            {
-                world.Line(previous,point,color);
-            }
-            previous = point;
-        }
-        const auto center = surface(x,z);
-        if (inside(center))
-        {
-            for (float arm : {-r*.18f,r*.18f})
-            {
-                world.Line(center,surface(std::clamp(x+arm,-w,w),z),color);
-                world.Line(center,surface(x,std::clamp(z+arm,-d,d)),color);
-            }
-        }
-    }
-
-    void Guides(const studio::PreviewGuides& world)
-    {
-        const auto& grid = document.desc.grid;
-        if (grid.heights.empty())
-        {
-            return;
-        }
-        const auto n = grid.resolution;
-        const unsigned step = std::max(1u,(n-1)/32);
-        if (wire || slope)
-        {
-            for (unsigned z = 0; z+step < n; z += step)
-            {
-                for (unsigned x = 0; x+step < n; x += step)
-                {
-                    const auto i = z*n+x;
-                    const auto a = grid.Point(i), b = grid.Point(i+step), c = grid.Point(i+n*step);
-                    const auto normal = Vector3::Normalize(Vector3::Cross(b-a,c-a));
-                    const bool steep = slope && normal.y < std::cos(Math::ToRadians(angle));
-                    if (!steep && !wire)
-                    {
-                        continue;
-                    }
-                    const auto color = steep ? IM_COL32(255,86,44,230) : IM_COL32(180,230,245,95);
-                    world.Line(a,b,color);
-                    world.Line(a,c,color);
-                    if (steep)
-                    {
-                        world.Line(b,c,color);
-                    }
-                }
-            }
-        }
-        if (sea)
-        {
-            for (int i = -8; i <= 8; ++i)
-            {
-                const float x = grid.width*i/16, z = grid.depth*i/16;
-                world.Line(Vector3(x,seaLevel,-grid.depth/2),Vector3(x,seaLevel,grid.depth/2),IM_COL32(55,170,255,160));
-                world.Line(Vector3(-grid.width/2,seaLevel,z),Vector3(grid.width/2,seaLevel,z),IM_COL32(55,170,255,160));
-            }
-        }
-    }
-
     void Viewport()
     {
         if (gear::ImGuiSystem::Get(app)->IsEditorHidden())
@@ -631,11 +551,11 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::SetItemTooltip("%s", Tr("Show slopes with a matte surface and stronger shading. Turn off to see the material."));
             ImGui::SameLine();
-            ImGui::Checkbox(Label("Wire grid"),&wire);
+            ImGui::Checkbox(Label("Wire grid"),&guides.wire);
             ImGui::SameLine();
-            ImGui::Checkbox(Label("Sea level"),&sea);
+            ImGui::Checkbox(Label("Sea level"),&guides.sea);
             ImGui::SameLine();
-            ImGui::Checkbox(Label("Slope"),&slope);
+            ImGui::Checkbox(Label("Slope"),&guides.slope);
             if (relief)
             {
                 ImGui::SetNextItemWidth(160);
@@ -644,13 +564,13 @@ struct Workspace final : studio::assets::Editor
                     UpdateLighting();
                 }
             }
-            if (sea)
+            if (guides.sea)
             {
-                ImGui::DragFloat(Label("Water Y"),&seaLevel,.1f);
+                ImGui::DragFloat(Label("Water Y"),&guides.seaLevel,.1f);
             }
-            if (slope)
+            if (guides.slope)
             {
-                ImGui::SliderFloat(Label("Angle"),&angle,0,90,"%.0f deg");
+                ImGui::SliderFloat(Label("Angle"),&guides.angle,0,90,"%.0f deg");
             }
             ImGui::TextDisabled("%s", Tr("Left drag: paint  /  Right drag: orbit  /  Scroll: zoom  /  Shift: reverse"));
             const auto area = ImGui::GetContentRegionAvail();
@@ -704,10 +624,10 @@ struct Workspace final : studio::assets::Editor
                     }
                 }
             }
-            Guides(world);
+            guides.Draw(world, document.desc.grid);
             if (cursor && !document.desc.grid.heights.empty())
             {
-                DrawBrush(world,*cursor);
+                guides.DrawBrush(world, document.desc.grid, *cursor);
             }
         }
         ImGui::End();
