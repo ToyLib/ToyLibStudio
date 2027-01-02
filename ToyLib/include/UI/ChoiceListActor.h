@@ -24,7 +24,7 @@ class TextFont;
 //
 // 操作
 //  - 上下：DPadUp / DPadDown（W / S も可）
-//  - 決定：A    キャンセル：B（Desc.allowCancel が true のとき）
+//  - 決定：Confirm    キャンセル：Cancel（Desc.allowCancel が true のとき）
 //==============================================================
 class ChoiceListActor : public UIScreen
 {
@@ -61,7 +61,8 @@ public:
         // ----------------------------
         // 操作
         // ----------------------------
-        bool allowCancel{true};   // B でキャンセル
+        bool showFirstItemConfirmLabel{}; // 先頭項目に決定キーを表示する
+        bool allowCancel{true};   // Cancel でキャンセル
         bool wrap{true};   // 端で反対側へ回り込む
         bool pauseGame{};  // 開いている間ゲームを止める
 
@@ -125,6 +126,7 @@ private:
     void MoveCursor(int delta);
 
     void SetVisible(bool visible);
+    void RefreshConfirmLabel();
     void RefreshItemColors();
     UILayout ComputeLayout() const;
 

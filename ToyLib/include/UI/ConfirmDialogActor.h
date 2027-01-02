@@ -23,7 +23,7 @@ class TextFont;
 //
 // 操作
 //  - 選択：左右（上下・A / D キーも可）
-//  - 決定：A    キャンセル：B（= いいえ。Desc.allowCancel が true のとき）
+//  - 決定：Confirm    キャンセル：Cancel（= いいえ。Desc.allowCancel が true のとき）
 //==============================================================
 class ConfirmDialogActor : public UIScreen
 {
@@ -68,7 +68,7 @@ public:
         // ----------------------------
         // 操作
         // ----------------------------
-        bool allowCancel{true};   // B で「いいえ」
+        bool allowCancel{true};   // Cancel で「いいえ」
         bool pauseGame{};  // 開いている間ゲームを止める
 
         static UIFrameStyle DefaultFrame()

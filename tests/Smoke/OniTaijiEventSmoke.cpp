@@ -459,7 +459,7 @@ int main(int argc, char** argv)
             step();
         }
     };
-    auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::Confirm})); step(); };
     struct Probe : Prefab { using Prefab::FromActor; };
     // 距離フェード前の表示状態を調べる。カメラが遠いだけでは非表示とみなさない。
     const auto checkHeroBoard = [&](bool visible)
@@ -520,7 +520,7 @@ int main(int argc, char** argv)
             {
                 hero->WalkToward(targets.front().Resolve()->GetPosition(), 6.f, stepTime);
             }
-            const auto key = i % 90 == 0 ? toy::Button::DPadLeft : toy::Button::B;
+            const auto key = i % 90 == 0 ? toy::Button::DPadLeft : toy::Button::East;
             step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
         }
     };
@@ -643,7 +643,7 @@ int main(int argc, char** argv)
         {
             step();
         }
-        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
         step();
         CHECK(island->Phases().Current() == "IslandAltarMercyChoice" && motion->GetNormalizedTime() == held);
         confirm();
@@ -1219,7 +1219,7 @@ int main(int argc, char** argv)
         confirm();
         advance(36);
         CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalChoice");
-        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
         CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalChoice");
         confirm();
         advance(8);
@@ -2439,7 +2439,7 @@ int main(int argc, char** argv)
     };
     if (mode == "--dawn" || mode == "--coast-combat")
     {
-        openTitle(toy::Button::A, 2);
+        openTitle(toy::Button::Confirm, 2);
         ready();
         auto* dawn = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
         CHECK(dawn && !dawn->LayoutBlocked() && dawn->Phases().Current() == "VillageDawn");
@@ -2562,7 +2562,7 @@ int main(int argc, char** argv)
                 if (mode == "--coast-combat" && frame % 6 == 0)
                 {
                     const auto key = frame % 90 == 0 ? toy::Button::DPadLeft :
-                        frame % 18 == 0 ? toy::Button::Y : toy::Button::B;
+                        frame % 18 == 0 ? toy::Button::North : toy::Button::East;
                     step(toy::InputState::FromPressed({toy::Button::L2, key}));
                 }
                 else
@@ -2614,7 +2614,7 @@ int main(int argc, char** argv)
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
         checkHeroBoard(true);
         CHECK(coast->Hud().Text("Objective")->GetText().find("舟を調べる") != std::string::npos);
-        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
         CHECK(coast->Phases().Current() == "ShoreClear");
         if (mode == "--dawn")
         {
@@ -2841,7 +2841,7 @@ int main(int argc, char** argv)
                     hero->WalkToward(targets.front().Resolve()->GetPosition(), 6.f, stepTime);
                 }
                 const auto key = i % 90 == 0 ? toy::Button::DPadLeft :
-                    i % 18 == 0 ? toy::Button::Y : toy::Button::B;
+                    i % 18 == 0 ? toy::Button::North : toy::Button::East;
                 step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
             }
         }
@@ -2881,7 +2881,7 @@ int main(int argc, char** argv)
         confirm();
         CHECK(island->Phases().Current() == "IslandAltarTruth" && visible("AltarBonds"));
         const auto rescue = altar + Vector3(0, 0, 3.5f);
-        approach(rescue, [&] { return island->Hud().Text("Objective")->GetText().starts_with("A"); });
+        approach(rescue, [&] { return island->Hud().Text("Objective")->GetText().starts_with(app.GetInputSystem()->ButtonLabel(toy::InputAction::Confirm)); });
         confirm();
         CHECK(island->Phases().Current() == "IslandAltarRupture" && !island->AllowsPause());
         CHECK(app.GetCameraManager()->HasTemporaryView() && !hero->Gravity()->IsTickEnabled());
@@ -3339,7 +3339,7 @@ int main(int argc, char** argv)
                     hero->WalkToward(rival->GetPosition(), 6.f, stepTime);
                 }
                 const bool inRange = GetDistanceXZ(*hero, rival->GetPosition()) < 1.8f;
-                step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
+                step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::East}) : toy::InputState{});
             }
             CHECK(landed);
         }
@@ -3400,7 +3400,7 @@ int main(int argc, char** argv)
     }
     if (invalidVillage)
     {
-        openTitle(toy::Button::A, 1);
+        openTitle(toy::Button::Confirm, 1);
         for (int i = 0; i < 300 && !(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Title"); ++i)
         {
             step();
@@ -3416,7 +3416,7 @@ int main(int argc, char** argv)
     if (liveCombat || mode == "--village" || mode == "--village-reverse" ||
         mode == "--village-field-last" || mode == "--village-snow-last")
     {
-        openTitle(toy::Button::A, 1);
+        openTitle(toy::Button::Confirm, 1);
         ready();
         auto* village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
         CHECK(flow.CurrentRegisteredID() == "Village" && village && !village->LayoutBlocked());
@@ -3893,7 +3893,7 @@ int main(int argc, char** argv)
         bool playerAttack{};
         for (int i = 0; i < 60 && !playerAttack; ++i)
         {
-            step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+            step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::East}));
             playerAttack = hero->IsAttacking();
         }
         CHECK(playerAttack);
@@ -3902,7 +3902,7 @@ int main(int argc, char** argv)
         {
             if (i % 12 == 0)
             {
-                step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
+                step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::North}));
             }
             else
             {
@@ -4156,7 +4156,7 @@ int main(int argc, char** argv)
                     {
                         CHECK(app.Progress().GrandmotherFound() && scene->Phases().Current() == "GrandmotherFound");
                         scene->Hud().UpdateValues();
-                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋十字←") != std::string::npos);
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("LeftShift＋J") != std::string::npos);
                         auto* player = scene->PartyMembers().front().Resolve();
                         const auto near = player->GetPosition();
                         player->SetPosition(Vector3(0, 0, 0));
@@ -4191,7 +4191,7 @@ int main(int argc, char** argv)
                     {
                         CHECK(scene->Phases().Current() == "GrandmotherHealed");
                         scene->Hud().UpdateValues();
-                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋十字↑") != std::string::npos);
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("LeftShift＋I") != std::string::npos);
                         step(toy::InputState::FromPressed({toy::Button::DPadUp}));
                         CHECK(!app.GetCameraManager()->HasTemporaryView());
                         usePower(toy::Button::DPadUp);
@@ -4258,16 +4258,16 @@ int main(int argc, char** argv)
                         fighter->SetInt("hp", 50);
                         if (mode == "--village")
                         {
-                            pressMenu(toy::Button::Y);
+                            pressMenu(toy::Button::North);
                             pressMenu(toy::Button::DPadDown);
-                            pressMenu(toy::Button::A);
-                            pressMenu(toy::Button::A);
+                            pressMenu(toy::Button::Confirm);
+                            pressMenu(toy::Button::Confirm);
                             auto* targets = dynamic_cast<DetailListActor*>(ui->GetTop());
                             CHECK(targets && scene->IsMenuOpen("PartyTarget") && targets->Entries().size() == 2);
                             CHECK(targets->Entries()[0].label == "桃太郎" && targets->Entries()[1].label == "犬丸");
-                            pressMenu(toy::Button::B);
-                            pressMenu(toy::Button::B);
-                            pressMenu(toy::Button::B);
+                            pressMenu(toy::Button::Cancel);
+                            pressMenu(toy::Button::Cancel);
+                            pressMenu(toy::Button::Cancel);
                         }
                         usePower(toy::Button::DPadLeft);
                         CHECK(fighter->GetStatus()->hp == 90);
@@ -4285,7 +4285,7 @@ int main(int argc, char** argv)
                             {
                                 if (i % 6 == 0)
                                 {
-                                    usePower(i % 18 == 0 ? toy::Button::Y : toy::Button::B);
+                                    usePower(i % 18 == 0 ? toy::Button::North : toy::Button::East);
                                 }
                                 else
                                 {
@@ -4380,7 +4380,7 @@ int main(int argc, char** argv)
                                             pursue(*player, targets.front().Resolve()->GetPosition());
                                         }
                                         usePower(frame % 90 == 0 ? toy::Button::DPadLeft :
-                                            (frame % 18 == 0 ? toy::Button::Y : toy::Button::B));
+                                            (frame % 18 == 0 ? toy::Button::North : toy::Button::East));
                                     }
                                     else
                                     {
@@ -4497,7 +4497,7 @@ int main(int argc, char** argv)
                                 {
                                     pursue(*player, enemies().front().Resolve()->GetPosition());
                                     usePower(frame % 90 == 0 ? toy::Button::DPadLeft :
-                                        (frame % 18 == 0 ? toy::Button::Y : toy::Button::B));
+                                        (frame % 18 == 0 ? toy::Button::North : toy::Button::East));
                                 }
                                 else
                                 {
@@ -4561,7 +4561,7 @@ int main(int argc, char** argv)
                                 {
                                     pursue(*hero, enemies().front().Resolve()->GetPosition());
                                     usePower(i % 90 == 0 ? toy::Button::DPadLeft :
-                                        (i % 18 == 0 ? toy::Button::Y : toy::Button::B));
+                                        (i % 18 == 0 ? toy::Button::North : toy::Button::East));
                                 }
                                 else
                                 {
@@ -4764,13 +4764,13 @@ int main(int argc, char** argv)
         std::cout << "Village homecoming and river passed" << std::endl;
         return 0;
     }
-    openTitle(toy::Button::A, 3);
+    openTitle(toy::Button::Confirm, 3);
     CHECK(title->IsMenuOpen("LoadEntry"));
     auto* load = dynamic_cast<DetailListActor*>(ui->GetTop());
     CHECK(load && load->Entries().size() == 1 && load->Entries().front().id == "entry");
-    pressMenu(toy::Button::B);
-    pressMenu(toy::Button::B);
-    openTitle(toy::Button::A, 4);
+    pressMenu(toy::Button::Cancel);
+    pressMenu(toy::Button::Cancel);
+    openTitle(toy::Button::Confirm, 4);
     CHECK(flow.IsSceneReady() && flow.CurrentScene() == title);
     openTitle(toy::Button::Start, 0);
     ready();
@@ -4869,19 +4869,19 @@ int main(int argc, char** argv)
         auto* scene = flow.CurrentScene();
         CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PartyMembers", "PlayerInventory", "PlayerMagic", "SaveEntry"}));
         auto press = [&](toy::Button b) { step(toy::InputState::FromPressed({b})); step(); };
-        press(toy::Button::Y);
+        press(toy::Button::North);
         CHECK(scene->IsMenuOpen("MainMenu") && ui->IsGamePaused());
         auto* parent = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
         CHECK(parent && parent->GetItemCount() == 4);
         parent->SetSelectedIndex(2);
-        press(toy::Button::A);
+        press(toy::Button::Confirm);
         auto* save = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(save && scene->IsMenuOpen("SaveEntry") && save->Entries().size() == 1);
         CHECK(save->Entries().front().id == "entry");
-        press(toy::Button::B);
+        press(toy::Button::Cancel);
         CHECK(ui->GetTop() == parent);
         parent->SetSelectedIndex(0);
-        press(toy::Button::A);
+        press(toy::Button::Confirm);
         auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(list && scene->IsMenuOpen("Inventory") && ui->IsGamePaused());
         const auto& entries = list->Entries();
@@ -4892,11 +4892,11 @@ int main(int argc, char** argv)
             CHECK(entries[0].value == "× " + std::to_string(count));
             CHECK(!entries[0].description.empty() && !entries[0].icon.empty());
         }
-        if (entries.empty() || !entries.front().enabled) press(toy::Button::A);
+        if (entries.empty() || !entries.front().enabled) press(toy::Button::Confirm);
         CHECK(ui->GetTop() == list && app.Items().Count("Peach") == count);
-        press(toy::Button::B);
+        press(toy::Button::Cancel);
         CHECK(ui->GetTop() == parent && parent->GetSelectedIndex() == 0 && ui->IsGamePaused());
-        press(toy::Button::B);
+        press(toy::Button::Cancel);
         CHECK(!scene->IsMenuOpen("MainMenu") && !ui->IsGamePaused());
     };
     checkInventory(0);
@@ -5518,7 +5518,7 @@ int main(int argc, char** argv)
                     if (attempt == 2 && i % 60 == 5)
                     {
                         CHECK(app.GetRenderer()->WorldToScreen(enemy->GetBodyCollider()->GetCenterPosition()).visible);
-                        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
+                        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::North}));
                     }
                     else
                     {
@@ -5704,12 +5704,12 @@ int main(int argc, char** argv)
     ally->SetInt("hp", 70);
     returned->Hud().UpdateValues();
     CHECK(returned->Hud().Gauge("InumaruHP")->Ratio() == .7f);
-    pressMenu(toy::Button::Y);
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::North);
+    pressMenu(toy::Button::Confirm);
     auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
     CHECK(list && list->Entries().size() == 1 && !list->Entries().front().enabled);
     auto targets = [&] {
-        pressMenu(toy::Button::A);
+        pressMenu(toy::Button::Confirm);
         auto* page = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(page && returned->IsMenuOpen("PartyTarget") && page->Entries().size() == 2);
         CHECK(page->Entries()[0].label == "桃太郎" && page->Entries()[1].label == "犬丸");
@@ -5730,10 +5730,10 @@ int main(int argc, char** argv)
         return count;
     };
     CHECK(list->Entries().front().disabledReason == "今は使えません。");
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::Confirm);
     CHECK(ui->GetTop() == list && !returned->IsMenuOpen("PartyTarget"));
-    pressMenu(toy::Button::B);
-    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::Cancel);
+    pressMenu(toy::Button::Cancel);
     CHECK(!ui->IsGamePaused() && recoveryCount() == 0);
     CHECK(app.Items().Count("Peach") == snowPeaches && ally->GetStatus()->hp == 70);
     CHECK(itemTargets.empty() && counts.empty());
@@ -5747,9 +5747,9 @@ int main(int argc, char** argv)
         ++spells;
     });
     auto openMagic = [&] {
-        pressMenu(toy::Button::Y);
+        pressMenu(toy::Button::North);
         pressMenu(toy::Button::DPadDown);
-        pressMenu(toy::Button::A);
+        pressMenu(toy::Button::Confirm);
         auto* magic = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(magic && returned->IsMenuOpen("Magic") && magic->Entries().size() == 2);
         CHECK(magic->Entries()[0].label == "回復" && magic->Entries()[1].label == "火球");
@@ -5757,52 +5757,52 @@ int main(int argc, char** argv)
     };
     auto* magic = openMagic();
     CHECK(!magic->Entries()[0].enabled && !magic->Entries()[0].disabledReason.empty());
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::Confirm);
     CHECK(ui->GetTop() == magic);
-    pressMenu(toy::Button::B);
-    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::Cancel);
+    pressMenu(toy::Button::Cancel);
     ally->SetInt("hp", 45);
     magic = openMagic();
     CHECK(magic->Entries()[0].enabled && magic->Entries()[0].value == "MP 25");
     CHECK(magic->Status() == "MP 100 / 100");
     pressMenu(toy::Button::DPadDown);
     CHECK(!magic->Entries()[1].enabled && !magic->Entries()[1].disabledReason.empty());
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::Confirm);
     CHECK(ui->GetTop() == magic && magic->SelectedIndex() == 1);
     pressMenu(toy::Button::DPadUp);
     auto* choice = targets();
     CHECK(!choice->Entries()[0].enabled && choice->Entries()[1].enabled);
     pressMenu(toy::Button::DPadDown);
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::Confirm);
     CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
-    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::Cancel);
     CHECK(ui->GetTop() == choice && ally->GetStatus()->hp == 45 && magic->Status() == "MP 100 / 100");
-    pressMenu(toy::Button::A);
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::Confirm);
+    pressMenu(toy::Button::Confirm);
     CHECK(ui->GetTop() == magic && ui->IsGamePaused() && ally->GetStatus()->hp == 75 && body->GetStatus()->hp == 100);
     CHECK(magic->Status() == "MP 75 / 100" && magic->SelectedIndex() == 0 && !magic->Feedback().empty());
     CHECK(!magic->Entries()[0].enabled && magic->Entries()[0].disabledReason.find("再使用") != std::string::npos);
     for (int i = 0; i < 100; ++i) step();
-    pressMenu(toy::Button::A);
+    pressMenu(toy::Button::Confirm);
     CHECK(ui->GetTop() == magic && returned->Hud().Gauge("PlayerHP")->Ratio() == 1.f);
     CHECK(returned->Hud().Gauge("PlayerMP")->Ratio() == .75f);
     CHECK(returned->Hud().Gauge("MagicCooldown")->Ratio() == 0.f);
-    pressMenu(toy::Button::B);
-    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::Cancel);
+    pressMenu(toy::Button::Cancel);
     CHECK(recoveryCount() == 1 && ally->GetStatus()->hp == 75);
     CHECK(spells == 1 && !ui->IsGamePaused() && app.Items().Count("Peach") == snowPeaches);
-    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
     CHECK(!body->IsAttacking() && returned->Hud().Gauge("MagicCooldown")->Ratio() > 0.f);
     for (int i = 0; i < 82; ++i) step();
     CHECK(recoveryCount() == 0 && body->GetStatus()->hp == 100);
     const auto beforeCast = body->Resource("MP").lock()->pool.Value();
-    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
     CHECK(!body->IsAttacking() && body->Resource("MP").lock()->pool.Value() >= beforeCast);
     CHECK(returned->Hud().Gauge("MagicCooldown")->Ratio() == 1.f && recoveryCount() == 0);
     magic = openMagic();
     CHECK(magic->Entries()[0].enabled);
-    pressMenu(toy::Button::B);
-    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::Cancel);
+    pressMenu(toy::Button::Cancel);
     body->ReceiveHit({{"damage", 10000}});
     retryStage();
     CHECK(app.Items().Count("Peach") == snowPeaches);

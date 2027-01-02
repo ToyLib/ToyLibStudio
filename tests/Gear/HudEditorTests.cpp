@@ -149,7 +149,8 @@ void OniTaijiHudSettings()
     CHECK(ParseHudLayout(HudLayoutJson(title)) == title);
     auto directions = title;
     directions.slots.at(0).menu->buttons = {toy::Button::LeftStickUp, toy::Button::RightStickLeft,
-                                           toy::Button::DPadRight, toy::Button::L3, toy::Button::R3};
+                                           toy::Button::DPadRight, toy::Button::L3, toy::Button::R3,
+                                           toy::Button::Confirm, toy::Button::Cancel};
     CHECK(ParseHudLayout(HudLayoutJson(directions)) == directions);
     auto& menu = title.slots.at(0).menu.value();
     MenuDocument saved{game_entry::ProjectData(game)};

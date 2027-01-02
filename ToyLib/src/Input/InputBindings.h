@@ -7,7 +7,6 @@ namespace toy::detail {
 
 struct ButtonBinding
 {
-    std::string label; // 設定で最初に有効なキーとパッドの表示名
     std::vector<Key>      Keyboard; // キーボード
     std::vector<PadButton> Gamepad;  // パッドボタン (SDL3 Gamepad)
 };
@@ -19,12 +18,13 @@ public:
     bool Load(const std::string& defaultPath, const std::string& userPath);
     bool Configure(const nlohmann::json& root);
     void Apply(InputState& state) const;
-    const std::string& Label(Button button) const
-    {
-        return mButtonBindings.at(static_cast<size_t>(button)).label;
-    }
+    std::string Label(Button button, const InputState& state) const;
+    std::string GamepadLabel(PadButton position, const GamepadState& pad) const;
+    std::string GamepadLabel(Button button, const GamepadState& pad) const;
 
 private:
+    enum class Layout { Auto, Nintendo, Xbox, Sony };
+    Layout mLayout{};
     bool Down(const InputState& state, Button button) const;
     std::array<ButtonBinding, static_cast<size_t>(Button::Count)> mButtonBindings;
 };

@@ -159,7 +159,7 @@ void RiverScene::ProcessInput(const toy::InputState& input)
             return;
         }
         ProcessPlayerInput(input, phase == "RiverMorningPeach" &&
-            input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2));
+            input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2));
         return;
     }
     if (phase != "Approach" && phase != "MarkedPeach" && phase != "AfterMemory")

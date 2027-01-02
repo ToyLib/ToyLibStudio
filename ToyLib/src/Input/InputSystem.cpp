@@ -31,6 +31,16 @@ const InputState& InputPreview::Sample()
     return mState;
 }
 
+std::string InputPreview::GamepadLabel(PadButton position) const
+{
+    return mBindings->GamepadLabel(position, mState.Gamepad);
+}
+
+std::string InputPreview::GamepadLabel(InputAction action) const
+{
+    return mBindings->GamepadLabel(ActionButton(action), mState.Gamepad);
+}
+
 void InputState::UpdateButtons(ButtonValues values)
 {
     // 同じ軸の逆方向は相殺し、実スティックの操作中は両軸とも実機を優先する。
@@ -82,7 +92,12 @@ bool InputSystem::LoadButtonConfig(const std::string& defaults, const std::strin
 
 std::string InputSystem::ButtonLabel(Button button) const
 {
-    return mBindings->Label(button);
+    return mBindings->Label(button, mState);
+}
+
+std::string InputSystem::GamepadLabel(Button button) const
+{
+    return mBindings->GamepadLabel(button, mState.Gamepad);
 }
 
 void InputSystem::SetTextInputMode(bool enabled)

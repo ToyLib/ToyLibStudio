@@ -335,7 +335,7 @@ class LuaStateBehavior final : public Behavior
         lua_pushboolean(L, Get(L).context->Cancel(luaL_checkinteger(L, 2)));
         return 1;
     }
-    template<auto query>
+    template<bool pressed>
     static int ButtonQuery(lua_State* L)
     {
         static const auto names = [] {
@@ -348,7 +348,7 @@ class LuaStateBehavior final : public Behavior
         }();
         const auto* input = Get(L, 1, InputType).input;
         const auto button = Button(luaL_checkoption(L, 2, nullptr, names.data()));
-        lua_pushboolean(L, (input->*query)(button));
+        lua_pushboolean(L, pressed ? input->Pressed(button) : input->Down(button));
         return 1;
     }
     static int PushNumber(lua_State* L, std::optional<float> value)
@@ -663,8 +663,8 @@ public:
             return result;
         }();
         static const luaL_Reg inputs[]{
-            {"pressed", LuaCallback<ButtonQuery<&InputState::Pressed>>},
-            {"down", LuaCallback<ButtonQuery<&InputState::Down>>},
+            {"pressed", LuaCallback<ButtonQuery<true>>},
+            {"down", LuaCallback<ButtonQuery<false>>},
             {nullptr, nullptr}};
         Register(L, ContextType, methods.data());
         Register(L, InputType, inputs);

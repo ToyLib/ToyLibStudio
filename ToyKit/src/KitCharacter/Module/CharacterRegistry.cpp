@@ -165,11 +165,11 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             void Input(BehaviorContext& ctx, const InputState& input) override
             {
                 ctx.Request("ToyKit.Move", &input);
-                if (input.Pressed(Button::A))
+                if (input.Pressed(Button::South))
                 {
                     ctx.Request("ToyKit.Jump");
                 }
-                if (input.Pressed(Button::B))
+                if (input.Pressed(Button::East))
                 {
                     ctx.Request("ToyKit.ReleaseTarget");
                 }

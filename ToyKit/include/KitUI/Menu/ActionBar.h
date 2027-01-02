@@ -2,6 +2,7 @@
 
 #include "KitCharacter/CharacterRuntime.h"
 #include "Asset/AssetManager.h"
+#include "Engine/Core/Application.h"
 #include "Asset/Material/Texture.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include <cmath>
@@ -17,7 +18,6 @@ struct ActionSlotState
 struct ActionSlot
 {
     Button button{};
-    std::string key;
     std::string label;
     std::string icon;
     Vector3 color;
@@ -30,7 +30,7 @@ class ActionBar final : public toy::Actor
 public:
     ActionBar(toy::Application* app, std::shared_ptr<toy::TextFont> font,
                std::shared_ptr<toy::TextFont> small, const runtime::CharacterRuntime* player,
-              const std::array<ActionSlot, 8>& slots, Button modifier = Button::L2, const char* caption = "L2")
+              const std::array<ActionSlot, 8>& slots, Button modifier = Button::L2)
         : Actor(app), mSlots(slots), mModifier(modifier)
     {
         auto* assets = app->GetAssetManager();
@@ -84,10 +84,10 @@ public:
             }
             tile.label = text(tile.icon ? small : font, x, y + (tile.icon ? 12 : 0), "");
             picture(disc, 94, x + 19, y - 17, 21, 21)->SetColor(Vector3{.06f, .06f, .11f});
-            tile.key = text(small, x + 19, y - 17, slot.key.c_str());
+            tile.key = text(small, x + 19, y - 17, "");
         }
         mTrigger = picture(disc, 90, 0, 0, 58, 34);
-        mCaption = text(font, 0, 0, caption);
+        mCaption = text(font, 0, 0, "");
         Show(false);
     }
 
@@ -118,6 +118,10 @@ public:
     {
         const Vector3 gold{1.f, .81f, .39f};
         const Vector3 ink{.07f, .08f, .14f};
+        const auto* input = GetApp()->GetInputSystem();
+        const auto caption = input->ButtonLabel(mModifier);
+        mCaption->SetText(caption);
+        mCaption->SetScale(caption.size() > 5 ? .55f : 1.f, 1.f);
         mTrigger->SetColor(mHeld ? gold : ink);
         mCaption->SetColor(mHeld ? ink : gold);
         for (size_t i = 0; i < mTiles.size(); ++i)
@@ -132,6 +136,7 @@ public:
             tile.face->SetColor(selected ? gold : assigned && !cooling ? mSlots[i].color : ink);
             tile.face->SetAlpha(alpha);
             tile.rim->SetAlpha(alpha);
+            tile.key->SetText(input->ButtonLabel(mSlots[i].button));
             tile.key->SetColor(assigned ? gold : Vector3(.62f, .62f, .65f));
             if (tile.icon)
             {

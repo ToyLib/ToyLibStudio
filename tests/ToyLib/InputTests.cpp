@@ -49,10 +49,14 @@ void RunInputTests()
     CHECK(keys.Keyboard.Released(Key::Space) && initial.Keyboard.Pressed(Key::Space));
     raw[SDL_SCANCODE_ESCAPE] = true;
     devices.SampleKeyboard(keys, raw, {});
+    detail::InputBindings actions;
+    CHECK(actions.Configure({{"buttons", {{"Cancel", {{"keyboard", {"Escape"}}}}}}}));
+    actions.Apply(keys);
     UIInput cancel;
     cancel.Read(keys);
     CHECK(cancel.Cancel());
     devices.SampleKeyboard(keys, raw, {});
+    actions.Apply(keys);
     cancel.Read(keys);
     CHECK(!cancel.Cancel());
     raw[SDL_SCANCODE_ESCAPE] = false;
@@ -82,6 +86,22 @@ void RunInputTests()
     detail::InputBindings bindings;
     CHECK(bindings.Load(defaults.string(), user));
     CHECK(std::filesystem::exists(user));
+    CHECK(std::string(InputName(Button::South)) == "South");
+    CHECK(std::string(InputName(Button::East)) == "East");
+    CHECK(std::string(InputName(Button::West)) == "West");
+    CHECK(std::string(InputName(Button::North)) == "North");
+    std::ofstream(user) << R"({"buttonLayout":"Nintendo"})";
+    CHECK(system.LoadButtonConfig(defaults.string(), user));
+    CHECK(system.GamepadLabel(Button::South) == "B" && system.GamepadLabel(Button::East) == "A");
+    CHECK(system.GamepadLabel(Button::West) == "Y" && system.GamepadLabel(Button::North) == "X");
+    CHECK(system.GamepadLabel(InputAction::Confirm) == "A" && system.GamepadLabel(InputAction::Cancel) == "B");
+    CHECK(system.ButtonLabel(Button::East) == "X");
+    std::ofstream(user) << R"({"buttonLayout":"Xbox"})";
+    CHECK(system.LoadButtonConfig(defaults.string(), user));
+    CHECK(system.GamepadLabel(Button::South) == "A" && system.GamepadLabel(Button::East) == "B");
+    CHECK(system.GamepadLabel(Button::West) == "X" && system.GamepadLabel(Button::North) == "Y");
+    CHECK(system.GamepadLabel(InputAction::Confirm) == "B" && system.GamepadLabel(InputAction::Cancel) == "A");
+    std::ofstream(user) << R"({"buttonLayout":"Auto"})";
     CHECK(system.LoadButtonConfig(defaults.string(), user));
     CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK, true));
     CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK, true));
@@ -94,7 +114,7 @@ void RunInputTests()
     SDL_UpdateJoysticks();
     router.Update();
     CHECK(state.Released(Button::L3) && state.Released(Button::R3));
-    CHECK(bindings.Label(Button::L3) == "LeftCtrl / LeftStick" && bindings.Label(Button::R3) == "RightCtrl / RightStick");
+    CHECK(bindings.Label(Button::L3, keys) == "LeftCtrl" && bindings.Label(Button::R3, keys) == "RightCtrl");
     InputState keyboard;
     const auto sample = [&](std::initializer_list<SDL_Scancode> codes)
     {
@@ -106,6 +126,10 @@ void RunInputTests()
         devices.SampleKeyboard(keyboard, pressed, {});
         bindings.Apply(keyboard);
     };
+    sample({SDL_SCANCODE_Z});
+    CHECK(keyboard.Pressed(InputAction::Confirm) && !keyboard.UsingGamepad());
+    sample({SDL_SCANCODE_X});
+    CHECK(keyboard.Released(InputAction::Confirm) && keyboard.Pressed(InputAction::Cancel));
     sample({SDL_SCANCODE_LCTRL});
     CHECK(keyboard.Pressed(Button::L3) && !keyboard.Down(Button::R3));
     sample({SDL_SCANCODE_RCTRL});
@@ -134,7 +158,7 @@ void RunInputTests()
     CHECK(keyboard.Pressed(Button::DPadUp) && keyboard.LeftStick().LengthSq() == 0.f);
 
     const auto config = (dir / "input.json").string();
-    std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]},"DPadDown":{"gamepad":["DPadDown"]}}})";
+    std::ofstream(config) << R"({"buttons":{"Confirm":{"keyboard":["V"],"gamepad":["South"]},"South":{"gamepad":["South","East"]},"DPadDown":{"gamepad":["DPadDown"]}}})";
     CHECK(system.LoadButtonConfig(config, (dir / "override.json").string()));
     std::filesystem::remove_all(dir);
 
@@ -178,24 +202,28 @@ void RunInputTests()
     frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
     frame(0, true);
     CHECK(state.Gamepad.Name() == desc.name);
-    CHECK(state.Pressed(Button::A));
+    CHECK(state.Pressed(Button::South));
+    CHECK(state.UsingGamepad());
+    CHECK(system.ButtonLabel(InputAction::Confirm) == state.Gamepad.Label(PadButton::South));
     UIInput ui;
+    ui.Read(InputState::FromPressed({Button::South, Button::East}));
+    CHECK(!ui.Confirm() && !ui.Cancel());
     ui.Read(state);
     CHECK(ui.Confirm() && !ui.Cancel());
     const auto captured = state;
     router.BeginFrame();
     const auto& tools = router.Update({.auxiliary = true});
-    CHECK(!tools.Down(Button::A) && !tools.Gamepad.Down(PadButton::South));
+    CHECK(!tools.Down(Button::South) && !tools.Gamepad.Down(PadButton::South));
     CHECK(system.Capture().keyboard && system.Capture().mouse && state.Gamepad.Down(PadButton::South));
     frame(1, true);
-    CHECK(!state.Pressed(Button::A) && state.Down(Button::A));
+    CHECK(!state.Pressed(Button::South) && state.Down(Button::South));
     ui.Read(state);
     CHECK(!ui.Confirm());
     frame(0, false);
-    CHECK(!state.Released(Button::A) && state.Down(Button::A));
+    CHECK(!state.Released(Button::South) && state.Down(Button::South));
     frame(1, false);
-    CHECK(state.Released(Button::A));
-    CHECK(captured.Pressed(Button::A));
+    CHECK(state.Released(Button::South));
+    CHECK(captured.Pressed(Button::South));
     CHECK(captured.Gamepad.Down(PadButton::South));
     const auto pump = [&] {
         router.BeginFrame();
@@ -244,11 +272,12 @@ void RunInputTests()
     CHECK(SDL_DetachVirtualJoystick(id));
     pump();
     CHECK(!state.Gamepad.IsConnected());
+    CHECK(!state.UsingGamepad() && system.ButtonLabel(InputAction::Confirm) == "V");
     CHECK(state.Gamepad.LeftStick().x == 0);
     CHECK(CameraOrbitInput::Read(state).yawSpeed == 0.f);
-    CHECK(state.Released(Button::A));
+    CHECK(state.Released(Button::South));
     pump();
-    CHECK(!state.Released(Button::A));
+    CHECK(!state.Released(Button::South));
     const auto second = SDL_AttachVirtualJoystick(&desc);
     CHECK(second);
     pump();

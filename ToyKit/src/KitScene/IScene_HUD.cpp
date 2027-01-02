@@ -230,8 +230,7 @@ bool IScene::ShowResult(const ResultDesc& desc)
     std::vector<std::string> labels;
     if (desc.retry)
     {
-        const auto key = ButtonLabel(Button::A);
-        labels.push_back(desc.retryText + (key.empty() ? "" : "   " + key));
+        labels.push_back(desc.retryText);
     }
     if (!desc.titleScene.empty())
     {
@@ -241,6 +240,7 @@ bool IScene::ShowResult(const ResultDesc& desc)
     // 入力から直接開いて Tick が止まる場合にも結果を反映する。
     mHud.UpdateValues();
     auto list = desc.list;
+    list.showFirstItemConfirmLabel = desc.retry;
     list.heading = desc.title;
     list.pauseGame = true;
     list.allowCancel = false;

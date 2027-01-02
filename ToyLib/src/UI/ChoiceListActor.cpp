@@ -93,6 +93,7 @@ void ChoiceListActor::Show(const std::vector<std::string>& items,
         mItemTexts[i]->SetText(mItems[i]);
     }
 
+    RefreshConfirmLabel();
     mSelected = mItems.empty() ? 0 : Math::Clamp(initialIndex, 0, GetItemCount() - 1);
 
     SetVisible(true);
@@ -187,8 +188,20 @@ void ChoiceListActor::Cancel()
 // Input
 //=============================================================================
 
+void ChoiceListActor::RefreshConfirmLabel()
+{
+    if (!mDesc.showFirstItemConfirmLabel || mItems.empty())
+    {
+        return;
+    }
+    const auto* input = GetApp()->GetInputSystem();
+    const auto key = input ? input->ButtonLabel(InputAction::Confirm) : std::string{};
+    mItemTexts.front()->SetText(key.empty() ? mItems.front() : mItems.front() + "   " + key);
+}
+
 void ChoiceListActor::OnUIInput(const UIInput& input)
 {
+    RefreshConfirmLabel();
     if (!IsOpen())
     {
         return;

@@ -41,7 +41,7 @@ void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& m
         return;
     }
     // 移動制限中や単発アニメーションの再生中も解除だけは受け付ける。
-    if (input.Pressed(Button::B))
+    if (input.Pressed(Button::East))
     {
         body.ReleaseTarget();
     }
@@ -55,7 +55,7 @@ void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& m
         body.TryLockOnTarget();
     }
     SelectPlayerTarget(body, input);
-    if (input.Pressed(Button::A) && body.GetVerticalVelocity() == 0.f)
+    if (input.Pressed(Button::South) && body.GetVerticalVelocity() == 0.f)
     {
         body.Jump();
     }

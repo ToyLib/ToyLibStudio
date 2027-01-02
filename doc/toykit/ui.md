@@ -204,8 +204,8 @@ mMsg->Show("こんにちは。\nここは ToyLib の村です。",
 
 - 文章は枠の幅で自動的に折り返し、枠に入りきらない分は自動で改ページされる。`\n` で明示的に改行できる。
 - 文字は1文字ずつ表示される（文字送り）。ページを出し切ると右下に ▼ が出て、上下に揺れる。
-- **A**：文字送り中なら全文表示 → 次のページ → 最後のページなら閉じる
-- **B**：その場で閉じる（`Desc.enableBToClose = false` で無効化できる）
+- **Confirm**：文字送り中なら全文表示 → 次のページ → 最後のページなら閉じる
+- **Cancel**：その場で閉じる（`Desc.allowCancel = false` で無効化できる）
 - `IsOpen()` で開いているかを調べられる。
 
 ### 演出に合わせた自動送り
@@ -259,8 +259,8 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
   選択肢の位置は自分で指定しなくてよい（`layout.size` の幅だけが使われる）。
 - 選んでいる間もメッセージは表示されたまま。入力は選択肢リストが受け取る。
 - 決定すると、メッセージと選択肢が閉じてから `onDecide(index)` が呼ばれる。
-- 選択肢付きのときは、メッセージの B で閉じる機能は無効になる（選ばずに閉じられないように）。
-- 選択肢リストで B（キャンセル）した場合はメッセージに戻り、A でもう一度選択肢を出せる。
+- 選択肢付きのときは、メッセージの Cancel で閉じる機能は無効になる（選ばずに閉じられないように）。
+- 選択肢リストで Cancel（キャンセル）した場合はメッセージに戻り、Confirm でもう一度選択肢を出せる。
   キャンセル自体を禁止するなら `allowCancel = false`。
 - `AttachChoiceList()` をせずに `ShowWithChoices()` を呼ぶと、ログを出して普通のメッセージとして開く。
 
@@ -268,7 +268,7 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
 
 ## 5. 選択肢リスト（`ChoiceListActor`）
 
-[鬼退治のタイトル](../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD デザイナで最上位の空のパネル「StartMenu」を選び、「入力でメニューを開く」を有効にしています。A または Start で開き、「次へ進む」で `OniTaiji.Started` を送ります。[TitleMenu](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json) の「やめる」は Close で閉じます。
+[鬼退治のタイトル](../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD デザイナで最上位の空のパネル「StartMenu」を選び、「入力でメニューを開く」を有効にしています。Confirm または Start で開き、「次へ進む」で `OniTaiji.Started` を送ります。[TitleMenu](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json) の「やめる」は Close で閉じます。
 
 鬼退治の第一幕では、ボス撃破後に師匠と話して次のステージへ進みます。「まだ行かない」が初期選択です。ポーズメニューの移動先は再訪時にだけ表示します。
 
@@ -292,7 +292,7 @@ mMenu->Show({ "次へ進む", "やめる" },
             0);        // 最初に選んでおく項目（省略可）
 ```
 
-- **上下**で選択、**A** で決定、**B** でキャンセル（`allowCancel = false` で無効）。
+- **上下**で選択、**Confirm** で決定、**Cancel** でキャンセル（`allowCancel = false` で無効）。
 - `wrap = true`（既定）なら、端から反対側へ回り込む。
 - 項目数は `Show()` のたびに変えてよい。
 
@@ -321,8 +321,8 @@ mConfirm->Show("雪原へ移動しますか？",
                });
 ```
 
-- **左右**（上下・A / D キーでも可）で はい / いいえ を切り替え、**A** で決定。
-- **B** は「いいえ」として扱う（`allowCancel = false` で無効）。
+- **左右**（上下・A / D キーでも可）で はい / いいえ を切り替え、**Confirm** で決定。
+- **Cancel** は「いいえ」として扱う（`allowCancel = false` で無効）。
 - `Show()` の第3引数 `defaultYes`（既定 true）を `false` にすると、「いいえ」を選んだ状態で開く。
   セーブデータの削除など、うっかり決定されると困る確認では `false` にする。
 - 質問文は枠の幅で折り返す。長い文章を入れる場合は `layout.size` を大きくする（既定 400x160）。
@@ -373,15 +373,15 @@ void DefineUI() override
 
 void ProcessInput(const toy::InputState& input) override
 {
-    if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;
+    if (input.Pressed(toy::Button::West) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;
     IScene::ProcessInput(input);
 }
 ```
 
-- C++ 登録の EmitEvent 決定時はメニュー ID とイベント名を登録先に同期通知します。B は通知せずに戻ります。`allowCancel = false` なら B を無効にします。
+- C++ 登録の EmitEvent 決定時はメニュー ID とイベント名を登録先に同期通知します。Cancel は通知せずに戻ります。`allowCancel = false` なら Cancel を無効にします。
 - `closeMenu` の既定値は true です。false の場合、同じ一覧と選択位置を復元してから通知するので、子画面から戻ると元の項目が選択されています。
 - 入力はメニューが占有します。`pauseGame` の既定値は false です。親が停止を要求していれば、子が false でも停止が続きます。
-- `items` と `dynamic` は排他です。動的一覧は開くたびに供給元を呼び出し、0 件なら `emptyText` を表示します。B で戻れる設定が必要です。供給元が未登録なら開けません。
+- `items` と `dynamic` は排他です。動的一覧は開くたびに供給元を呼び出し、0 件なら `emptyText` を表示します。Cancel で戻れる設定が必要です。供給元が未登録なら開けません。
 - `MenuContentProvider` は `MenuContent` を返します。`entries` に行を格納し、`status` に一覧全体の状態を指定します。詳細一覧で `showStatus` をオンにすると、状態が空でないときに行番号の位置へ表示します。`showDisabledReason` をオンにすると、選べない行でもカーソルを合わせて `disabledReason` を読めます。[魔法メニュー](magic.md) での設定例も参照してください。
 - `RegisterMenuProvider` の第3引数を省くと閲覧専用になります。指定する `MenuSelection` はメニュー ID と行 ID を受け取り、結果メッセージを文字列で返します。空文字なら操作案内を表示します。
 - `DetailList` の `actionLabel` は決定操作の表示名です。`question` は選択行の表示名を `{label}` に展開します。空欄で確認を省略します。キャンセル時は通知しません。
@@ -408,14 +408,14 @@ flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
 
 ### 標準テーマとリザルト
 
-`StandardUI::Menu()` は ToyKit のフォント、背景、選択色、決定音とキャンセル音を設定した `ChoiceListActor::Desc` を返します。色や幅は個別に変更できます。`decideSound` と `cancelSound` は空文字で無音になります。シーンでは `StandardFont(24)` で標準フォントを取得し、`ButtonLabel(toy::Button::A)` で入力設定の先頭のキーとパッド名を表示できます。
+`StandardUI::Menu()` は ToyKit のフォント、背景、選択色、決定音とキャンセル音を設定した `ChoiceListActor::Desc` を返します。色や幅は個別に変更できます。`decideSound` と `cancelSound` は空文字で無音になります。シーンでは `StandardFont(24)` で標準フォントを取得し、`ButtonLabel(toy::InputAction::Confirm)` で直近の入力機器に対応した決定キーを表示できます。
 
 ```cpp
 // 登録済みのゲームシーンで一度だけ呼び出す。
 ShowResult({.title = "CLEAR!", .retry = true, .titleScene = "Title"});
 ```
 
-`ShowResult` は HUD を更新し、選択中はゲームを止めます。B では閉じません。再挑戦だけなら `ShowResult()`、タイトルへ戻るだけなら `ShowResult({.retry = false, .titleScene = "Title"})` を使います。表示済み、項目なし、遷移先未登録の場合は false を返します。
+`ShowResult` は HUD を更新し、選択中はゲームを止めます。Cancel では閉じません。再挑戦だけなら `ShowResult()`、タイトルへ戻るだけなら `ShowResult({.retry = false, .titleScene = "Title"})` を使います。表示済み、項目なし、遷移先未登録の場合は false を返します。
 
 ### シーンごとの項目・ポーズ禁止（Scene）
 
@@ -441,7 +441,7 @@ bool AllowsPause() const override { return false; }
 ### 動き
 
 - Start で開き、開いている間はゲームが止まる（2章の `pauseGame = true` と同じ）。
-- **Start をもう一度押す / B / 「再開」** で閉じて再開する。
+- **Start をもう一度押す / Cancel / 「再開」** で閉じて再開する。
 - 項目を選ぶと、メニューが閉じてから `onSelect` が呼ばれる（再開してから処理される）。
 - `closeMenu = false` の項目は、**メニューを開いたまま** `onSelect` が呼ばれる。確認ダイアログを
   メニューの上に重ねたいときに使う。「いいえ」ならメニューに戻り、「はい」でシーンを切り替えると
@@ -525,8 +525,8 @@ d.frame.lineColor = Vector3(0.9f, 0.8f, 0.4f);   // 金色っぽい枠
 
 | 論理ボタン | キーボード | 役割 |
 |---|---|---|
-| `A` | Z | 決定 / メッセージを進める |
-| `B` | X | キャンセル / メッセージを閉じる / 確認ダイアログの「いいえ」 |
+| `Confirm` | Z | 決定 / メッセージを進める |
+| `Cancel` | X、Esc | キャンセル / メッセージを閉じる / 確認ダイアログの「いいえ」 |
 | 左右スティック・十字キー上下 | ↑ / ↓、W / S、I / K | 選択肢の移動 |
 | 左右スティック・十字キー左右 | ← / →、A / D、J / L | はい / いいえ の切り替え |
 | `Start` | Enter | ポーズメニューの開閉（有効にしたゲームのみ。7章） |

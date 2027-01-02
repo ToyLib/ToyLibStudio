@@ -149,13 +149,13 @@ void PlayerControls()
     CHECK(body.clip == motions.battleIdle);
     StandardPlayerInput(body, Buttons{}, motions, [] { return false; });
     CHECK(body.clip == motions.battleIdle);
-    StandardPlayerInput(body, Buttons{{Button::B}}, motions, [] { return false; });
+    StandardPlayerInput(body, Buttons{{Button::East}}, motions, [] { return false; });
     CHECK(body.clip == motions.idle);
     body.moving = true;
     body.locked = true;
     int actions = 0;
     auto action = [&] { ++actions; return true; };
-    const Buttons b{{Button::B}}, attack{{Button::B}, true};
+    const Buttons b{{Button::East}}, attack{{Button::East}, true};
     StandardPlayerInput(body, attack, motions, [] { return false; });
     CHECK(!body.locked && body.clip == motions.run);
     body.locked = true;
@@ -163,7 +163,7 @@ void PlayerControls()
     StandardPlayerInput(body, b, motions, action);
     CHECK(!body.locked && actions == 0);
     body.stopped = false;
-    StandardPlayerInput(body, Buttons{{Button::R1, Button::A}}, motions, action);
+    StandardPlayerInput(body, Buttons{{Button::R1, Button::South}}, motions, action);
     CHECK(body.locked && body.clip == motions.jump && actions == 0);
     body.velocity = 0;
     StandardPlayerInput(body, Buttons{}, motions, action);

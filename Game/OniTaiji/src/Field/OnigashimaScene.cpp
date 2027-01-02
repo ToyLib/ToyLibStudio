@@ -56,14 +56,14 @@ void OnigashimaScene::ProcessInput(const toy::InputState& input)
 {
     if (Phases().Current() == "IslandAltarMercyChoice")
     {
-        if (mChoiceReady && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
+        if (mChoiceReady && input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2))
         {
             EmitSignal("OniTaiji.Sheathe");
         }
-        mChoiceReady = !input.Down(toy::Button::A);
+        mChoiceReady = !input.Down(toy::InputAction::Confirm);
     }
     const bool rescue = Phases().Current() == "IslandAltarTruth" && NearBonds() &&
-        input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2);
+        input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2);
     if (rescue)
     {
         EmitSignal("OniTaiji.UntieGrandfather");

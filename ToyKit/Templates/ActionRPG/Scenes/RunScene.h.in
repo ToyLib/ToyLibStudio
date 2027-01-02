@@ -45,16 +45,16 @@ public:
         {
             if (mWon)
             {
-                return "討伐完了！ NPC の近くで " + ButtonLabel(toy::Button::A) + " を押そう";
+                return "討伐完了！ NPC の近くで " + ButtonLabel(toy::InputAction::Confirm) + " を押そう";
             }
-            return ButtonLabel(toy::Button::B) + " 近接攻撃　残り " + std::to_string(mWave.Remaining()) + " 体";
+            return ButtonLabel(toy::Button::East) + " 近接攻撃　残り " + std::to_string(mWave.Remaining()) + " 体";
         });
     }
 
     void ProcessInput(const toy::InputState& input) override
     {
         IScene::ProcessInput(input);
-        if (!mPlayer || mWon || !mAttack.IsReady() || !input.Pressed(toy::Button::B))
+        if (!mPlayer || mWon || !mAttack.IsReady() || !input.Pressed(toy::Button::East))
         {
             return;
         }

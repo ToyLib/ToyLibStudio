@@ -62,8 +62,8 @@ registry.RegisterAction({
 ```cpp
 void Input(BehaviorContext& ctx, const InputState& input) override {
     ctx.Request("ToyKit.Move", &input);
-    if (input.Pressed(Button::A)) ctx.Request("ToyKit.Jump");
-    if (input.Pressed(Button::Y)) ctx.Request("StarRelay.Magnet");
+    if (input.Pressed(InputAction::Confirm)) ctx.Request("ToyKit.Jump");
+    if (input.Pressed(Button::North)) ctx.Request("StarRelay.Magnet");
 }
 ```
 
@@ -72,8 +72,8 @@ local Courier = {}
 
 function Courier:onInput(ctx, input)
     ctx:request("ToyKit.Move", input)
-    if input:pressed("A") then ctx:request("ToyKit.Jump") end
-    if input:pressed("Y") then ctx:request("StarRelay.Magnet") end
+    if input:pressed("Confirm") then ctx:request("ToyKit.Jump") end
+    if input:pressed("North") then ctx:request("StarRelay.Magnet") end
 end
 
 return Courier

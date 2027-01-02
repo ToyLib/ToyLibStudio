@@ -47,7 +47,42 @@ constexpr SDL_GamepadButton kButtons[] = {
 };
 static_assert(std::size(kButtons) == static_cast<size_t>(PadButton::Count));
 
+const char* FaceLabel(SDL_GamepadButtonLabel label)
+{
+    switch (label)
+    {
+    case SDL_GAMEPAD_BUTTON_LABEL_A: return "A";
+    case SDL_GAMEPAD_BUTTON_LABEL_B: return "B";
+    case SDL_GAMEPAD_BUTTON_LABEL_X: return "X";
+    case SDL_GAMEPAD_BUTTON_LABEL_Y: return "Y";
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return "×";
+    case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return "○";
+    case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return "□";
+    case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "△";
+    default: return nullptr;
+    }
+}
 } // namespace
+
+std::string GamepadState::Label(PadButton button) const
+{
+    const auto index = static_cast<size_t>(button);
+    if (index < mFaceLabels.size())
+    {
+        constexpr const char* kPositions[] = {"↓", "→", "←", "↑"};
+        return mFaceLabels[index] ? mFaceLabels[index] : kPositions[index];
+    }
+    switch (button)
+    {
+    case PadButton::DPadUp: return "↑";
+    case PadButton::DPadDown: return "↓";
+    case PadButton::DPadLeft: return "←";
+    case PadButton::DPadRight: return "→";
+    case PadButton::LeftStick: return "L3";
+    case PadButton::RightStick: return "R3";
+    default: return InputName(button);
+    }
+}
 
 Key InputPreview::PressedKey(const SDL_Event& event)
 {
@@ -206,6 +241,10 @@ void InputDevices::SampleKeyboard(InputState& state, const bool* down, InputCapt
             mBlockedKeys[i] = true;
         }
         state.Keyboard.Advance(key, down[kKeys[i]] && !mBlockedKeys[i]);
+        if (state.Keyboard.Pressed(key))
+        {
+            state.mUsingGamepad = false;
+        }
     }
 }
 
@@ -226,17 +265,42 @@ void InputDevices::Sample(InputState& state, InputCapture capture)
     auto& pad = state.Gamepad;
     pad.mConnected = mGamepad != nullptr;
     pad.mName = mName;
+    if (!mGamepad)
+    {
+        state.mUsingGamepad = false;
+    }
+    const auto type = mGamepad ? SDL_GetGamepadType(mGamepad) : SDL_GAMEPAD_TYPE_UNKNOWN;
+    for (size_t i = 0; i < pad.mFaceLabels.size(); ++i)
+    {
+        pad.mFaceLabels[i] = type != SDL_GAMEPAD_TYPE_UNKNOWN ? FaceLabel(SDL_GetGamepadButtonLabel(mGamepad, kButtons[i])) : nullptr;
+    }
     for (size_t i = 0; i < std::size(kButtons); ++i)
     {
-        pad.Advance(static_cast<PadButton>(i), mGamepad && SDL_GetGamepadButton(mGamepad, kButtons[i]));
+        const auto button = static_cast<PadButton>(i);
+        pad.Advance(button, mGamepad && SDL_GetGamepadButton(mGamepad, kButtons[i]));
+        if (pad.Pressed(button))
+        {
+            state.mUsingGamepad = true;
+        }
     }
     const auto axis = [&](SDL_GamepadAxis code) -> int {
         return mGamepad ? SDL_GetGamepadAxis(mGamepad, code) : 0;
     };
+    // 押しっぱなしや微小な揺れで案内表示が戻らないよう、倒し始めだけを見る。
+    const auto left = pad.mLeft;
+    const auto right = pad.mRight;
+    const float lt = pad.mLT;
+    const float rt = pad.mRT;
     pad.mLT = FilterTrigger(axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
     pad.mRT = FilterTrigger(axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
     pad.mLeft = FilterStick(axis(SDL_GAMEPAD_AXIS_LEFTX), -axis(SDL_GAMEPAD_AXIS_LEFTY));
     pad.mRight = FilterStick(axis(SDL_GAMEPAD_AXIS_RIGHTX), -axis(SDL_GAMEPAD_AXIS_RIGHTY));
+    if ((left.LengthSq() <= .16f && pad.mLeft.LengthSq() > .16f) ||
+        (right.LengthSq() <= .16f && pad.mRight.LengthSq() > .16f) ||
+        (lt < .5f && pad.mLT >= .5f) || (rt < .5f && pad.mRT >= .5f))
+    {
+        state.mUsingGamepad = true;
+    }
 }
 
 } // namespace toy::detail

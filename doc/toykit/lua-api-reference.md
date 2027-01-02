@@ -196,7 +196,7 @@ Designer はコードから Action ID を抽出し、保存時に JSON の `requ
 
 `onInput(ctx, input)` では `input:pressed(button)` が押した瞬間、`input:down(button)` が押した瞬間と押している間に true を返します。
 
-ボタン名は大文字小文字を区別します。使用できる名前は `A`、`B`、`X`、`Y`、`L1`、`L2`、`R1`、`R2`、`Start`、`Select`、`DPadUp`、`DPadDown`、`DPadLeft`、`DPadRight`、`LeftStickUp`、`LeftStickDown`、`LeftStickLeft`、`LeftStickRight`、`RightStickUp`、`RightStickDown`、`RightStickLeft`、`RightStickRight`、`L3`、`R3` です。
+ボタン名は大文字小文字を区別します。決定・取り消しには `Confirm`・`Cancel` を使います。使用できる名前は `Confirm`、`Cancel`、`South`、`East`、`West`、`North`、`L1`、`L2`、`R1`、`R2`、`Start`、`Select`、`DPadUp`、`DPadDown`、`DPadLeft`、`DPadRight`、`LeftStickUp`、`LeftStickDown`、`LeftStickLeft`、`LeftStickRight`、`RightStickUp`、`RightStickDown`、`RightStickLeft`、`RightStickRight`、`L3`、`R3` です。
 
 ### イベント
 
@@ -461,7 +461,7 @@ local M = {}
 
 function M:onInput(ctx, input)
     ctx:request("ToyKit.Move", input)
-    if input:pressed("A") then
+    if input:pressed("South") then
         ctx:request("ToyKit.Jump")
     end
 end

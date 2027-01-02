@@ -36,7 +36,7 @@ std::string OnigashimaScene::TrailObjective() const
     const auto& phase = Phases().Current();
     if (phase.starts_with("IslandAltarMercy"))
     {
-        return phase == "IslandAltarMercyChoice" ? "A　刀を納める" : "";
+        return phase == "IslandAltarMercyChoice" ? ButtonLabel(toy::InputAction::Confirm) + "　刀を納める" : "";
     }
     if (phase.starts_with("IslandAltarCore"))
     {
@@ -58,7 +58,7 @@ std::string OnigashimaScene::TrailObjective() const
     {
         const auto& goal = Phases().Objectives().at(phase);
         return "影の分身　残り " + std::to_string(goal.required - goal.current) + " 体　" +
-            (mHintTime > 0.f ? mPeachHint : "三獣とともに分身を倒そう　L2＋十字← で回復");
+            (mHintTime > 0.f ? mPeachHint : "三獣とともに分身を倒そう　" + CommandLabel(toy::Button::DPadLeft) + " で回復");
     }
     if (phase.starts_with("IslandAltarFinal"))
     {
@@ -70,7 +70,7 @@ std::string OnigashimaScene::TrailObjective() const
                 return magakage::kSpells[cast - 1].warning;
             }
         }
-        return mHintTime > 0.f ? mPeachHint : "最終決戦　犬丸、翡翠、猿吉と禍影・桃太郎に挑もう　L2＋十字← で回復";
+        return mHintTime > 0.f ? mPeachHint : "最終決戦　犬丸、翡翠、猿吉と禍影・桃太郎に挑もう　" + CommandLabel(toy::Button::DPadLeft) + " で回復";
     }
     if (phase == "IslandAltarTransform")
     {
@@ -90,15 +90,15 @@ std::string OnigashimaScene::TrailObjective() const
                 return "紅蓮砲　赤い予告線の横へ逃げよう！";
             }
         }
-        return mHintTime > 0.f ? mPeachHint : "災い・第二形態　三獣とともに戦おう　L2＋十字← で回復";
+        return mHintTime > 0.f ? mPeachHint : "災い・第二形態　三獣とともに戦おう　" + CommandLabel(toy::Button::DPadLeft) + " で回復";
     }
     if (phase == "IslandAltarBattle")
     {
-        return mHintTime > 0.f ? mPeachHint : "犬丸、翡翠、猿吉とともに災いに立ち向かおう　L2＋十字← で回復";
+        return mHintTime > 0.f ? mPeachHint : "犬丸、翡翠、猿吉とともに災いに立ち向かおう　" + CommandLabel(toy::Button::DPadLeft) + " で回復";
     }
     if (phase == "IslandAltarDuel")
     {
-        return mHintTime > 0.f ? mPeachHint : "犬丸、翡翠、猿吉とともに師匠を止めよう　L2＋十字← で回復";
+        return mHintTime > 0.f ? mPeachHint : "犬丸、翡翠、猿吉とともに師匠を止めよう　" + CommandLabel(toy::Button::DPadLeft) + " で回復";
     }
     if (IsBattlePhase())
     {
@@ -106,7 +106,7 @@ std::string OnigashimaScene::TrailObjective() const
         const std::string wave = phase == "IslandVanguard" ? "第一陣　翡翠「正面から来るわ！」" :
             "第二陣　猿吉「後ろにもいるぞ！」";
         return wave + "　残り " + std::to_string(goal.required - goal.current) + " 体　" +
-            (mHintTime > 0.f ? mPeachHint : "L2＋十字← で回復");
+            (mHintTime > 0.f ? mPeachHint : CommandLabel(toy::Button::DPadLeft) + " で回復");
     }
     if (phase.starts_with("IslandAltar"))
     {

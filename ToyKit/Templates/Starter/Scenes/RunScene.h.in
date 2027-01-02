@@ -56,7 +56,7 @@ struct RunScene final : toy::kit::IScene
             else
             {
                 text.SetFormat("移動で開始！ NPC の近くで {} を押そう    残り {:.0f} 秒",
-                               ButtonLabel(toy::Button::A), std::ceil(round.Remaining()));
+                               ButtonLabel(toy::InputAction::Confirm), std::ceil(round.Remaining()));
             }
         });
     }

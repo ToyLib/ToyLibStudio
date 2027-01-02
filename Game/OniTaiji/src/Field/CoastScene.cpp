@@ -52,7 +52,7 @@ void CoastScene::BindObjectiveText()
         const auto& phase = Phases().Current();
         if (phase == "ShoreClear")
         {
-            return NearPier() ? "黒潮の浜　A　舟を調べる" :
+            return NearPier() ? "黒潮の浜　" + ButtonLabel(toy::InputAction::Confirm) + "　舟を調べる" :
                 "黒潮の浜　影の軍勢を撃退した！　桟橋の舟を調べよう";
         }
         if (phase == "Sailing")
@@ -69,7 +69,7 @@ void CoastScene::BindObjectiveText()
             const auto& wave = Phases().Objectives().at(phase);
             return "黒潮の浜　第" + phase.substr(4) + "陣　残り " +
                 std::to_string(wave.required - wave.current) + " 体　" +
-                (mHintTime > 0.f ? mPeachHint : "三獣と影の軍勢を撃退しよう　L2＋十字← で回復");
+                (mHintTime > 0.f ? mPeachHint : "三獣と影の軍勢を撃退しよう　" + CommandLabel(toy::Button::DPadLeft) + " で回復");
         }
         if (phase == "BlackTide")
         {
@@ -156,7 +156,7 @@ void CoastScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
     const bool board = phase == "ShoreClear" && NearPier() &&
-        input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2);
+        input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2);
     if (board)
     {
         EmitSignal("OniTaiji.BoardBoat");

@@ -5,10 +5,10 @@ local Courier = {}
 ---@param input InputState
 function Courier:onInput(ctx, input)
     ctx:request("ToyKit.Move", input)
-    if input:pressed("A") then
+    if input:pressed("Confirm") then
         ctx:request("ToyKit.Jump")
     end
-    if input:pressed("Y") then
+    if input:pressed("North") then
         ctx:request("StarRelay.Magnet")
     end
 end

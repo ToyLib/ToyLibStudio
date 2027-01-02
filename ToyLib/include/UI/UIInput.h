@@ -84,8 +84,8 @@ public:
         mDown = direction(1, Button::DPadDown, Button::LeftStickDown, Button::RightStickDown);
         mLeft = direction(2, Button::DPadLeft, Button::LeftStickLeft, Button::RightStickLeft);
         mRight = direction(3, Button::DPadRight, Button::LeftStickRight, Button::RightStickRight);
-        mConfirm = input.Pressed(Button::A);
-        mCancel = input.Pressed(Button::B) || input.Keyboard.Pressed(Key::Escape);
+        mConfirm = input.Pressed(InputAction::Confirm);
+        mCancel = input.Pressed(InputAction::Cancel);
     }
 
 private:

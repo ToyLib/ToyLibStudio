@@ -54,8 +54,8 @@ void CheckPlayerSkills(toy::Application& app)
     auto secondMp = second.Resource("MP").lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
-    const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::A});
-    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
+    const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::South});
+    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::North});
     auto& body = first.GetBody();
     {
         TargetEffects visuals;
@@ -116,7 +116,7 @@ void CheckPlayerSkills(toy::Application& app)
         CHECK(capped.effects.Amount(GameplayEffectType::HealHP) == 5);
         CHECK(bag.Has("Tea") && bag.Has("Rock"));
     }
-    first.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+    first.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::East}));
     CHECK(first.Actions().Active().empty() && !body.IsAttacking() && firstMp->pool.Value() == 100);
     first.ProcessInput(fire);
     CHECK(first.Actions().Active().empty() && firstMp->pool.Value() == 100);
@@ -271,19 +271,19 @@ void CheckPlayerSkills(toy::Application& app)
 }
 
 // Compare the requests before actual Actions can consume MP or change the target.
-static toy::InputState FireInput(bool holdY)
+static toy::InputState FireInput(bool holdNorth)
 {
-    // L2 を押した次のフレームで Y を押す。
+    // L2 を押した次のフレームで North を押す。
     toy::detail::InputBindings bindings;
     CHECK(bindings.Configure({{"buttons", {
         {"L2", {{"keyboard", {"LeftShift"}}}},
-        {"Y", {{"keyboard", {"V"}}}}
+        {"North", {{"keyboard", {"V"}}}}
     }}}));
     auto held = toy::InputState{}.WithKeyPressed(toy::Key::LeftShift);
     bindings.Apply(held);
     held = held.WithKeyPressed(toy::Key::V);
     bindings.Apply(held);
-    if (holdY)
+    if (holdNorth)
     {
         bindings.Apply(held);
     }
@@ -343,7 +343,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
             CHECK(result != rt::ActionResult::Unavailable);
             if (id != "ToyKit.Move") requests.push_back(id);
         };
-        control->Input(ctx, toy::InputState::FromPressed({Button::B, Button::L2, Button::R1}));
+        control->Input(ctx, toy::InputState::FromPressed({Button::East, Button::L2, Button::R1}));
         control->Input(ctx, toy::InputState::FromPressed({Button::L2, Button::R1}));
         control->Input(ctx, toy::InputState::FromPressed({Button::L1}));
         CHECK(requests == (std::vector<std::string>{"ToyKit.ReleaseTarget", "ToyKit.LockTarget", "ToyKit.SelectTarget"}));
@@ -381,30 +381,32 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
             CHECK(script->Diagnostic().empty() && log == expected);
         };
         compare({}, {"ToyKit.Move"});
-        compare({Button::A}, {"ToyKit.Move"});
-        compare({Button::X}, {"ToyKit.Move", "ToyKit.Jump"});
-        compare({Button::L2, Button::X}, {"ToyKit.Move", "ToyKit.Jump"});
-        compare({Button::L2, Button::A}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
-        compare({Button::Y}, {"ToyKit.Move"});
-        compare({Button::X, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
-        compare({Button::X, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
-        compare({Button::B}, {"ToyKit.Move", "ToyKit.ReleaseTarget"});
+        compare({Button::South}, {"ToyKit.Move"});
+        compare({Button::West}, {"ToyKit.Move", "ToyKit.Jump"});
+        compare({Button::L2, Button::West}, {"ToyKit.Move", "ToyKit.Jump"});
+        compare({Button::L2, Button::South}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
+        compare({Button::North}, {"ToyKit.Move"});
+        compare({Button::West, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
+        compare({Button::West, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
+        compare({Button::East, Button::Confirm}, {"ToyKit.Move"});
+        compare({Button::South, Button::Cancel}, {"ToyKit.Move", "ToyKit.ReleaseTarget"});
+        compare({Button::Cancel}, {"ToyKit.Move", "ToyKit.ReleaseTarget"});
         compare({Button::L2}, {"ToyKit.Move"});
-        compare({Button::L1, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.ReleaseTarget"});
-        compare({Button::L2, Button::A, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
-        compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
-        compare({Button::L2, Button::Y}, {"ToyKit.Move", "ToyKit.FireProjectile"});
+        compare({Button::L1, Button::Cancel}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.ReleaseTarget"});
+        compare({Button::L2, Button::South, Button::East, Button::North}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
+        compare({Button::L2, Button::East, Button::North}, {"ToyKit.Move", "ToyKit.Melee"});
+        compare({Button::L2, Button::North}, {"ToyKit.Move", "ToyKit.FireProjectile"});
         const auto held = FireInput(false);
-        CHECK(held.State(Button::L2) == toy::ButtonState::Held && held.Pressed(Button::Y));
+        CHECK(held.State(Button::L2) == toy::ButtonState::Held && held.Pressed(Button::North));
         log.clear();
         script->Input(ctx, held);
         CHECK(log.size() == 2 && log.back().first == "ToyKit.FireProjectile");
         const auto continued = FireInput(true);
-        CHECK(continued.State(Button::Y) == toy::ButtonState::Held);
+        CHECK(continued.State(Button::North) == toy::ButtonState::Held);
         log.clear();
         script->Input(ctx, continued);
         CHECK(script->Diagnostic().empty() && log.size() == 1 && log.front().first == "ToyKit.Move");
-        compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.Melee"});
+        compare({Button::L1, Button::L2, Button::East}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.Melee"});
     }
 }
 
@@ -630,11 +632,11 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     test.Update(.016f);
     CHECK(actors->GetCount() == count + 8);
     DrawPreview([&] { bool top = true; test.Controls(top); });
-    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L1, toy::Button::L2, toy::Button::B}));
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::L1, toy::Button::L2, toy::Button::East}));
     CHECK(test.Body().IsTargetLocked() && test.Body().IsAttacking());
     test.Body().StartHitStop(.01f);
     CHECK(test.Body().IsHitStopping());
-    test.ProcessInput(toy::InputState::FromPressed({toy::Button::B}));
+    test.ProcessInput(toy::InputState::FromPressed({toy::Button::Cancel}));
     CHECK(!test.Body().IsTargetLocked() && test.Body().IsAttacking());
     CHECK(test.lastAction.find(std::string("ToyKit.ReleaseTarget  /  ") + toy::kit::gear::Tr("Started")) != std::string::npos);
     app.GetActorManager()->Update(.016f, false);
@@ -709,7 +711,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         app.GetActorManager()->Update(.016f, false);
         app.GetPhysWorld()->Step();
     }
-    const auto slash = toy::InputState::FromPressed({toy::Button::L2, toy::Button::B});
+    const auto slash = toy::InputState::FromPressed({toy::Button::L2, toy::Button::East});
     test.ProcessInput(slash);
     CHECK(test.Body().IsAttacking());
     float peak = 0.f;

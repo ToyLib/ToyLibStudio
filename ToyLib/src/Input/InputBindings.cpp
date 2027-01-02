@@ -49,11 +49,11 @@ const char* InputName(PadButton code)
 const char* InputName(Button code)
 {
     static constexpr const char* names[] = {
-        "A", "B", "X", "Y", "L1", "L2", "R1", "R2",
+        "South", "East", "West", "North", "L1", "L2", "R1", "R2",
         "Start", "Select", "DPadUp", "DPadDown", "DPadLeft", "DPadRight",
         "LeftStickUp", "LeftStickDown", "LeftStickLeft", "LeftStickRight",
         "RightStickUp", "RightStickDown", "RightStickLeft", "RightStickRight",
-        "L3", "R3",
+        "L3", "R3", "Confirm", "Cancel",
     };
     static_assert(std::size(names) == static_cast<size_t>(Button::Count));
     const auto index = static_cast<size_t>(code);
@@ -76,26 +76,6 @@ Code ParseCode(const std::string& name)
     return Code::Count;
 }
 
-PadButton ParsePad(const std::string& name)
-{
-    if (name == "A")
-    {
-        return PadButton::South;
-    }
-    if (name == "B")
-    {
-        return PadButton::East;
-    }
-    if (name == "X")
-    {
-        return PadButton::West;
-    }
-    if (name == "Y")
-    {
-        return PadButton::North;
-    }
-    return ParseCode<PadButton>(name);
-}
 } // namespace
 
 // 操作設定を読み込み、デバイス別の割り当てをゲーム内のボタンに対応付ける。
@@ -128,17 +108,37 @@ bool InputBindings::Configure(const nlohmann::json& root)
         return false;
     }
 
+    const auto layout = root.find("buttonLayout");
+    if (layout == root.end() || *layout == "Auto")
+    {
+        mLayout = Layout::Auto;
+    }
+    else if (*layout == "Nintendo")
+    {
+        mLayout = Layout::Nintendo;
+    }
+    else if (*layout == "Xbox")
+    {
+        mLayout = Layout::Xbox;
+    }
+    else if (*layout == "Sony")
+    {
+        mLayout = Layout::Sony;
+    }
+    else
+    {
+        return false;
+    }
     const auto& buttonsObj = root["buttons"];
 
     // 既存のバインドをクリア
     for (auto& b : mButtonBindings)
     {
-        b.label.clear();
         b.Keyboard.clear();
         b.Gamepad.clear();
     }
 
-    // "buttons": { "A": { "keyboard": [...], "gamepad": [...] }, ... }
+    // "buttons": { "South": { "keyboard": [...], "gamepad": [...] }, ... }
     for (auto it = buttonsObj.begin(); it != buttonsObj.end(); ++it)
     {
         const std::string       buttonName = it.key();
@@ -163,10 +163,6 @@ bool InputBindings::Configure(const nlohmann::json& root)
                 Key sc = ParseCode<Key>(keyName);
                 if (sc != Key::Count)
                 {
-                    if (binding.Keyboard.empty())
-                    {
-                        binding.label = keyName;
-                    }
                     binding.Keyboard.push_back(sc);
                 }
             }
@@ -178,17 +174,9 @@ bool InputBindings::Configure(const nlohmann::json& root)
         {
             for (const auto& padName : padNames)
             {
-                PadButton b = ParsePad(padName);
+                PadButton b = ParseCode<PadButton>(padName);
                 if (b != PadButton::Count)
                 {
-                    if (binding.Gamepad.empty())
-                    {
-                        if (!binding.label.empty())
-                        {
-                            binding.label += " / ";
-                        }
-                        binding.label += padName;
-                    }
                     binding.Gamepad.push_back(b);
                 }
             }
@@ -206,6 +194,54 @@ void InputBindings::Apply(InputState& state) const
         values[i] = Down(state, static_cast<Button>(i));
     }
     state.UpdateButtons(values);
+}
+
+std::string InputBindings::GamepadLabel(PadButton position, const GamepadState& pad) const
+{
+    // PadButton の順序は下・右・左・上。固定配列でもゲーム操作の位置は変えない。
+    constexpr std::array kNintendo{"B", "A", "Y", "X"};
+    constexpr std::array kXbox{"A", "B", "X", "Y"};
+    constexpr std::array kSony{"×", "○", "□", "△"};
+    const auto index = static_cast<size_t>(position);
+    if (index < kNintendo.size())
+    {
+        switch (mLayout)
+        {
+        case Layout::Nintendo: return kNintendo[index];
+        case Layout::Xbox: return kXbox[index];
+        case Layout::Sony: return kSony[index];
+        default: break;
+        }
+    }
+    return pad.Label(position);
+}
+
+std::string InputBindings::GamepadLabel(Button button, const GamepadState& pad) const
+{
+    const auto& buttons = mButtonBindings.at(static_cast<size_t>(button)).Gamepad;
+    if (!buttons.empty())
+    {
+        return GamepadLabel(buttons.front(), pad);
+    }
+    if (button == Button::L2 || button == Button::R2)
+    {
+        return InputName(button);
+    }
+    return {};
+}
+
+std::string InputBindings::Label(Button button, const InputState& state) const
+{
+    const auto& keys = mButtonBindings.at(static_cast<size_t>(button)).Keyboard;
+    if (state.UsingGamepad() || keys.empty())
+    {
+        const auto label = GamepadLabel(button, state.Gamepad);
+        if (!label.empty())
+        {
+            return label;
+        }
+    }
+    return keys.empty() ? std::string{} : InputName(keys.front());
 }
 
 // すべての入力元を合成してからフレーム間の変化を判定する。
@@ -240,7 +276,7 @@ bool InputBindings::Down(const InputState& state, Button button) const
 } // namespace detail
 PadButton InputPreview::ParseButton(const std::string& name)
 {
-    return detail::ParsePad(name);
+    return detail::ParseCode<PadButton>(name);
 }
 
 } // namespace toy

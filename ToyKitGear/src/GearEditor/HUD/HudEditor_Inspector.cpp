@@ -287,7 +287,7 @@ void HudEditor::MenuInspector(HudSlotDesc& slot)
     {
         if (enabled)
         {
-            slot.menu = HudMenu{{Button::A, Button::Start}, {}};
+            slot.menu = HudMenu{{Button::Confirm, Button::Start}, {}};
         }
         else
         {

@@ -49,7 +49,7 @@ std::string VillageScene::FinaleLine() const
     }
     if (mReturnCut.Phase() == "VillageReturnFinalChoice")
     {
-        return time < mDirection.cuts.at("FinalChoice").Duration() ? "おぎゃあ……おぎゃあ……" : "［" + ButtonLabel(toy::Button::A) + "］抱きしめる";
+        return time < mDirection.cuts.at("FinalChoice").Duration() ? "おぎゃあ……おぎゃあ……" : "［" + ButtonLabel(toy::InputAction::Confirm) + "］抱きしめる";
     }
     if (mReturnCut.Phase() == "VillageReturnFinalEmbrace")
     {

@@ -8,9 +8,19 @@
 
 ## 入力
 
+ゲームはフェイスボタンを位置で指定します。配列の選択と表示名の変換は `InputSystem` が担当します。自動では接続した機器に従い、固定配列では接続した機器に関係なく選択した配列で表示します。決定（既定は East）とキャンセル（既定は South）は表記と独立して設定できます。割り当てを変更すると、割り当て先の表示名が返ります。
+
+| 論理ボタン | 既定位置 | Nintendo | Xbox | Sony（PlayStation） | 既定キー |
+|---|---|---|---|---|---|
+| `North` | 上 | X | Y | △ | V |
+| `South` | 下 | B | A | × | Z |
+| `East` | 右 | A | B | ○ | X |
+| `West` | 左 | Y | X | □ | C |
+
+
 ゲームとランチャーは、Developer Mode の設定にかかわらず **右Ctrl+右Shift+Q** で終了します。macOS では **⌘+Q** も使えます。
 
-**Esc** はゲーム側で自由に使えます。キャンセルを許可した選択肢や確認ダイアログでは、B ボタンと同じ操作になります。独自の UI では `state.Keyboard.Pressed(toy::Key::Escape)` で押した瞬間を判定できます。
+**Esc** はゲーム側で自由に使えます。キャンセルを許可した選択肢や確認ダイアログでは、既定でキャンセルに割り当てられています。独自の UI では `state.Keyboard.Pressed(toy::Key::Escape)` で押した瞬間を判定できます。
 
 | API | 挙動 |
 |---|---|
@@ -18,6 +28,9 @@
 | `InputState::Down(button)` | 論理ボタンが現在押されているかを調べます。 |
 | `Pressed(button)` / `Released(button)` | そのフレームで押されたか、離されたかを調べます。 |
 | `InputState::Keyboard` / `Mouse` / `Gamepad` | デバイス固有の入力状態を参照します。 |
+| `state.Pressed(toy::InputAction::Confirm)` | 決定を判定します。`Cancel` は取り消しです。`Down`、`Released`、`State` にも渡せます。 |
+| `InputSystem::GamepadLabel(toy::Button::East)` | キーボード使用中でもパッド表記を返します。決定・取り消しには `InputAction` を渡せます。 |
+| `InputSystem::ButtonLabel(toy::InputAction::Confirm)` | 最後に使った機器の先頭の割り当てを返します。パッドの印字が不明な場合は位置を矢印で示します。 |
 | `InputSystem::LoadButtonConfig(defaultPath, userPath)` | 論理ボタンと物理入力の割り当てを設定ファイルから読み込みます。 |
 
 操作の割り当てを設定で差し替えたいときは `Button` を使います。単発の操作には `Pressed()`、押し続ける操作には `Down()` を使います。
@@ -111,14 +124,14 @@ F4 の Animation タブで Actor とメッシュを選ぶと、時間、速度�
 
 ## 使用例
 
-論理ボタン A を押したフレームだけ、ゲーム内時刻を朝6時に設定します。
+論理ボタン South を押したフレームだけ、ゲーム内時刻を朝6時に設定します。
 
 ```cpp
 #include "ToyLib.h"
 
 void HandleClockInput(toy::Application& app, const toy::InputState& input)
 {
-    if (input.Pressed(toy::Button::A))
+    if (input.Pressed(toy::Button::South))
     {
         app.GetTimeOfDaySystem()->SetTime(6);
     }

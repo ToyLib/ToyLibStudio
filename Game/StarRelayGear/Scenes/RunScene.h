@@ -170,7 +170,7 @@ inline void RunScene::SpawnCharacters()
     // 師匠の近くで全ての星を持っているときだけ、受け渡しの案内と決定操作を有効にします。
     // [this] は、操作した時点のシーンの状態を読むために使います。
     RegisterNPCInteraction("Master", {
-        .radius = DeliveryRadius, .prompt = ButtonLabel(toy::Button::A) + "   師匠に星を渡す",
+        .radius = DeliveryRadius, .prompt = "師匠に星を渡す",
         .available = [this] { return CanDeliver(); },
         .onInteract = [this] { Finish(); }
     });
@@ -207,7 +207,7 @@ inline void RunScene::DefineUI()
     });
     Hud().BindText("Controls", [this](auto& text, const Vector3&) {
         text.SetFormat("矢印 / 左スティック  移動     {}  磁石＋無敵     {}  ジャンプ・渡す     {}  ポーズ     トゲに触れると －3秒",
-                       ButtonLabel(toy::Button::Y), ButtonLabel(toy::Button::A), ButtonLabel(toy::Button::Start));
+                       ButtonLabel(toy::Button::North), ButtonLabel(toy::InputAction::Confirm), ButtonLabel(toy::Button::Start));
     });
 }
 
@@ -217,7 +217,7 @@ inline void RunScene::ProcessInput(const toy::InputState& input)
     {
         return;
     }
-    // ToyKit は A ボタンで師匠に渡せるかを先に確認します。渡せたら同じ入力でジャンプや磁石は発動しません。
+    // ToyKit は 決定ボタンで師匠に渡せるかを先に確認します。渡せたら同じ入力でジャンプや磁石は発動しません。
     IScene::ProcessInput(input);
 }
 
@@ -275,7 +275,7 @@ inline void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const
     }
     else if (CanDeliver())
     {
-        goal.SetText("中央の師匠に届けよう！　" + ButtonLabel(toy::Button::A));
+        goal.SetText("中央の師匠に届けよう！　" + ButtonLabel(toy::InputAction::Confirm));
     }
     else if (pulse.IsActive())
     {

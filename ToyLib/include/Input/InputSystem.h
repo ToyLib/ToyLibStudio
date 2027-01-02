@@ -16,13 +16,21 @@ enum class ButtonState : uint8_t { Idle, Pressed, Held, Released };
 // 論理ボタン。スティックの方向と押し込み、十字キーは独立して扱う。
 enum class Button : uint8_t
 {
-    A, B, X, Y, L1, L2, R1, R2,
+    South, East, West, North, L1, L2, R1, R2,
     Start, Select, DPadUp, DPadDown, DPadLeft, DPadRight,
     LeftStickUp, LeftStickDown, LeftStickLeft, LeftStickRight,
     RightStickUp, RightStickDown, RightStickLeft, RightStickRight,
-    L3, R3,
+    L3, R3, Confirm, Cancel,
     Count
 };
+
+// UI 操作も HUD と Lua の論理ボタン一覧に含め、押下履歴を共有する。
+enum class InputAction : uint8_t { Confirm, Cancel };
+
+constexpr Button ActionButton(InputAction action)
+{
+    return action == InputAction::Confirm ? Button::Confirm : Button::Cancel;
+}
 
 enum class Key : uint8_t
 {
@@ -107,6 +115,7 @@ class GamepadState : public ButtonStates<PadButton>
 {
 public:
     bool IsConnected() const { return mConnected; }
+    std::string Label(PadButton button) const;
     const std::string& Name() const { return mName; }
     const Vector2& LeftStick() const { return mLeft; }
     const Vector2& RightStick() const { return mRight; }
@@ -116,6 +125,7 @@ public:
 private:
     friend class detail::InputDevices;
     bool mConnected{};
+    std::array<const char*, 4> mFaceLabels{};
     std::string mName;
     Vector2 mLeft{}, mRight{};
     float mLT{}, mRT{};
@@ -124,6 +134,16 @@ private:
 // 論理ボタンと各入力機器の状態を同じフレームで参照するための入力データ。
 struct InputState : ButtonStates<Button>
 {
+    using ButtonStates<Button>::Down;
+    using ButtonStates<Button>::Pressed;
+    using ButtonStates<Button>::Released;
+    using ButtonStates<Button>::State;
+    bool Down(InputAction action) const { return Down(ActionButton(action)); }
+    bool Pressed(InputAction action) const { return Pressed(ActionButton(action)); }
+    bool Released(InputAction action) const { return Released(ActionButton(action)); }
+    ButtonState State(InputAction action) const { return State(ActionButton(action)); }
+    bool UsingGamepad() const { return mUsingGamepad; }
+
     static InputState FromPressed(std::initializer_list<Button> buttons)
     {
         InputState input;
@@ -154,6 +174,8 @@ struct InputState : ButtonStates<Button>
 
 private:
     friend class detail::InputBindings;
+    friend class detail::InputDevices;
+    bool mUsingGamepad{};
     using ButtonValues = std::array<bool, static_cast<size_t>(Button::Count)>;
     void UpdateButtons(ButtonValues values);
     Vector2 mLeftStick{}, mRightStick{};
@@ -173,7 +195,12 @@ public:
     const InputState& State() const { return mState; }
     const InputCapture& Capture() const { return mCapture; }
     bool LoadButtonConfig(const std::string& defaults, const std::string& overrides);
+    // 直近の入力機器に対応した案内。キーボード操作時は割り当てたキー名を返す。
     std::string ButtonLabel(Button button) const;
+    std::string ButtonLabel(InputAction action) const { return ButtonLabel(ActionButton(action)); }
+    // 操作中の機器にかかわらず、設定した配列でのパッド表記を返す。
+    std::string GamepadLabel(Button button) const;
+    std::string GamepadLabel(InputAction action) const { return GamepadLabel(ActionButton(action)); }
     void SetTextInputMode(bool enabled);
     bool IsTextInputMode() const { return mTextInputMode; }
 

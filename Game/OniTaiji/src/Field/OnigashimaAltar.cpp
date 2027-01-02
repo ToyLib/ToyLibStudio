@@ -102,7 +102,7 @@ std::string OnigashimaScene::AltarObjective() const
     const float time = mIslandCut.Phase() == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
     if (Phases().Current() == "IslandAltarTruth")
     {
-        return NearBonds() ? "A　お爺さんの縄をほどく" : "祭壇の正面へ行き、お爺さんの縄をほどこう";
+        return NearBonds() ? ButtonLabel(toy::InputAction::Confirm) + "　お爺さんの縄をほどく" : "祭壇の正面へ行き、お爺さんの縄をほどこう";
     }
     if (Phases().Current() == "IslandAltarRupture")
     {

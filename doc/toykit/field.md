@@ -389,7 +389,7 @@ Layout に配置する NPC は `DefineWorld()` または `SpawnCharacters()` で
 ```cpp
 RegisterNPCInteraction("Guide", {
     .radius = 3.5f,
-    .prompt = "［A］村へ移動する",
+    .prompt = "村へ移動する",
     .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
     .onInteract = [this] { RequestChange("Village"); }
 });
@@ -401,7 +401,7 @@ HUD Designer の **標準HUDを追加** で `InteractionHint` を配置します
 
 ヒントと決定入力は、半径内で操作できる最寄りの対象を選びます。同距離なら登録順です。撃破済み、退場中、破棄済みの対象は除外します。`available` は表示時と入力時に呼ばれるため、判定だけを行います。一度だけ使える宝箱などは `EventTriggerComponent::CanFire()` と `Fire()` を組み合わせられます。[草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json)
 
-標準の `IScene::ProcessInput` では A で操作を実行したフレームの入力をプレイヤーに渡しません。独自の `ProcessInput` を実装する場合、標準入力を通す箇所で `IScene::ProcessInput(input)` を呼びます。決定ボタンを変える場合は代わりに `ProcessPlayerInput(input, input.Pressed(toy::Button::Y))` を呼びます。
+標準の `IScene::ProcessInput` では Confirm で操作を実行したフレームの入力をプレイヤーに渡しません。独自の `ProcessInput` を実装する場合、標準入力を通す箇所で `IScene::ProcessInput(input)` を呼びます。決定ボタンを変える場合は代わりに `ProcessPlayerInput(input, input.Pressed(toy::Button::North))` を呼びます。
 
 ## 5. ゴール到達と時間切れを判定する
 

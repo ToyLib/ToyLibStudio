@@ -22,17 +22,9 @@ const char* FieldName(InputDevice device)
     return device == kKeyboard ? "keyboard" : "gamepad";
 }
 
-// 設定にある A/B/X/Y と SDL の方角名を同じボタンとして比較する。
-std::string PadName(PadButton pad)
+bool IsAction(Button button)
 {
-    switch (pad)
-    {
-    case PadButton::South: return "A";
-    case PadButton::East: return "B";
-    case PadButton::West: return "X";
-    case PadButton::North: return "Y";
-    default: return InputName(pad);
-    }
+    return button == Button::Confirm || button == Button::Cancel;
 }
 
 struct Group
@@ -42,10 +34,11 @@ struct Group
 };
 
 const Group kGroups[] = {
+    {"Menu actions", {Button::Confirm, Button::Cancel}},
     {"Left stick", {Button::LeftStickUp, Button::LeftStickDown, Button::LeftStickLeft, Button::LeftStickRight, Button::L3}},
     {"Right stick", {Button::RightStickUp, Button::RightStickDown, Button::RightStickLeft, Button::RightStickRight, Button::R3}},
     {"D-pad", {Button::DPadUp, Button::DPadDown, Button::DPadLeft, Button::DPadRight}},
-    {"Action buttons", {Button::A, Button::B, Button::X, Button::Y}},
+    {"Action buttons", {Button::South, Button::East, Button::West, Button::North}},
     {"Shoulders and triggers", {Button::L1, Button::R1, Button::L2, Button::R2}},
     {"System buttons", {Button::Start, Button::Select}}
 };
@@ -58,6 +51,12 @@ const char* Caption(Button button)
     case Button::LeftStickDown: case Button::RightStickDown: case Button::DPadDown: return Tr("↓ Down");
     case Button::LeftStickLeft: case Button::RightStickLeft: case Button::DPadLeft: return Tr("← Left");
     case Button::LeftStickRight: case Button::RightStickRight: case Button::DPadRight: return Tr("→ Right");
+    case Button::South: return "↓ South";
+    case Button::East: return "→ East";
+    case Button::West: return "← West";
+    case Button::North: return "↑ North";
+    case Button::Confirm: return Tr("Confirm");
+    case Button::Cancel: return Tr("Cancel");
     case Button::L3: return Tr("Click (L3)");
     case Button::R3: return Tr("Click (R3)");
     default: return InputName(button);
@@ -93,7 +92,7 @@ const char* FixedAxis(Button button)
     return nullptr;
 }
 
-std::string DisplayName(const std::string& name, InputDevice device)
+std::string DisplayName(const std::string& name, InputDevice device, const InputPreview& preview)
 {
     if (device == kKeyboard)
     {
@@ -116,6 +115,15 @@ std::string DisplayName(const std::string& name, InputDevice device)
     }
     else
     {
+        for (auto face : {PadButton::South, PadButton::East, PadButton::West, PadButton::North})
+        {
+            if (name == InputName(face))
+            {
+                const auto position = GamepadState{}.Label(face);
+                const auto label = preview.GamepadLabel(face);
+                return position + " " + name + (label == position ? "" : " (" + label + ")");
+            }
+        }
         if (name == "LeftStick")
         {
             return "L3";
@@ -134,7 +142,7 @@ std::string DisplayName(const std::string& name, InputDevice device)
         }
         if (name.starts_with("DPad"))
         {
-            return std::string(Tr("D-pad")) + " " + DisplayName(name.substr(4), kKeyboard);
+            return std::string(Tr("D-pad")) + " " + DisplayName(name.substr(4), kKeyboard, preview);
         }
     }
     return name;
@@ -147,7 +155,7 @@ bool IsPressed(const InputState& state, InputDevice device, const std::string& n
         for (int i = 0; i < static_cast<int>(PadButton::Count); ++i)
         {
             const auto button = static_cast<PadButton>(i);
-            if (state.Gamepad.Down(button) && name == PadName(button))
+            if (state.Gamepad.Down(button) && name == InputName(button))
             {
                 return true;
             }
@@ -165,7 +173,7 @@ bool IsPressed(const InputState& state, InputDevice device, const std::string& n
     return false;
 }
 
-void DrawController(const InputState& state)
+void DrawController(const InputState& state, const InputPreview& preview)
 {
     const float unit = std::min(ImGui::GetFontSize(), ImGui::GetContentRegionAvail().x / 14.f);
     const auto origin = ImGui::GetCursorScreenPos();
@@ -180,10 +188,10 @@ void DrawController(const InputState& state)
     const auto fill = ImGui::GetColorU32(ImGuiCol_FrameBg);
     draw->AddRectFilled(point(.2f, .65f), point(13.8f, 5.7f), fill, 2.1f * unit);
     draw->AddRect(point(.2f, .65f), point(13.8f, 5.7f), rim, 2.1f * unit);
-    const auto key = [&](Button button, float x, float y, const char* text)
+    const auto key = [&](Button button, float x, float y, const char* text, PadButton face = PadButton::Count)
     {
         const auto center = point(x, y);
-        const bool down = state.Down(button);
+        const bool down = face != PadButton::Count && state.UsingGamepad() ? state.Gamepad.Down(face) : state.Down(button);
         const float size = unit * .72f;
         const auto extent = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.f, text);
         const float w = std::max(.48f * unit, extent.x / 2 + unit * .17f);
@@ -202,10 +210,10 @@ void DrawController(const InputState& state)
     key(Button::DPadDown, 2.3f, 4.3f, "↓");
     key(Button::DPadLeft, 1.25f, 3.25f, "←");
     key(Button::DPadRight, 3.35f, 3.25f, "→");
-    key(Button::A, 11.7f, 4.3f, "A");
-    key(Button::B, 12.75f, 3.25f, "B");
-    key(Button::X, 10.65f, 3.25f, "X");
-    key(Button::Y, 11.7f, 2.2f, "Y");
+    key(Button::South, 11.7f, 4.3f, preview.GamepadLabel(PadButton::South).c_str(), PadButton::South);
+    key(Button::East, 12.75f, 3.25f, preview.GamepadLabel(PadButton::East).c_str(), PadButton::East);
+    key(Button::West, 10.65f, 3.25f, preview.GamepadLabel(PadButton::West).c_str(), PadButton::West);
+    key(Button::North, 11.7f, 2.2f, preview.GamepadLabel(PadButton::North).c_str(), PadButton::North);
     const auto stick = [&](float x, Vector2 axis, Button click)
     {
         draw->AddCircle(point(x, 4.f), unit * 1.22f, state.Down(click) ? accent : rim, 32, 2.f);
@@ -254,16 +262,7 @@ bool InputAssignments::Read(const SettingsFile& file)
                 {
                     return false;
                 }
-                auto name = entry.get<std::string>();
-                if (device == kGamepad)
-                {
-                    const auto code = InputPreview::ParseButton(name);
-                    if (code != PadButton::Count)
-                    {
-                        name = PadName(code);
-                    }
-                }
-                mRows[i][static_cast<size_t>(device)].push_back(name);
+                mRows[i][static_cast<size_t>(device)].push_back(entry.get<std::string>());
             }
         }
     }
@@ -281,7 +280,7 @@ Button InputAssignments::Conflict(Button button, InputDevice device, const std::
     {
         const auto other = static_cast<Button>(i);
         const auto& names = Names(other, device);
-        if (button != other && std::find(names.begin(), names.end(), name) != names.end())
+        if (IsAction(button) == IsAction(other) && button != other && std::find(names.begin(), names.end(), name) != names.end())
         {
             return other;
         }
@@ -355,7 +354,7 @@ bool InputSettingsPanel::ProcessEvent(const SDL_Event& event)
         }
         if (mDevice == kGamepad && pad != PadButton::Count)
         {
-            mCaptured = PadName(pad);
+            mCaptured = InputName(pad);
         }
     }
     return event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
@@ -398,7 +397,7 @@ void InputSettingsPanel::DrawCell(SettingsFile& file, Button button, InputDevice
         const bool warning = conflict != Button::Count;
         const bool pressed = IsPressed(state, device, name);
         ImGui::PushID(static_cast<int>(i));
-        const auto text = (warning ? "! " : "") + DisplayName(name, device);
+        const auto text = (warning ? "! " : "") + DisplayName(name, device, mPreview);
         if (warning)
         {
             ImGui::PushStyleColor(ImGuiCol_Text, theme::Warning());
@@ -467,10 +466,10 @@ void InputSettingsPanel::DrawCapture(SettingsFile& file)
         const int count = keyboard ? int(Key::Count) : int(PadButton::Count);
         for (int i = 0; i < count; ++i)
         {
-            const std::string name = keyboard ? InputName(static_cast<Key>(i)) : PadName(static_cast<PadButton>(i));
+            const std::string name = keyboard ? InputName(static_cast<Key>(i)) : InputName(static_cast<PadButton>(i));
             const bool assigned = std::find(names.begin(), names.end(), name) != names.end();
             ImGui::BeginDisabled(assigned);
-            const auto text = DisplayName(name, mDevice);
+            const auto text = DisplayName(name, mDevice, mPreview);
             if (ImGui::Selectable(text.c_str(), assigned, ImGuiSelectableFlags_NoAutoClosePopups))
             {
                 mCaptured = name;
@@ -499,11 +498,30 @@ void InputSettingsPanel::DrawCapture(SettingsFile& file)
 
 void InputSettingsPanel::Draw(SettingsFile& file)
 {
+    const char* layouts[] = {"Auto", "Nintendo", "Xbox", "Sony"};
+    const char* captions[] = {Tr("Auto"), "Nintendo", "Xbox", "Sony (PlayStation)"};
+    static_assert(std::size(layouts) == std::size(captions));
+    const auto current = file.data.value("buttonLayout", "Auto");
+    int index = 0;
+    for (int i = 0; i < IM_ARRAYSIZE(layouts); ++i)
+    {
+        if (current == layouts[i])
+        {
+            index = i;
+        }
+    }
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .48f);
+    if (ImGui::Combo(Label("Button labels"), &index, captions, IM_ARRAYSIZE(captions)))
+    {
+        file.data["buttonLayout"] = layouts[index];
+        file.dirty = true;
+        mPreview.Configure(file.data);
+    }
     const auto& state = mPreview.Sample();
     const float unit = ImGui::GetFontSize();
     if (ImGui::GetContentRegionAvail().y > 15 * unit)
     {
-        DrawController(state);
+        DrawController(state, mPreview);
         if (ImGui::GetContentRegionAvail().x > 23 * unit)
         {
             ImGui::SameLine();

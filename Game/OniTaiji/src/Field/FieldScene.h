@@ -78,6 +78,7 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    std::string CommandLabel(toy::Button button) const;
     // 戻り値は目標欄、引数は演出に同期する字幕。
     std::function<std::string(std::string& caption)> mObjectiveText;
     void HideStatus();

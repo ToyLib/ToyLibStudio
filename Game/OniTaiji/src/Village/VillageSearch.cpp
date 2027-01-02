@@ -177,7 +177,7 @@ std::string VillageScene::SearchObjective()
 {
     if (const auto nearby = NearbyClue())
     {
-        return "［" + ButtonLabel(toy::Button::A) + "］" + kClues[*nearby].prompt;
+        return "［" + ButtonLabel(toy::InputAction::Confirm) + "］" + kClues[*nearby].prompt;
     }
     if (const auto next = mProgress->VillageSearch().Next(kClues))
     {

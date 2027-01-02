@@ -62,7 +62,7 @@ struct ActionRPGSmoke final : toy::Application
             scene->Player()->SetPosition(enemy->GetPosition());
             for (int i = 0; i < 3 && member.Resolve() && !member.Resolve()->IsDefeated(); ++i)
             {
-                scene->ProcessInput(toy::InputState::FromPressed({toy::Button::B}));
+                scene->ProcessInput(toy::InputState::FromPressed({toy::Button::East}));
                 scene->Update(.6f);
             }
         }

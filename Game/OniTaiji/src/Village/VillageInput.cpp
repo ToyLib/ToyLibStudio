@@ -90,7 +90,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         return;
     }
     if (phase == "VillageReturnFinalChoice" && mReturnCut.Phase() == phase && mReturnCut.Elapsed() >= mDirection.cuts.at("FinalChoice").Duration() &&
-        input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
+        input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2))
     {
         blockInput();
         EmitSignal("OniTaiji.Embrace");
@@ -117,7 +117,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "SilentVillage" && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
+    if (phase == "SilentVillage" && input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2))
     {
         if (const auto clue = NearbyClue())
         {
@@ -126,7 +126,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
             return;
         }
     }
-    if (phase == "BlackTablet" && (mTablet.mView || (input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2) && NearTablet())))
+    if (phase == "BlackTablet" && (mTablet.mView || (input.Pressed(toy::InputAction::Confirm) && !input.Down(toy::Button::L2) && NearTablet())))
     {
         blockInput();
         if (!mTablet.mView)

@@ -1,20 +1,24 @@
 {
+  "buttonLayout": "Auto",
   "buttons": {
-    "A": {
+    "Confirm": { "keyboard": ["Z"], "gamepad": ["East"] },
+    "Cancel": { "keyboard": ["X", "Escape"], "gamepad": ["South"] },
+
+    "South": {
       "keyboard": ["Z"],
-      "gamepad": ["A"]
+      "gamepad": ["South"]
     },
-    "B": {
+    "East": {
       "keyboard": ["X"],
-      "gamepad": ["B"]
+      "gamepad": ["East"]
     },
-    "X": {
+    "West": {
       "keyboard": ["C"],
-      "gamepad": ["X"]
+      "gamepad": ["West"]
     },
-    "Y": {
+    "North": {
       "keyboard": ["V"],
-      "gamepad": ["Y"]
+      "gamepad": ["North"]
     },
 
     "L1": { "keyboard": ["Q"], "gamepad": ["LeftShoulder"] },

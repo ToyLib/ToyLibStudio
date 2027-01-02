@@ -22,11 +22,11 @@ class CourierBehavior final : public toy::kit::Behavior
     {
         // 移動には方向を含む入力を毎回渡します。ジャンプと磁石はボタンを押した瞬間だけ要求します。
         ctx.Request("ToyKit.Move", &input);
-        if (input.Pressed(toy::Button::A))
+        if (input.Pressed(toy::InputAction::Confirm))
         {
             ctx.Request("ToyKit.Jump");
         }
-        if (input.Pressed(toy::Button::Y))
+        if (input.Pressed(toy::Button::North))
         {
             // MakeToby で装備した ApplyEffect が、シーンの StarRelay.Pulse を呼びます。
             ctx.Request("StarRelay.Magnet");

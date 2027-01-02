@@ -195,9 +195,9 @@ void FieldScene::DefineUI()
             const auto& item = *bag->Catalog().Find(stack.itemId);
             if (item.id == "Peach" && mProgress->PeachPowersUnlocked())
             {
-                content.entries.push_back({item.id, "三つの桃", "L2＋方向キー",
-                    "L2＋十字←　生命で回復　　L2＋十字↑　記憶で印を発見\nL2＋十字→　破邪で近くの印を浄化", item.icon,
-                    false, "L2を押しながら方向キーで使います。"});
+                content.entries.push_back({item.id, "三つの桃", ButtonLabel(toy::Button::L2) + "＋方向キー",
+                    CommandLabel(toy::Button::DPadLeft) + "　生命で回復　　" + CommandLabel(toy::Button::DPadUp) + "　記憶で印を発見\n" + CommandLabel(toy::Button::DPadRight) + "　破邪で近くの印を浄化", item.icon,
+                    false, ButtonLabel(toy::Button::L2) + "を押しながら方向キーで使います。"});
                 continue;
             }
             const bool enabled = menu::CanUseItem(*bag, item.id, party);
@@ -328,8 +328,9 @@ void FieldScene::DefineUI()
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
     // GameFlow::ProcessInput がフェード完了後、UI が入力を占有していないときに呼ぶ。
-    // L2＋Y は火球に使うので、Y 単独でメニューを開く。
-    if (input.Pressed(toy::Button::Y) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu"))
+    // L2＋North は火球に使うので、North 単独でメニューを開く。
+    if (input.Pressed(toy::Button::North) && !input.Down(toy::Button::L2) &&
+        !input.Pressed(toy::InputAction::Confirm) && !input.Pressed(toy::InputAction::Cancel) && OpenMenu("MainMenu"))
     {
         BlockCommandInput();
         return;
@@ -339,7 +340,7 @@ void FieldScene::ProcessInput(const toy::InputState& input)
         UsePeach(input);
     }
     ReadCommandInput(input);
-    // L2＋A の回復を会話や調査の決定として扱わない。
+    // L2＋South の回復を会話や調査の決定として扱わない。
     if (input.Down(toy::Button::L2))
     {
         ProcessPlayerInput(input, false);

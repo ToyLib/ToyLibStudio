@@ -152,12 +152,12 @@ void DeveloperModeSettings()
     CHECK(data["developerMode"]["editorWindow"] == true);
     toy::Application app;
     const auto buttons = (dir / "buttons.json").string();
-    std::ofstream(buttons) << R"({"buttons":{"A":{"keyboard":["C","Z"],"gamepad":["B"]},"B":{"keyboard":["X"]}}})";
+    std::ofstream(buttons) << R"({"buttons":{"South":{"keyboard":["C","Z"],"gamepad":["East"]},"East":{"keyboard":["X"]}}})";
     auto* input = app.GetInputSystem();
     CHECK(input->LoadButtonConfig(buttons, (dir / "custom.json").string()));
-    CHECK(input->ButtonLabel(toy::Button::A) == "C / B");
-    CHECK(input->ButtonLabel(toy::Button::B) == "X");
-    CHECK(input->ButtonLabel(toy::Button::Y).empty());
+    CHECK(input->ButtonLabel(toy::Button::South) == "C");
+    CHECK(input->ButtonLabel(toy::Button::East) == "X");
+    CHECK(input->ButtonLabel(toy::Button::North).empty());
     app.SetDeveloperMode(true);
     CHECK(app.IsDeveloperMode());
     app.SetDeveloperMode(false);

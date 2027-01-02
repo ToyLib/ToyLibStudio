@@ -57,7 +57,7 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
 {
     RegisterInteraction(body, {
         .radius = spec.radius,
-        .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
+        .prompt = spec.prompt,
         .available = [this, target, spec, type] {
             const auto* phase = mPhases.State();
             if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec, type) : spec.enabled))
@@ -196,7 +196,7 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
             {
                 return false;
             }
-            text.SetText(interaction->prompt);
+            text.SetText("［" + ButtonLabel(InputAction::Confirm) + "］" + interaction->prompt);
             return true;
         });
     }
@@ -236,7 +236,7 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
         choices.layout.size.x = style->choiceWidth;
     }
     box.pauseGame = true;
-    box.enableBToClose = false;
+    box.allowCancel = false;
     auto* message = CreateHudMessageBox(StandardHud::DialogueBox, box);
     message->SetKeepEnvironmentRunning(true);
     choices.font = box.font;

@@ -2071,3 +2071,6 @@
 {"Mesh rendering", "メッシュ描画"},
 {"Outline color", "輪郭線の色"},
 {"Check the left box to override a setting for this character.", "左のチェックを入れた項目だけ、このキャラクター専用の設定になります。"},
+{"Button labels", "ボタン表記"},
+{"Confirm", "決定"},
+{"Menu actions", "決定・キャンセル"},

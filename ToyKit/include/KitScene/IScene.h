@@ -125,7 +125,7 @@ public:
     {
         if (!OpenHudMenu(input))
         {
-            ProcessPlayerInput(input, input.Pressed(Button::A));
+            ProcessPlayerInput(input, input.Pressed(InputAction::Confirm));
         }
     }
 
@@ -297,6 +297,7 @@ protected:
     bool PlaceCollectible(PlacementDesc& item, const Vector3& fallback);
     std::shared_ptr<TextFont> StandardFont(int size = StandardUI::MenuFontSize) const;
     std::string ButtonLabel(Button button) const;
+    std::string ButtonLabel(InputAction action) const { return ButtonLabel(ActionButton(action)); }
     // 表示前に HUD の値を更新してゲームを一時停止する。最終スコアは呼び出し前に確定させる。
     // 再挑戦には現在のシーンの登録 ID が必要。表示中、遷移先が未登録、項目が空の場合は false。
     bool ShowResult(const ResultDesc& desc = {});

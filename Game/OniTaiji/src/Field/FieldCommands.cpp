@@ -11,15 +11,20 @@ namespace
 using toy::Button;
 // 左は村の桃の力と同じ順。右は桃太郎の Field / Battle 入力に合わせる。
 const std::array<toy::kit::ActionSlot, 8> kSlots{{
-    {kPeachCommands[0].button, kPeachCommands[0].key, kPeachCommands[0].label, "Definitions/Textures/Items/Peach.png", Vector3{.22f, .59f, .38f}},
-    {kPeachCommands[1].button, kPeachCommands[1].key, kPeachCommands[1].label, "Definitions/Textures/Items/Peach.png", Vector3{.18f, .46f, .78f}},
-    {kPeachCommands[2].button, kPeachCommands[2].key, kPeachCommands[2].label, "Definitions/Textures/Items/Peach.png", Vector3{.68f, .29f, .23f}},
-    {Button::DPadDown, "↓", "", "", {}},
-    {Button::X, "X", "跳躍", "", Vector3{.28f, .41f, .50f}},
-    {Button::Y, "Y", "", "", Vector3{.68f, .23f, .12f}, "ToyKit.FireProjectile"},
-    {Button::B, "B", "", "", Vector3{.24f, .34f, .60f}, "ToyKit.Melee"},
-    {Button::A, "A", "", "", Vector3{.12f, .46f, .38f}, "OniTaiji.Momotaro.Heal"}
+    {kPeachCommands[0].button, kPeachCommands[0].label, "Definitions/Textures/Items/Peach.png", Vector3{.22f, .59f, .38f}},
+    {kPeachCommands[1].button, kPeachCommands[1].label, "Definitions/Textures/Items/Peach.png", Vector3{.18f, .46f, .78f}},
+    {kPeachCommands[2].button, kPeachCommands[2].label, "Definitions/Textures/Items/Peach.png", Vector3{.68f, .29f, .23f}},
+    {Button::DPadDown, "", "", {}},
+    {Button::West, "跳躍", "", Vector3{.28f, .41f, .50f}},
+    {Button::North, "", "", Vector3{.68f, .23f, .12f}, "ToyKit.FireProjectile"},
+    {Button::East, "", "", Vector3{.24f, .34f, .60f}, "ToyKit.Melee"},
+    {Button::South, "", "", Vector3{.12f, .46f, .38f}, "OniTaiji.Momotaro.Heal"}
 }};
+}
+
+std::string FieldScene::CommandLabel(toy::Button button) const
+{
+    return ButtonLabel(toy::Button::L2) + "＋" + ButtonLabel(button);
 }
 
 void FieldScene::BindCommandBar()

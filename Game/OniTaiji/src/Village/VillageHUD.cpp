@@ -36,7 +36,7 @@ void VillageScene::BindObjectiveText()
             return {};
         }
         const auto enabled = AvailablePeaches();
-        std::string keys = "L2（" + ButtonLabel(toy::Button::L2) + "）＋ ";
+        std::string keys = ButtonLabel(toy::Button::L2) + "＋ ";
         for (std::size_t i = 0; i < kPeachCommands.size(); ++i)
         {
             if (!enabled[i])
@@ -109,7 +109,7 @@ void VillageScene::BindObjectiveText()
             }
             if (NearTablet())
             {
-                return "［" + ButtonLabel(toy::Button::A) + "］黒い木札を拾う";
+                return "［" + ButtonLabel(toy::InputAction::Confirm) + "］黒い木札を拾う";
             }
             return "犬丸「桃太郎！　影が消えたあとに、何か落ちてるよ！」";
         }
@@ -145,7 +145,7 @@ void VillageScene::BindObjectiveText()
                 caption = "草原の桃の光が、お婆さんを包んでいく……";
                 return {};
             }
-            return NearGrandmother() ? "L2＋十字←　草原の桃でお婆さんを回復しよう" : "祠のお婆さんのそばへ戻ろう";
+            return NearGrandmother() ? CommandLabel(toy::Button::DPadLeft) + "　草原の桃でお婆さんを回復しよう" : "祠のお婆さんのそばへ戻ろう";
         }
         if (phase == "GrandmotherHealed")
         {
@@ -154,7 +154,7 @@ void VillageScene::BindObjectiveText()
                 caption = "黒い木札のひびから、青い光がこぼれる……";
                 return {};
             }
-            return "師匠とお爺さんは鬼ヶ島へ　L2＋十字↑　雪原の桃で黒い木札の記憶を映そう";
+            return "師匠とお爺さんは鬼ヶ島へ　" + CommandLabel(toy::Button::DPadUp) + "　雪原の桃で黒い木札の記憶を映そう";
         }
         if (phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
         {
@@ -191,7 +191,7 @@ void VillageScene::BindObjectiveText()
             {
                 if (mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), PackCenter(), kPackRadius))
                 {
-                    return title + "L2＋十字↑　雪原の桃で影を映そう";
+                    return title + CommandLabel(toy::Button::DPadUp) + "　雪原の桃で影を映そう";
                 }
                 return title + (east ? "参道の奥の霧" : "祠寄りの霧") + "に近づこう";
             }
@@ -205,7 +205,7 @@ void VillageScene::BindObjectiveText()
         {
             const auto* seal = PlacedActor("ShadowSeal").Resolve();
             const bool near = seal && mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), seal->GetPosition(), 4.f);
-            return near ? "村防衛戦　第三波　L2＋十字→　山岳の桃で発生源を浄化しよう" :
+            return near ? "村防衛戦　第三波　" + CommandLabel(toy::Button::DPadRight) + "　山岳の桃で発生源を浄化しよう" :
                           "村防衛戦　第三波　獣が復活する！　参道の黒い印に近づこう";
         }
         if (phase == "VillageWave3Purified")
@@ -218,7 +218,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageWaveBoss")
         {
-            return "村防衛戦　犬丸、翡翠、猿吉と影の大鬼を倒そう　L2＋十字← で回復";
+            return "村防衛戦　犬丸、翡翠、猿吉と影の大鬼を倒そう　" + CommandLabel(toy::Button::DPadLeft) + " で回復";
         }
         if (phase == "ShadowOniDefeated")
         {
@@ -277,10 +277,10 @@ void VillageScene::BindObjectiveText()
             }
             if (mRevealTime > 0.f)
             {
-                return "祠の前の印に近づき、L2＋十字→で浄化しよう　残り" +
+                return "祠の前の印に近づき、" + CommandLabel(toy::Button::DPadRight) + "で浄化しよう　残り" +
                     std::to_string(static_cast<int>(std::ceil(mRevealTime))) + "秒";
             }
-            return "三つの桃の力　L2＋十字↑で祠の前に隠れた印を探そう";
+            return "三つの桃の力　" + CommandLabel(toy::Button::DPadUp) + "で祠の前に隠れた印を探そう";
         }
         if (phase == "ShadowBattle" || phase == "PeachLesson")
         {
@@ -289,7 +289,9 @@ void VillageScene::BindObjectiveText()
                 return "……倒したはずの影が、また霧の中に集まっていく。";
             }
             return mDefense.mBeastCount > 1 ? "犬丸「また出てきた！　桃太郎、あの霧からだ！」"
-                                   : "犬丸と影の獣を倒そう　L2＋B 剣攻撃　L2＋Y 火球";
+                                   : "犬丸と影の獣を倒そう　" + ButtonLabel(toy::Button::L2) + "＋" +
+                                     ButtonLabel(toy::Button::East) + " 剣攻撃　" + ButtonLabel(toy::Button::L2) + "＋" +
+                                     ButtonLabel(toy::Button::North) + " 火球";
         }
         if (phase == "PromiseKept")
         {

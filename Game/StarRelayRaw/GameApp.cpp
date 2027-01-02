@@ -347,8 +347,8 @@ void Application::ProcessInput(const InputState& input)
     {
         return;
     }
-    // 同じ A ボタンを使うので、まず星を渡せるか確認し、渡せなかったときだけジャンプします。
-    const bool confirm = input.Pressed(Button::A);
+    // 同じ決定ボタンを使うので、まず星を渡せるか確認し、渡せなかったときだけジャンプします。
+    const bool confirm = input.Pressed(InputAction::Confirm);
     if (confirm && CanDeliver())
     {
         round.state = Round::State::Clear;
@@ -358,7 +358,7 @@ void Application::ProcessInput(const InputState& input)
     {
         gravity->Jump();
     }
-    if (input.Pressed(Button::Y) && round.Activate())
+    if (input.Pressed(Button::North) && round.Activate())
     {
         GetAudioSystem()->PlaySE(toy::Mount::Assets, "SE/FireCast.wav", {.volume = .5f});
     }
@@ -380,8 +380,7 @@ void Application::UpdateGame(float dt)
     {
         footsteps->Stop();
         auto* result = round.state == Round::State::Clear ? clearMenu : timeoutMenu;
-        const auto key = GetInputSystem()->ButtonLabel(Button::A);
-        result->Show({key.empty() ? "再挑戦" : "再挑戦   " + key}, [this](int) { Reset(); });
+        result->Show({"再挑戦"}, [this](int) { Reset(); });
     }
 }
 
@@ -499,7 +498,7 @@ void Application::UpdateStars(const Vector3& pos, float dt)
         ++round.collected;
         if (round.AllStarsCollected())
         {
-            // 最後の星を拾った時点で師匠を作ります。クリアは師匠の近くで A を押したときです。
+            // 最後の星を拾った時点で師匠を作ります。クリアは師匠の近くで決定ボタンを押したときです。
             SpawnMaster();
         }
         GetAudioSystem()->PlaySE(toy::Mount::Assets, "SE/Cast.wav", {.volume = .4f});
@@ -536,12 +535,8 @@ void Application::CreateHUD()
     rect(1030,29,145,12,Vector3(.2f,.25f,.35f),101);
     bar = rect(1030,29,145,12,Mint,102);
     charge = text(1185,18,Mint);
-    auto* input = GetInputSystem();
-    text(28,669,Vector3(1,1,1))->SetFormat(
-        "矢印 / 左スティック  移動     {}  磁石＋無敵     {}  ジャンプ・渡す     {}  ポーズ     トゲに触れると －3秒",
-        input->ButtonLabel(Button::Y), input->ButtonLabel(Button::A), input->ButtonLabel(Button::Start));
+    controls = text(28,669,Vector3(1,1,1));
     hint = text(515,570,Vector3(1,1,1));
-    hint->SetFormat("{}   師匠に星を渡す", input->ButtonLabel(Button::A));
 
     // 一時停止と結果画面で見た目を共有します。結果画面はキャンセルでゲームに戻れないようにします。
     ChoiceListActor::Desc list;
@@ -560,6 +555,7 @@ void Application::CreateHUD()
     list.allowCancel = true;
     pauseMenu = GetActorManager()->Create<ChoiceListActor>(list);
     list.allowCancel = false;
+    list.showFirstItemConfirmLabel = true;
     list.heading = "CLEAR!";
     clearMenu = GetActorManager()->Create<ChoiceListActor>(list);
     list.heading = "TIME UP";
@@ -583,6 +579,11 @@ void Application::RefreshHUD()
         goal->SetColor(color);
     }
     auto* input = GetInputSystem();
+    controls->SetFormat(
+        "矢印 / 左スティック  移動     {}  磁石＋無敵     {}  ジャンプ・渡す     {}  ポーズ     トゲに触れると －3秒",
+        input->ButtonLabel(Button::North), input->ButtonLabel(InputAction::Confirm), input->ButtonLabel(Button::Start));
+    hint->SetFormat("{}   師匠に星を渡す", input->ButtonLabel(InputAction::Confirm));
+
     if (cleared)
     {
         const auto centiseconds = std::lround(round.Score() * 100);
@@ -602,7 +603,7 @@ void Application::RefreshHUD()
     }
     else if (round.AllStarsCollected())
     {
-        goal->SetFormat("中央の師匠に届けよう！　{}", input->ButtonLabel(Button::A));
+        goal->SetFormat("中央の師匠に届けよう！　{}", input->ButtonLabel(InputAction::Confirm));
     }
     else if (round.pulse > 0)
     {

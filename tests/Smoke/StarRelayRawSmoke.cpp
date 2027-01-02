@@ -244,7 +244,7 @@ struct GameplaySmoke
         CHECK(app.CanDeliver());
         app.round.elapsed = 6.38891;
         app.round.penalty = 3;
-        app.ProcessInput(toy::InputState::FromPressed({toy::Button::A}));
+        app.ProcessInput(toy::InputState::FromPressed({toy::Button::Confirm}));
         tick();
         CHECK(app.round.state == Round::State::Clear && app.clearMenu->IsOpen());
         CHECK(app.goal->GetText() == "お届け成功！　記録  9.39 秒");

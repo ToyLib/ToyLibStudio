@@ -145,7 +145,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`Input/InputPreview.h`](../../../ToyLib/include/Input/InputPreview.h) | `InputPreview` | 個別 |
-| [`Input/InputSystem.h`](../../../ToyLib/include/Input/InputSystem.h) | `ButtonState`, `Button`, `Key`, `PadButton`, `MouseButton`, `ButtonStates`, `MouseState`, `GamepadState`, `InputState`, `InputCapture`, `InputSystem` | 直接 |
+| [`Input/InputSystem.h`](../../../ToyLib/include/Input/InputSystem.h) | `ButtonState`, `Button`, `InputAction`, `Key`, `PadButton`, `MouseButton`, `ButtonStates`, `MouseState`, `GamepadState`, `InputState`, `InputCapture`, `InputSystem` | 直接 |
 | [`Input/Shortcuts.h`](../../../ToyLib/include/Input/Shortcuts.h) | — | 個別 |
 | [`Input/ToolShortcuts.h`](../../../ToyLib/include/Input/ToolShortcuts.h) | `Scope`, `Binding` | 個別 |
 

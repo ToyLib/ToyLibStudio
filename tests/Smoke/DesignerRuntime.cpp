@@ -601,7 +601,7 @@ void CheckDesignerRuntime(toy::Application& app)
 void CompareCourier(toy::Application& app, const toy::InputState& input)
 {
     using namespace character_designer;
-    CHECK(input.Pressed(toy::Button::A) && input.Pressed(toy::Button::Y));
+    CHECK(input.Pressed(toy::Button::Confirm) && input.Pressed(toy::Button::North));
     PreviewProject fixture;
     Project game{fixture.dir / "Game/StarRelay"};
     BehaviorIndex index;
@@ -666,7 +666,7 @@ struct PreviewSmoke final : toy::Application
         }
         CheckDesignerRuntime(*this);
         GetActorManager()->Finalize();
-        CompareCourier(*this, toy::InputState::FromPressed({toy::Button::A, toy::Button::Y}));
+        CompareCourier(*this, toy::InputState::FromPressed({toy::Button::Confirm, toy::Button::North}));
         GetActorManager()->Finalize();
         SDL_Event quit{};
         quit.type = SDL_EVENT_QUIT;

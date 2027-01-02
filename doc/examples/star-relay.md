@@ -32,11 +32,11 @@
 | 操作 | キーボードの初期設定 | ゲームパッド |
 |---|---|---|
 | Toby を動かす | 矢印キー | 左スティック |
-| 磁石で星を引き寄せる | V | Y |
-| ジャンプする／師匠に渡す | Z | A |
+| 磁石で星を引き寄せる | V | North（上） |
+| ジャンプする／師匠に渡す | Z | Confirm |
 | ポーズする | Enter | Start |
 
-移動するか磁石を使うと、25 秒のカウントダウンが始まります。トゲに当たると残り時間が 3 秒減ります。星を8個集めると中央に師匠が現れます。近づいて受け渡しの案内が出たら、Z または A を押してクリアです。
+移動するか磁石を使うと、25 秒のカウントダウンが始まります。トゲに当たると残り時間が 3 秒減ります。星を8個集めると中央に師匠が現れます。近づいて受け渡しの案内が出たら、決定ボタン を押してクリアです。
 
 ## 星を1個だけ動かす
 
@@ -104,13 +104,13 @@ ToyKit と Gear では、星集めを `Collect`、配達を `Deliver` と呼び�
 
 ## 次の実験　磁石の待ち時間を短くする
 
-V または Y を押すと、磁石と無敵は 1.5 秒続き、発動から 5 秒でゲージが満タンになります。効果はそのままで、再使用までを 3 秒にするには、どこを変えるでしょうか。
+V または上のフェイスボタンを押すと、磁石と無敵は 1.5 秒続き、発動から 5 秒でゲージが満タンになります。効果はそのままで、再使用までを 3 秒にするには、どこを変えるでしょうか。
 
 - **Raw** では [Round.h](../../Game/StarRelayRaw/Round.h) の `PulseCooldownSec` を `5.f` から `3.f` に変えます。[Activate](../../Game/StarRelayRaw/Round.h) で、効果の残り時間 `pulse` と再使用までの時間 `cooldown` を別々に設定しています。
 - **ToyKit** は [RelayScene.h](../../Game/StarRelay/Scenes/RelayScene.h) の `PulseCooldownSec` を `3.f` にします。入力から発動までの流れは [CourierBehavior](../../Game/StarRelay/Scenes/Delivery.cpp) → [MakeToby](../../Game/StarRelay/Scenes/RunScene.cpp) → `ConfigureRuntime` の順です。
 - **Gear** は [RunScene.h](../../Game/StarRelayGear/Scenes/RunScene.h) の `PulseCooldownSec` を `3.f` にします。設定は作品ごとに独立しているため、変更した版だけ再使用までの時間が短くなります。
 
-Gear 版で [Courier.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) を開くと、Y を押したときに `StarRelayGear.Magnet` を要求しています。[Toby の ApplyEffect](../../Game/StarRelayGear/KitGear/Characters/Toby.json) から呼ばれる `StarRelay.Pulse` が、実際に使えるか判断します。ボタンを押したときの処理を調べたいときは Lua、待ち時間を調べたいときはGear 版の RunScene.h を開きます。
+Gear 版で [Courier.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) を開くと、North を押したときに `StarRelayGear.Magnet` を要求しています。[Toby の ApplyEffect](../../Game/StarRelayGear/KitGear/Characters/Toby.json) から呼ばれる `StarRelay.Pulse` が、実際に使えるか判断します。ボタンを押したときの処理を調べたいときは Lua、待ち時間を調べたいときはGear 版の RunScene.h を開きます。
 
 ゲージが 3 秒で満タンになり、星を引き寄せる効果は約 1.5 秒で切れたら成功です。元の遊び方に戻すには変更した作品の `PulseCooldownSec` を `5.f` に戻して再ビルドします。
 

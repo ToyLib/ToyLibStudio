@@ -8,10 +8,10 @@ local Courier = {}
 function Courier:onInput(ctx, input)
     -- 移動には方向を含む入力を毎回渡します。pressed はボタンを押した瞬間だけ true になります。
     ctx:request("ToyKit.Move", input)
-    if input:pressed("A") then
+    if input:pressed("Confirm") then
         ctx:request("ToyKit.Jump")
     end
-    if input:pressed("Y") then
+    if input:pressed("North") then
         -- Toby.json の ApplyEffect を通して磁石を要求します。再使用できるかはシーンが判断します。
         ctx:request("StarRelayGear.Magnet")
     end

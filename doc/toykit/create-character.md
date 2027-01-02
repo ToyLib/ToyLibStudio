@@ -17,7 +17,7 @@
 | 担当 | ジャンプする場合 | ロックを解除する場合（B） |
 |---|---|---|
 | State Machine | 現在は Battle | 現在は Battle |
-| Behavior | A ボタンの押下を見て Jump を要求 | B ボタンの押下を見て Release を要求 |
+| Behavior | South ボタンの押下を見て Jump を要求 | East ボタンの押下を見て Release を要求 |
 | Action | ジャンプを実行できるか判定して実行 | キャラクターのロックを解除 |
 | 次の状態判定 | ロックが続いていれば Battle のまま | 解除条件を満たしたら Field へ移る |
 
@@ -52,10 +52,10 @@
 | 入力 | 要求する Action | 渡すもの |
 |---|---|---|
 | 移動 | ToyKit.Move | 入力情報 |
-| A を押した瞬間 | ToyKit.Jump | なし |
+| South を押した瞬間 | ToyKit.Jump | なし |
 | L1 / R1 | ToyKit.SelectTarget | 入力情報 |
 | L2 | ToyKit.LockTarget | なし |
-| B | ToyKit.ReleaseTarget | なし |
+| East | ToyKit.ReleaseTarget | なし |
 
 生成時に全状態の Behavior の依存を集め、同じ Action は一度だけ装備する。Character JSON に actions を書く作業はない。**Try** は単体確認用。入力や標的を必要とする一連の操作は本編で試す。
 
@@ -85,7 +85,7 @@ local Battle = {}
 
 function Battle:onInput(ctx, input)
     ctx:request("ToyKit.Move", input)
-    if input:pressed("B") then
+    if input:pressed("East") then
         ctx:request("ToyKit.ReleaseTarget")
     elseif input:pressed("L2") then
         ctx:request("ToyKit.LockTarget")
@@ -133,7 +133,7 @@ class ReleaseAction final : public toy::kit::InstantAction
 
 ### 2　Battle の Behavior から要求する
 
-RequiredActions にこの Behavior が使う ID を列挙する。B ボタンは解除専用とし、同じ入力で対象の切り替えを要求しない。Field は Kit 標準の入力処理を再利用する。
+RequiredActions にこの Behavior が使う ID を列挙する。East ボタンは解除専用とし、同じ入力で対象の切り替えを要求しない。Field は Kit 標準の入力処理を再利用する。
 
 ```cpp
 class CodeBattle final : public toy::kit::Behavior
@@ -149,9 +149,9 @@ class CodeBattle final : public toy::kit::Behavior
                const toy::InputState& input) override
     {
         ctx.Request("ToyKit.Move", &input);
-        if (input.Pressed(toy::Button::A))
+        if (input.Pressed(toy::Button::South))
             ctx.Request("ToyKit.Jump");
-        if (input.Pressed(toy::Button::B))
+        if (input.Pressed(toy::Button::East))
             ctx.Request("Sample.Release");
     }
 };
@@ -199,7 +199,7 @@ class CodeHero final : public toy::kit::CharacterModule
 
 1. OniTaiji の **Momotaro → Open Behavior Designer** で [StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Momotaro.json) を開く。
 2. Battle の [Lua 宣言](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.json) の requiredActions と [Lua 本体](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) の要求を照合する。
-3. Play でロックし、L2＋B で剣攻撃、攻撃終了後に B 単独で解除して Field に戻ることを確認する。
+3. Play でロックし、L2＋East で剣攻撃、攻撃終了後に Cancel 単独で解除して Field に戻ることを確認する。
 
 ## 本編での確認と切り分け
 

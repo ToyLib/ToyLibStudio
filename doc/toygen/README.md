@@ -22,7 +22,7 @@ ToyLib を基盤に、AI コーディングでゲームやシミュレーショ�
 
 ## 入力を使う作品
 
-生成するコードでは [InputState](../reference/toylib/02-engine-runtime.md#入力) と ToyLib の列挙型を使います。例として `Pressed(input, toy::Key::Space)`、`input.Mouse.Down(toy::MouseButton::Left)`、`input.Pressed(toy::Button::A)` が使えます。
+生成するコードでは [InputState](../reference/toylib/02-engine-runtime.md#入力) と ToyLib の列挙型を使います。例として `Pressed(input, toy::Key::Space)`、`input.Mouse.Down(toy::MouseButton::Left)`、`input.Pressed(toy::Button::South)` が使えます。
 
 ## 音声を使う作品
 

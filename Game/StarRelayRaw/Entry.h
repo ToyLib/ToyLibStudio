@@ -69,7 +69,7 @@ class Application final : public toy::Application
     // Actor は ActorManager が所有します。星を拾ったら、その位置のポインタだけを空にします。
     std::array<toy::Actor*, Round::StarCount> stars{};
     std::array<toy::Actor*, 3> spikes{};
-    toy::TextSpriteComponent *score{}, *goal{}, *charge{}, *hint{};
+    toy::TextSpriteComponent *score{}, *goal{}, *charge{}, *hint{}, *controls{};
     toy::SpriteComponent *bar{};
 };
 }

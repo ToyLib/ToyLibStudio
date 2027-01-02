@@ -1039,8 +1039,8 @@ void CheckPlayerCombat(toy::Application& app)
     const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
     auto gauge = [&](const char* id) { return field.Hud().Gauge(id); };
     auto cast = [&] {
-        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
-        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::South}));
         CHECK(field.PlayerRuntime()->Resource("MP").lock()->pool.Value() == 75);
         field.mPlayer->OnAttackActive().Emit({14});
         field.mPlayer->OnAttackActive().Emit({14});

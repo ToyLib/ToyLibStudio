@@ -557,7 +557,7 @@ void CheckMenus(toy::Application& app)
     };
     press(toy::Button::DPadUp);
     CHECK(details->SelectedIndex() == 2 && details->FirstRow() == 1);
-    press(toy::Button::A);
+    press(toy::Button::Confirm);
     CHECK(details->IsOpen() && events.size() == 3);
     auto reordered = bag;
     std::swap(reordered.front(), reordered.back());
@@ -568,11 +568,11 @@ void CheckMenus(toy::Application& app)
     CHECK(details->SelectedIndex() == 2 && details->FirstRow() == 1);
     press(toy::Button::DPadDown);
     CHECK(details->SelectedIndex() == 0 && details->FirstRow() == 0);
-    press(toy::Button::A);
+    press(toy::Button::Confirm);
     CHECK(!details->IsOpen() && events.size() == 4 && events.back() == "details/use");
     bag.clear();
     CHECK(run->OpenMenu("details") && details->Entries().empty());
-    press(toy::Button::B);
+    press(toy::Button::Cancel);
     CHECK(!details->IsOpen());
     CHECK(!run->ShowResult({.retry = false}) && !run->ShowResult({.titleScene = "Unknown"}));
     CHECK(run->ShowResult({.title = "CLEAR!", .titleScene = "Title"}));

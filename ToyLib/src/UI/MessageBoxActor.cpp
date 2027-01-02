@@ -249,7 +249,7 @@ void MessageBoxActor::OnUIInput(const UIInput& input)
         }
     }
 
-    else if (mDesc.enableBToClose && !HasPendingChoices() && input.Cancel())
+    else if (mDesc.allowCancel && !HasPendingChoices() && input.Cancel())
     {
         Hide();
     }
@@ -325,7 +325,7 @@ void MessageBoxActor::ShowChoices()
                           {
                               return;
                           }
-                          // キャンセル：メッセージに戻る（A でもう一度出せる）
+                          // キャンセル：メッセージに戻る（Confirm でもう一度出せる）
                           box->mChoiceShown     = false;
                           box->mChoiceCancelled = true;
                       }, mInitialChoice);

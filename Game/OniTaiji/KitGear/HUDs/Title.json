@@ -7,7 +7,7 @@
       "type": "Panel",
       "layout": {"anchor": "Bottom", "offset": [0, -80], "size": [240, 192]},
       "menu": {
-        "buttons": ["A", "Start"],
+        "buttons": ["Confirm", "Start"],
         "id": "TitleMenu"
       }
     },
