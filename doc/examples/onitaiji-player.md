@@ -19,10 +19,10 @@
 | 入力 | 要求する Action | C++ 実装 |
 | --- | --- | --- |
 | 移動 | `ToyKit.Move` | [MoveAction.cpp](../../ToyKit/src/KitCharacter/Actions/Movement/MoveAction.cpp) |
-| A | `ToyKit.Jump` | [JumpAction.cpp](../../ToyKit/src/KitCharacter/Actions/Movement/JumpAction.cpp) |
+| X（L2 押下中も可） | `ToyKit.Jump` | [JumpAction.cpp](../../ToyKit/src/KitCharacter/Actions/Movement/JumpAction.cpp) |
 | L1 / R1 | `ToyKit.SelectTarget` | [SelectTargetAction.cpp](../../ToyKit/src/KitCharacter/Actions/Targeting/SelectTargetAction.cpp) |
 | B 単独 | `ToyKit.ReleaseTarget` | [ReleaseTargetAction.cpp](../../ToyKit/src/KitCharacter/Actions/Targeting/ReleaseTargetAction.cpp) |
-| L2 + X | `OniTaiji.Momotaro.Heal` | [HealAction.h](../../ToyKit/include/KitCharacter/Actions/Combat/HealAction.h) |
+| L2 + A | `OniTaiji.Momotaro.Heal` | [HealAction.h](../../ToyKit/include/KitCharacter/Actions/Combat/HealAction.h) |
 | L2 + B | `ToyKit.Melee` | [MeleeAction.cpp](../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) |
 | L2 + Y | `ToyKit.FireProjectile` | [FireProjectileAction.h](../../ToyKit/include/KitCharacter/Actions/Combat/FireProjectileAction.h) |
 
@@ -30,7 +30,7 @@
 
 Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B や L2 の入力を解釈せず、攻撃中は対象を維持する。B 単独の解除はヒットストップ中も受け付ける。
 
-X 単独で [魔法と持ち物のメニュー](../toykit/magic.md) を開く。L2 を押しながらの技の同時押しは回復、剣、火球の順に一つを選ぶ。剣と火球は標的が必要。ロックすると Battle、解除すると Field に移る。技の開始に伴う自動ロックで自身の攻撃を中断しないよう、継続技が終了するまでこの遷移を待つ。会話中は Dialogue に入り、終了時に直前の状態に戻る。死亡時は履歴を破棄して Dead に入る。
+A 単独は会話・調査・決定に使う。Y 単独で [魔法と持ち物のメニュー](../toykit/magic.md) を開く。L2 を押しながらの技の同時押しは回復、剣、火球の順に一つを選ぶ。剣と火球は標的が必要。ロックすると Battle、解除すると Field に移る。技の開始に伴う自動ロックで自身の攻撃を中断しないよう、継続技が終了するまでこの遷移を待つ。会話中は Dialogue に入り、終了時に直前の状態に戻る。死亡時は履歴を破棄して Dead に入る。
 
 ## 技を変更する
 

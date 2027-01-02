@@ -2,14 +2,14 @@
 ---@type StateBehavior
 local MomotaroField = {}
 
--- 移動と対象選択を先に処理し、L2 の押下中だけ X・B・Y を技の入力として扱う。
+-- 移動と対象選択を先に処理し、L2 の押下中だけ A・B・Y を技の入力として扱う。
 ---@param ctx BehaviorContext
 ---@param input InputState
 function MomotaroField:onInput(ctx, input)
     -- 入力はこのコールバックの間だけ有効。移動と対象切替には入力そのものを渡す。
     -- 移動・ジャンプ・対象切替は技と同じフレームでも受け付ける。
     ctx:request("ToyKit.Move", input)
-    if input:pressed("A") then
+    if input:pressed("X") then
         ctx:request("ToyKit.Jump")
     end
     if input:pressed("L1") or input:pressed("R1") then
@@ -26,7 +26,7 @@ function MomotaroField:onInput(ctx, input)
 
     -- MP 不足などで要求が拒否されても、同じ入力で次の技に切り替えない。
     -- 同時押しでは回復、剣攻撃、火球の順に一つだけ選ぶ。
-    if input:pressed("X") then
+    if input:pressed("A") then
         ctx:request("OniTaiji.Momotaro.Heal")
     elseif input:pressed("B") then
         ctx:request("ToyKit.Melee")

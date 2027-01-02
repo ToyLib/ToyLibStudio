@@ -15,10 +15,10 @@ const std::array<toy::kit::ActionSlot, 8> kSlots{{
     {kPeachCommands[1].button, kPeachCommands[1].key, kPeachCommands[1].label, "Definitions/Textures/Items/Peach.png", Vector3{.18f, .46f, .78f}},
     {kPeachCommands[2].button, kPeachCommands[2].key, kPeachCommands[2].label, "Definitions/Textures/Items/Peach.png", Vector3{.68f, .29f, .23f}},
     {Button::DPadDown, "↓", "", "", {}},
-    {Button::X, "X", "", "", Vector3{.12f, .46f, .38f}, "OniTaiji.Momotaro.Heal"},
+    {Button::X, "X", "跳躍", "", Vector3{.28f, .41f, .50f}},
     {Button::Y, "Y", "", "", Vector3{.68f, .23f, .12f}, "ToyKit.FireProjectile"},
     {Button::B, "B", "", "", Vector3{.24f, .34f, .60f}, "ToyKit.Melee"},
-    {Button::A, "A", "跳躍", "", Vector3{.28f, .41f, .50f}}
+    {Button::A, "A", "", "", Vector3{.12f, .46f, .38f}, "OniTaiji.Momotaro.Heal"}
 }};
 }
 

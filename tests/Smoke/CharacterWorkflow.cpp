@@ -2469,7 +2469,7 @@ struct Workflow : toy::Application
             player.SetPaused(true);
             // HP満タンでは回復できないため、プレビューと実際の草原で同じ負傷状態にする。
             player.Body().SetInt("hp", 70);
-            const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
+            const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::A});
             player.ProcessInput(heal);
             player.Update(1);
             CHECK(player.Actions().Active().empty());
@@ -2553,7 +2553,7 @@ struct Workflow : toy::Application
             CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
         }
         field.PlayerRuntime()->GetBody().SetInt("hp", 70);
-        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+        field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
         const auto mp = field.PlayerRuntime()->Resource("MP").lock();
         CHECK(mp && mp->pool.Value() == 75);
         field.Tick(toy::SimulationStepSeconds);

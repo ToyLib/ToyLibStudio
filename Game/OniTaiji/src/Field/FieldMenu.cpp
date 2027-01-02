@@ -328,8 +328,8 @@ void FieldScene::DefineUI()
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
     // GameFlow::ProcessInput がフェード完了後、UI が入力を占有していないときに呼ぶ。
-    // MainMenu を開いた入力はここで消費し、それ以外は IScene の標準操作に渡す。
-    if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu"))
+    // L2＋Y は火球に使うので、Y 単独でメニューを開く。
+    if (input.Pressed(toy::Button::Y) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu"))
     {
         BlockCommandInput();
         return;
@@ -339,6 +339,12 @@ void FieldScene::ProcessInput(const toy::InputState& input)
         UsePeach(input);
     }
     ReadCommandInput(input);
+    // L2＋A の回復を会話や調査の決定として扱わない。
+    if (input.Down(toy::Button::L2))
+    {
+        ProcessPlayerInput(input, false);
+        return;
+    }
     IScene::ProcessInput(input);
 }
 

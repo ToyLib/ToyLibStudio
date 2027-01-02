@@ -1,4 +1,5 @@
 #include "GameplaySmoke.h"
+#include "../../ToyLib/src/Input/InputBindings.h"
 #include "GameplayPreview.h"
 #include "CharacterRendering.h"
 #if TOY_ENABLE_OPENGL
@@ -53,7 +54,7 @@ void CheckPlayerSkills(toy::Application& app)
     auto secondMp = second.Resource("MP").lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
-    const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
+    const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::A});
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
     {
@@ -270,6 +271,25 @@ void CheckPlayerSkills(toy::Application& app)
 }
 
 // Compare the requests before actual Actions can consume MP or change the target.
+static toy::InputState FireInput(bool holdY)
+{
+    // L2 を押した次のフレームで Y を押す。
+    toy::detail::InputBindings bindings;
+    CHECK(bindings.Configure({{"buttons", {
+        {"L2", {{"keyboard", {"LeftShift"}}}},
+        {"Y", {{"keyboard", {"V"}}}}
+    }}}));
+    auto held = toy::InputState{}.WithKeyPressed(toy::Key::LeftShift);
+    bindings.Apply(held);
+    held = held.WithKeyPressed(toy::Key::V);
+    bindings.Apply(held);
+    if (holdY)
+    {
+        bindings.Apply(held);
+    }
+    return held;
+}
+
 void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Character& body, const toy::kit::CharacterDesc& player)
 {
     namespace rt = toy::kit::runtime;
@@ -361,17 +381,29 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
             CHECK(script->Diagnostic().empty() && log == expected);
         };
         compare({}, {"ToyKit.Move"});
+        compare({Button::A}, {"ToyKit.Move"});
+        compare({Button::X}, {"ToyKit.Move", "ToyKit.Jump"});
+        compare({Button::L2, Button::X}, {"ToyKit.Move", "ToyKit.Jump"});
+        compare({Button::L2, Button::A}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
         compare({Button::Y}, {"ToyKit.Move"});
-        compare({Button::A, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
-        compare({Button::A, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
+        compare({Button::X, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
+        compare({Button::X, Button::L1, Button::R1}, {"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget"});
         compare({Button::B}, {"ToyKit.Move", "ToyKit.ReleaseTarget"});
         compare({Button::L2}, {"ToyKit.Move"});
         compare({Button::L1, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.ReleaseTarget"});
-        compare({Button::L2, Button::X, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
+        compare({Button::L2, Button::A, Button::B, Button::Y}, {"ToyKit.Move", "OniTaiji.Momotaro.Heal"});
         compare({Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
-        compare({Button::L2, Button::L2, Button::B, Button::Y}, {"ToyKit.Move", "ToyKit.Melee"});
         compare({Button::L2, Button::Y}, {"ToyKit.Move", "ToyKit.FireProjectile"});
-        compare({Button::L2, Button::Y, Button::Y}, {"ToyKit.Move"});
+        const auto held = FireInput(false);
+        CHECK(held.State(Button::L2) == toy::ButtonState::Held && held.Pressed(Button::Y));
+        log.clear();
+        script->Input(ctx, held);
+        CHECK(log.size() == 2 && log.back().first == "ToyKit.FireProjectile");
+        const auto continued = FireInput(true);
+        CHECK(continued.State(Button::Y) == toy::ButtonState::Held);
+        log.clear();
+        script->Input(ctx, continued);
+        CHECK(script->Diagnostic().empty() && log.size() == 1 && log.front().first == "ToyKit.Move");
         compare({Button::L1, Button::L2, Button::B}, {"ToyKit.Move", "ToyKit.SelectTarget", "ToyKit.Melee"});
     }
 }
@@ -574,7 +606,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     test.Update(.016f);
     CHECK(states.Current() == "Battle");
     // A second sample keeps L2 held while Y is newly pressed.
-    const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::L2, toy::Button::Y});
+    const auto fire = FireInput(false);
     CHECK(fire.Down(toy::Button::L2) && !fire.Pressed(toy::Button::L2));
     test.ProcessInput(fire);
     CHECK(test.Body().IsAttacking() && test.Actions().Active().size() == 1);

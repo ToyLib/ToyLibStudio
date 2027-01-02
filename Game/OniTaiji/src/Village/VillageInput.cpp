@@ -126,7 +126,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
             return;
         }
     }
-    if (phase == "BlackTablet" && (mTablet.mView || (input.Pressed(toy::Button::A) && NearTablet())))
+    if (phase == "BlackTablet" && (mTablet.mView || (input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2) && NearTablet())))
     {
         blockInput();
         if (!mTablet.mView)

@@ -4258,7 +4258,7 @@ int main(int argc, char** argv)
                         fighter->SetInt("hp", 50);
                         if (mode == "--village")
                         {
-                            pressMenu(toy::Button::X);
+                            pressMenu(toy::Button::Y);
                             pressMenu(toy::Button::DPadDown);
                             pressMenu(toy::Button::A);
                             pressMenu(toy::Button::A);
@@ -4869,7 +4869,7 @@ int main(int argc, char** argv)
         auto* scene = flow.CurrentScene();
         CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PartyMembers", "PlayerInventory", "PlayerMagic", "SaveEntry"}));
         auto press = [&](toy::Button b) { step(toy::InputState::FromPressed({b})); step(); };
-        press(toy::Button::X);
+        press(toy::Button::Y);
         CHECK(scene->IsMenuOpen("MainMenu") && ui->IsGamePaused());
         auto* parent = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
         CHECK(parent && parent->GetItemCount() == 4);
@@ -5704,7 +5704,7 @@ int main(int argc, char** argv)
     ally->SetInt("hp", 70);
     returned->Hud().UpdateValues();
     CHECK(returned->Hud().Gauge("InumaruHP")->Ratio() == .7f);
-    pressMenu(toy::Button::X);
+    pressMenu(toy::Button::Y);
     pressMenu(toy::Button::A);
     auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
     CHECK(list && list->Entries().size() == 1 && !list->Entries().front().enabled);
@@ -5747,7 +5747,7 @@ int main(int argc, char** argv)
         ++spells;
     });
     auto openMagic = [&] {
-        pressMenu(toy::Button::X);
+        pressMenu(toy::Button::Y);
         pressMenu(toy::Button::DPadDown);
         pressMenu(toy::Button::A);
         auto* magic = dynamic_cast<DetailListActor*>(ui->GetTop());
@@ -5791,12 +5791,12 @@ int main(int argc, char** argv)
     pressMenu(toy::Button::B);
     CHECK(recoveryCount() == 1 && ally->GetStatus()->hp == 75);
     CHECK(spells == 1 && !ui->IsGamePaused() && app.Items().Count("Peach") == snowPeaches);
-    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
     CHECK(!body->IsAttacking() && returned->Hud().Gauge("MagicCooldown")->Ratio() > 0.f);
     for (int i = 0; i < 82; ++i) step();
     CHECK(recoveryCount() == 0 && body->GetStatus()->hp == 100);
     const auto beforeCast = body->Resource("MP").lock()->pool.Value();
-    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
     CHECK(!body->IsAttacking() && body->Resource("MP").lock()->pool.Value() >= beforeCast);
     CHECK(returned->Hud().Gauge("MagicCooldown")->Ratio() == 1.f && recoveryCount() == 0);
     magic = openMagic();
