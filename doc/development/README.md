@@ -46,6 +46,7 @@
 ## 検討中の変更
 
 - [大型の敵の部位別コライダー（先行）](roadmap/boss-colliders.md)
+- [ToyKit Gear アプリのリファクタリング計画](roadmap/gear-apps-refactoring.md)
 - [Object Designer で組み立てる複合オブジェクト（Prefab）](roadmap/object-prefabs.md)
 - [Billboard の照明対応と TextBillboard の互換性](roadmap/billboard.md)
 - [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
