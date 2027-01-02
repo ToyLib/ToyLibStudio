@@ -33,6 +33,22 @@ void RunAssetBrowserTests()
     CHECK(!history.Step(-1) && !history.Step(1));
     history.Record(5);
     CHECK(*history.Step(-1) == 4);
+    // Undo 後の変更なしのフレームでは Redo を維持する。
+    history.Record(4);
+    CHECK(*history.Step(1) == 5);
+    History<int> other;
+    other.Reset(9);
+    for (int value = 6; value <= 68; ++value)
+    {
+        history.Record(value);
+    }
+    for (int value = 67; value >= 5; --value)
+    {
+        const auto* previous = history.Step(-1);
+        CHECK(previous && *previous == value);
+    }
+    CHECK(!history.Step(-1));
+    CHECK(!other.Step(-1) && !other.Step(1));
     const auto base = fs::temp_directory_path() / ("StudioBrowser-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(base));
     struct Cleanup { Path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{base};
