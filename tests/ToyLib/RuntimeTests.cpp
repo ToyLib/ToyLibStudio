@@ -731,6 +731,12 @@ void WeatherFades()
     fade.Begin(settings, toy::EvaluateEnvironment(settings, noon), WeatherType::STORM, 1.f, 5.f);
     const auto storm = fade.Advance(settings, {.hour = 23, .minute = 59}, 2.5f);
     CHECK(near(storm.dome.lightning, .4f) && near(storm.overlay.flare, .5f));
+    CHECK(fade.RemainingSeconds() == 2.5f);
+    settings.sky = toy::SkyMode::Space;
+    const auto hidden = fade.Advance(settings, noon, 0.f);
+    CHECK(hidden.overlay.rain == 0.f && hidden.overlay.flare == 0.f);
+    settings.sky = toy::SkyMode::Weather;
+    CHECK(near(fade.Advance(settings, noon, 0.f).overlay.flare, .5f));
     fade.Begin(settings, storm, WeatherType::SNOW, 1.f, 2.f);
     const auto midnight = fade.Advance(settings, {.hour = 0}, 0.f);
     CHECK(midnight.timeOfDay == 0.f && near(midnight.dome.lightning, storm.dome.lightning));

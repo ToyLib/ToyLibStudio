@@ -2,6 +2,7 @@
 
 #include "KitScene/Environment/EnvironmentAsset.h"
 #include "Utils/Tween.h"
+#include "Environment/EnvironmentSystem.h"
 #include <functional>
 #include <map>
 #include <memory>
@@ -26,7 +27,7 @@ public:
     // ゲーム中の一時的な変更も含む。Settings().weather には保存用の設定が残る。
     WeatherType CurrentWeather() const;
     // true は開始時刻も適用する。進行中の時刻を保って照明などを試すときは false を渡す。
-    // プレビュー時の天候は保存用の設定と分ける。
+    // プレビュー時の天候は保存用の設定と分け、同じ目標なら補間を継続する。
     void Apply(bool setClock, std::optional<WeatherType> previewWeather = {});
     void RestartParticles();
     void UpdateParticles(float deltaTime, const std::string& type = {});
@@ -48,7 +49,7 @@ private:
     Application& mApp;
     EnvironmentDesc mSettings;
     ParticleCatalog mDefinitions;
-    std::optional<EnvironmentSettings> mPreviousEnvironment;
+    std::optional<EnvironmentSnapshot> mPreviousEnvironment;
     TimeOfDaySystem mPreviousClock;
     EnvironmentDesc mPrevious;
     std::vector<std::unique_ptr<Actor>> mLights;

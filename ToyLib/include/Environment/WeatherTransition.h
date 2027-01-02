@@ -10,6 +10,7 @@ class WeatherTransition
 public:
     void Begin(EnvironmentSettings& settings, const EnvironmentState& current,
                WeatherType type, float intensity, float durationSec);
+    float RemainingSeconds() const { return mDuration - mElapsed; }
     EnvironmentState Advance(const EnvironmentSettings& settings, const GameTime& time, float dt);
 
 private:

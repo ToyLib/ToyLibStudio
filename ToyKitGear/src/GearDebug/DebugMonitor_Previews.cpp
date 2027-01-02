@@ -295,6 +295,11 @@ void DebugMonitor::DrawEnvironmentTab()
     const auto& s = env.State();
     ImGui::Text(Tr("Sky %s   Weather %s   Amount %.2f"), kit::SkyNames[static_cast<int>(d.sky)],
                 kit::WeatherNames[static_cast<int>(d.weather.type)], d.weather.intensity);
+    if (env.WeatherFadeRemaining() > 0.f)
+    {
+        ImGui::Text(Tr("Weather fade to %s   %.2f s remaining"),
+                    kit::WeatherNames[static_cast<int>(d.weather.type)], env.WeatherFadeRemaining());
+    }
     ImGui::Text(Tr("Lighting %s   Sun intensity %.2f"),
                 d.lighting.mode == LightingMode::Automatic ? Tr("Automatic") : Tr("Manual"), s.sunIntensity);
     ImGui::Text(Tr("Fog %.3f - %.3f"), s.fog.MinDist, s.fog.MaxDist);

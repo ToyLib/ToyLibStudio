@@ -546,6 +546,10 @@ EnvironmentState detail::WeatherTransition::Advance(const EnvironmentSettings& s
                       Math::Lerp(mOverlay.mist, target.mist, t),
                       Math::Lerp(mOverlay.snow, target.snow, t),
                       Math::Lerp(mOverlay.flare, target.flare, t)};
+    if (!settings.weather.overlay || settings.sky == SkyMode::Space)
+    {
+        result.overlay = {};
+    }
     const auto weights = CurrentWeights(settings.weather.type);
     float total = weights.at(static_cast<std::size_t>(settings.weather.type));
     for (std::size_t i = 0; i < weights.size(); ++i)

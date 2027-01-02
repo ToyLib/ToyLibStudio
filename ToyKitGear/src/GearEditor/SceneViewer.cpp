@@ -200,6 +200,7 @@ void SceneViewer::SetPaused(bool paused)
     {
         // 再開時にカメラを戻せるように視点を保存し、下書きで変更した行だけプレビューに反映する。
         mSession->pausedClock = *GetApp()->GetTimeOfDaySystem();
+        mSession->pausedEnvironment = GetApp()->GetEnvironmentSystem()->Capture();
         mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
         Show();
         for (const auto& group : mSession->draft.groups)
@@ -215,7 +216,7 @@ void SceneViewer::SetPaused(bool paused)
     }
     else
     {
-        mSession->RestorePhaseEnvironment(*GetApp(), mSession->pausedClock);
+        mSession->RestorePhaseEnvironment(*GetApp(), mSession->pausedClock, mSession->pausedEnvironment);
         // 再生中は配置プレビューを実体から外し、下書きだけを保持する。
         mMarker.reset();
         mSession->RestoreOverview(*GetApp()->GetRenderer());
@@ -240,6 +241,7 @@ void SceneViewer::Close()
     if (mSession->EnvironmentDirty() || !mSession->runtimePreset.empty())
     {
         const auto liveClock = *GetApp()->GetTimeOfDaySystem();
+        const auto liveEnvironment = GetApp()->GetEnvironmentSystem()->Capture();
         auto& env = mSession->owner->Editing().Environment();
         if (mSession->EnvironmentDirty())
         {
@@ -252,7 +254,7 @@ void SceneViewer::Close()
         }
         if (!IsOnUIStack())
         {
-            mSession->RestorePhaseEnvironment(*GetApp(), liveClock);
+            mSession->RestorePhaseEnvironment(*GetApp(), liveClock, liveEnvironment);
         }
     }
     mEditBorder.reset();
@@ -443,6 +445,7 @@ void SceneViewer::DrawPanel()
     {
         auto& environment = session.owner->Editing().Environment();
         const auto liveClock = *GetApp()->GetTimeOfDaySystem();
+        const auto liveEnvironment = GetApp()->GetEnvironmentSystem()->Capture();
         const bool paused = IsOnUIStack();
         if (session.PrepareEnvironment(*GetApp(), environment))
         {
@@ -460,7 +463,7 @@ void SceneViewer::DrawPanel()
             }
             if (!paused)
             {
-                session.RestorePhaseEnvironment(*GetApp(), liveClock);
+                session.RestorePhaseEnvironment(*GetApp(), liveClock, liveEnvironment);
             }
         }
         else

@@ -35,7 +35,7 @@ EnvironmentRuntime::EnvironmentRuntime(Application& app, ScenePostEffect* postEf
     auto* system = app.GetEnvironmentSystem();
     if (system->Active())
     {
-        mPreviousEnvironment = system->Settings();
+        mPreviousEnvironment = system->Capture();
     }
     mPreviousClock = *app.GetTimeOfDaySystem();
     mPrevious.lighting.sun = lm->GetDirectionalLight();
@@ -51,7 +51,7 @@ EnvironmentRuntime::EnvironmentRuntime(Application& app, ScenePostEffect* postEf
     mSettings.weather.overlay = false;
     if (mPreviousEnvironment)
     {
-        const auto& e = *mPreviousEnvironment;
+        const auto& e = mPreviousEnvironment->settings;
         mSettings.sky = e.sky;
         mSettings.space = e.space;
         mSettings.lighting.automatic = e.lighting.mode == LightingMode::Automatic;
@@ -86,7 +86,7 @@ EnvironmentRuntime::~EnvironmentRuntime()
     auto* system = mApp.GetEnvironmentSystem();
     if (mPreviousEnvironment)
     {
-        system->Configure(*mPreviousEnvironment);
+        system->Restore(*mPreviousEnvironment);
     }
     else
     {
@@ -120,7 +120,18 @@ void EnvironmentRuntime::Apply(bool setClock, std::optional<WeatherType> preview
     settings.lighting = {d.ResolveAutomaticLighting() ? LightingMode::Automatic : LightingMode::Manual,
                          d.lighting.sun, d.lighting.ambient, d.lighting.intensity};
     settings.fog = d.ResolveFog();
-    mApp.GetEnvironmentSystem()->Configure(settings);
+    auto* system = mApp.GetEnvironmentSystem();
+    if (previewWeather && *previewWeather == system->Settings().weather.type &&
+        system->WeatherFadeRemaining() > 0.f)
+    {
+        auto snapshot = system->Capture();
+        snapshot.settings = settings;
+        system->Restore(snapshot);
+    }
+    else
+    {
+        system->Configure(settings);
+    }
 }
 
 void EnvironmentRuntime::SetParticles(ParticleCatalog particles)

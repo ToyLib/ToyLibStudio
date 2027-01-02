@@ -1,4 +1,5 @@
 #include "KitScene/Environment/EnvironmentDocument.h"
+#include "Environment/EnvironmentSystem.h"
 #include "KitScene/Environment/SceneEnvironment.h"
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
@@ -127,8 +128,14 @@ struct OverlaySmoke final : toy::Application
         CHECK(clock.GetHour() == 12 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
         clock.Update(2);
         CHECK(clock.GetHour() == 15);
+        auto* system = GetEnvironmentSystem();
+        system->SetWeather(toy::WeatherType::CLEAR);
+        system->TransitionWeather(toy::WeatherType::STORM, 1.f, 5.f);
         PressEditorKey(SDL_SCANCODE_F10);
         CHECK(viewer->HasSession() && !environment.HasUnsavedChanges());
+        environment.Runtime().Settings().lighting.intensity = .75f;
+        environment.Runtime().Apply(false, environment.Runtime().CurrentWeather());
+        CHECK(system->WeatherFadeRemaining() == 5.f && system->State().dome.lightning == 0.f);
         environment.Runtime().Settings().time.hour = 8;
         environment.Runtime().Settings().weather.type = toy::WeatherType::SNOW;
         environment.Runtime().Apply(true);
@@ -136,6 +143,7 @@ struct OverlaySmoke final : toy::Application
         CHECK(environment.Save());
         PressEditorKey(SDL_SCANCODE_F10);
         CHECK(clock.GetHour() == 15 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
+        CHECK(system->WeatherFadeRemaining() == 5.f && system->State().dome.lightning == 0.f);
         clock.Update(2);
         CHECK(clock.GetHour() == 18 && !clock.IsRunning());
         std::ifstream saved(file);

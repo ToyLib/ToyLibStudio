@@ -56,8 +56,6 @@ struct VKSceneUBO
 // SkyDome
 struct VKSkyUBO
 {
-    float world[16];
-    float timeParams[4];
     float sunDir[4];
     float moonDir[4];
     float gradient[4];

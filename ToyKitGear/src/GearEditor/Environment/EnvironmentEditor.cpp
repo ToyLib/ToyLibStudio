@@ -161,8 +161,10 @@ bool EditRendering(MeshRendering& rendering, std::string& id)
     return changed;
 }
 
-void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool paused = false, std::string* characterId = nullptr)
+void EditEnvironment(EnvironmentRuntime& env, Application& app, bool paused = false, std::string* characterId = nullptr)
 {
+    auto& clock = *app.GetTimeOfDaySystem();
+    const auto& system = *app.GetEnvironmentSystem();
     auto& d = env.Settings();
     ImGui::Text(Tr("Now %02d:%02d"), clock.GetHour(), clock.GetMinute());
     ImGui::SameLine();
@@ -175,6 +177,7 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
     bool setClock = false;
     // 表示中の値をそのまま保存用の下書きにコピーしない。操作した項目だけを書き込む。
     auto weather = paused ? env.CurrentWeather() : d.weather.type;
+    bool weatherEdited{};
     if (ImGui::CollapsingHeader(Label("Post Effect")))
     {
         bool enabled = d.postEffect.has_value();
@@ -250,6 +253,7 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
             {
                 weather = static_cast<WeatherType>(type);
                 d.weather.type = weather;
+                weatherEdited = true;
                 changed = true;
             }
             changed |= ImGui::Checkbox(Label("Overlay"), &d.weather.overlay);
@@ -270,18 +274,26 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
         {
             ImGui::TextDisabled("%s", Tr("Weather fog requires Sky = Weather."));
         }
-        const auto type = changed || setClock ? weather : env.CurrentWeather();
-        const float factor = d.FogFactor(type);
-        const float far = d.fog.distanceScale * factor * d.fog.base.MaxDist;
-        ImGui::TextWrapped(Tr("Scale x weather x far: %.2f x %.2f x %.2f = %.2f"),
-                           d.fog.distanceScale, factor, d.fog.base.MaxDist, far);
-        if (d.fog.base.MinDist < d.fog.base.MaxDist)
+        if (system.WeatherFadeRemaining() > 0.f && !weatherEdited)
         {
-            if (far <= d.fog.base.MinDist)
+            const auto& fog = system.State().fog;
+            ImGui::Text(Tr("Effective range: %.3f - %.3f"), fog.MinDist, fog.MaxDist);
+        }
+        else
+        {
+            const auto type = weatherEdited ? weather : env.CurrentWeather();
+            const float factor = d.FogFactor(type);
+            const float far = d.fog.distanceScale * factor * d.fog.base.MaxDist;
+            ImGui::TextWrapped(Tr("Scale x weather x far: %.2f x %.2f x %.2f = %.2f"),
+                               d.fog.distanceScale, factor, d.fog.base.MaxDist, far);
+            if (d.fog.base.MinDist < d.fog.base.MaxDist)
             {
-                ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Far clamped above near"));
+                if (far <= d.fog.base.MinDist)
+                {
+                    ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Far clamped above near"));
+                }
+                ImGui::Text(Tr("Effective range: %.3f - %.3f"), d.fog.base.MinDist, d.FogFar(type));
             }
-            ImGui::Text(Tr("Effective range: %.3f - %.3f"), d.fog.base.MinDist, d.FogFar(type));
         }
     }
     if (ImGui::CollapsingHeader(Label("Manual lighting & fog")))
@@ -317,7 +329,8 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
     }
     else if (changed || setClock)
     {
-        env.Apply(setClock, weather);
+        // 再生中のフェーズの天候を、照明などの編集で基本設定に戻さない。
+        env.Apply(setClock, weatherEdited ? weather : env.CurrentWeather());
     }
 }
 
@@ -430,7 +443,7 @@ void EnvironmentEditor::DrawPresets(EnvironmentEditing& env)
 
 void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environment)
 {
-    EditEnvironment(environment.Runtime(), *app.GetTimeOfDaySystem());
+    EditEnvironment(environment.Runtime(), app);
     ShowEnvironment(app, *app.GetRenderer()->GetLightingManager());
 }
 
@@ -445,7 +458,7 @@ void EnvironmentEditor::DrawContents(Application& app, EnvironmentEditing& env, 
 
     ImGui::BeginChild("EnvironmentTab");
     DrawPresets(env);
-    EditEnvironment(env.Runtime(), *app.GetTimeOfDaySystem(), paused, &mCharacterId);
+    EditEnvironment(env.Runtime(), app, paused, &mCharacterId);
     if (EditParticles(env.Document().Paths(), env.Runtime().Settings().particles, true))
     {
         env.ApplyParticleSettings();

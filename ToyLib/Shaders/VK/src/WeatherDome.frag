@@ -3,7 +3,6 @@
 
 //======================================================================
 // WeatherDome.frag (Vulkan)
-//  - GL版 SIMPLE/CLEAR 対応版に合わせたもの
 //======================================================================
 
 layout(location = 0) in vec3 vWorldDir;
@@ -46,27 +45,20 @@ layout(std140, set = 0, binding = 0) uniform SceneUBO
 //--------------------------------------------------------------
 layout(std140, set = 1, binding = 0) uniform SkyDomeParamsUBO
 {
-    mat4 world;
-
-    vec4 timeParams;
-    // x = uTime
-    // y = uTimeOfDay
-    // w = space mode
-
-    vec4 sunDir;
-    vec4 moonDir;
+    vec4 sunDir;  // xyz は太陽の方向、w は雲の経過時間
+    vec4 moonDir; // xyz は月の方向、w は一日の進行度
     vec4 gradient;
     vec4 cloud;
     vec4 coverage;
-    vec4 visibility;
+    vec4 visibility; // 霞の高さ、天体の強さ、星の強さ、宇宙背景フラグ
     vec4 spaceParams;
 } uSky;
 
 //--------------------------------------------------------------
 // Access helpers
 //--------------------------------------------------------------
-#define uTime          (uSky.timeParams.x)
-#define uTimeOfDay     (uSky.timeParams.y)
+#define uTime          (uSky.sunDir.w)
+#define uTimeOfDay     (uSky.moonDir.w)
 #define uSunDir        (uSky.sunDir.xyz)
 #define uMoonDir       (uSky.moonDir.xyz)
 #define uGradient uSky.gradient
@@ -168,7 +160,7 @@ float fbm3(vec3 p)
 //======================================================================
 // main
 //======================================================================
-#define uSpace int(uSky.timeParams.w)
+#define uSpace int(uSky.visibility.w)
 #define uSpaceParams uSky.spaceParams.xyz
 #define uSpaceAngle uSky.spaceParams.w
 #include "StarField.glsl"
@@ -235,13 +227,13 @@ void main()
         celestialLight += moonColor * moonIntensity;
     }
 
-    // 天の川: CLEAR のみ
+    // 天の川
     if (nightStrength > 0.01 && celestial > 0.0)
     {
         finalColor += galaxy(dir, uTime * 0.02) * celestial * nightStrength * (1.0 - cloudAlpha) * 0.7;
     }
 
-    // 太陽: CLEAR のみ
+    // 太陽
     if (celestial > 0.0)
     {
         float hour = uTimeOfDay * 24.0;

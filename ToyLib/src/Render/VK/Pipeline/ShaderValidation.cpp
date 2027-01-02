@@ -223,7 +223,7 @@ std::string Buffer(const Binding& b, std::string_view file)
         if (b.set == 1 && file.starts_with("WeatherDome."))
         {
             using T = VKSkyUBO;
-            return Compare<T>(b.block, {MATRIX(world,false), FIELD(timeParams), FIELD(sunDir),
+            return Compare<T>(b.block, {FIELD(sunDir),
                 FIELD(moonDir), FIELD(gradient), FIELD(cloud), FIELD(coverage),
                 FIELD(visibility), FIELD(spaceParams)});
         }

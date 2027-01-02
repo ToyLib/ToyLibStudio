@@ -1243,7 +1243,23 @@ struct SmokeApp : toy::Application
         {
             CHECK(!GetUIStack()->IsEnvironmentPaused());
             dialogueTime = GetEnvironmentSystem()->EffectSeconds();
-            mLightning = GetEnvironmentSystem()->State().dome.lightning;
+            auto* system = GetEnvironmentSystem();
+            mLightning = system->State().dome.lightning;
+            const float remaining = system->WeatherFadeRemaining();
+            CHECK(remaining > 0.f && remaining < 5.f);
+            auto& runtime = room.EnsureEnvironment().Runtime();
+            runtime.Settings().lighting.intensity = .75f;
+            runtime.Apply(false, runtime.CurrentWeather());
+            CHECK(system->WeatherFadeRemaining() == remaining);
+            CHECK(system->State().dome.lightning == mLightning);
+            const auto fog = system->State().fog.MaxDist;
+            {
+                EnvironmentRuntime temporary(*this);
+                system->SetWeather(toy::WeatherType::CLEAR);
+                CHECK(system->WeatherFadeRemaining() == 0.f);
+            }
+            CHECK(system->WeatherFadeRemaining() == remaining);
+            CHECK(system->State().fog.MaxDist == fog && system->State().dome.lightning == mLightning);
             toy::ParticleComponent* snow = nullptr;
             for (auto* visual : GetRenderer()->VisualComponents())
             {

@@ -1267,6 +1267,7 @@
 {"Scenario ID", "シナリオ ID"},
 {"Scene defaults", "シーンの基本設定"},
 {"Phase override", "フェーズ固有"},
+{"Weather fade to %s   %.2f s remaining", "天候を %s に変更中   残り %.2f 秒"},
 {"Weather fade seconds", "天候の遷移秒数"},
 {"Weather type", "天候の種類"},
 {"Hour", "時"},

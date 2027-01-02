@@ -12,6 +12,11 @@ EnvironmentSystem::~EnvironmentSystem() = default;
 
 void EnvironmentSystem::Configure(const EnvironmentSettings& settings)
 {
+    Restore({settings, {}, mSeconds});
+}
+
+void EnvironmentSystem::Restore(const EnvironmentSnapshot& snapshot)
+{
     // プレビュー中の再設定で、元の照明を途中の計算結果で上書きしないようにする。
     if (!mActive)
     {
@@ -21,17 +26,18 @@ void EnvironmentSystem::Configure(const EnvironmentSettings& settings)
         mPreviousFog = lm->GetFogInfo();
         mActive = true;
     }
-    mTransition = {};
-    mSettings = settings;
+    mSeconds = snapshot.effectSeconds;
+    mTransition = snapshot.transition;
+    mSettings = snapshot.settings;
     SyncViews();
     Update(0);
 }
 
 void EnvironmentSystem::SetSky(SkyMode mode)
 {
-    auto settings = mSettings;
-    settings.sky = mode;
-    Configure(settings);
+    auto snapshot = Capture();
+    snapshot.settings.sky = mode;
+    Restore(snapshot);
 }
 
 void EnvironmentSystem::SetWeather(WeatherType type, float intensity)

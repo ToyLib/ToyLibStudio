@@ -440,7 +440,7 @@ void VKRenderer::DestroySkyUBO()
 //==============================================================
 // Sky UBO update
 //==============================================================
-void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
+void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
 {
     if (!mSkyUniform.IsCreated())
     {
@@ -448,21 +448,6 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
     }
 
     VKSkyUBO ubo{};
-
-    // ---------------------------------------------------------
-    // world
-    // ---------------------------------------------------------
-    StoreMat4(ubo.world, world);
-
-    // ---------------------------------------------------------
-    // time params
-    //   x = uTime
-    //   y = uTimeOfDay
-    //   w = space
-    // ---------------------------------------------------------
-    ubo.timeParams[0] = sky.skyTime;
-    ubo.timeParams[1] = sky.skyTimeOfDay;
-    ubo.timeParams[3] = sky.space ? 1.f : 0.f;
     ubo.spaceParams[0] = sky.spaceParams.x;
     ubo.spaceParams[1] = sky.spaceParams.y;
     ubo.spaceParams[2] = sky.spaceParams.z;
@@ -475,7 +460,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
     ubo.sunDir[0] = sky.skySunDir.x;
     ubo.sunDir[1] = sky.skySunDir.y;
     ubo.sunDir[2] = sky.skySunDir.z;
-    ubo.sunDir[3] = 0.0f;
+    ubo.sunDir[3] = sky.skyTime;
 
     // ---------------------------------------------------------
     // moon dir
@@ -483,7 +468,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
     ubo.moonDir[0] = sky.skyMoonDir.x;
     ubo.moonDir[1] = sky.skyMoonDir.y;
     ubo.moonDir[2] = sky.skyMoonDir.z;
-    ubo.moonDir[3] = 0.0f;
+    ubo.moonDir[3] = sky.skyTimeOfDay;
 
     // ---------------------------------------------------------
     // 空の勾配・雲・天体
@@ -503,6 +488,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
     ubo.visibility[0] = dome.hazeHeight;
     ubo.visibility[1] = dome.celestial;
     ubo.visibility[2] = dome.simpleStars;
+    ubo.visibility[3] = sky.space ? 1.f : 0.f;
 
     mSkyUniform.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }

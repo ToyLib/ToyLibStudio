@@ -7,6 +7,14 @@ namespace toy {
 class Application;
 class StandaloneActor;
 
+// 一時的な環境の切り替えに使う。ゲーム内の時計は別に管理する。
+struct EnvironmentSnapshot
+{
+    EnvironmentSettings settings{};
+    detail::WeatherTransition transition{};
+    float effectSeconds{};
+};
+
 // Application が所有し、Actor 更新後に時計から空・照明・霧・画面効果を計算する。
 // 初めて設定を適用するまでは描画用 Actor を作らず、ゲーム側の照明を維持する。
 class EnvironmentSystem
@@ -18,6 +26,10 @@ public:
     // 設定全体を置き換え、現在時刻で即座に評価する。一部だけ変更する場合は Settings() を
     // 値としてコピーして編集し、ここへ渡す。繰り返し適用しても復元先は変わらない。
     void Configure(const EnvironmentSettings& settings);
+
+    EnvironmentSnapshot Capture() const { return {mSettings, mTransition, mSeconds}; }
+    void Restore(const EnvironmentSnapshot& snapshot);
+    float WeatherFadeRemaining() const { return mTransition.RemainingSeconds(); }
 
     // 空だけを切り替える。Space の間は画面効果を隠し、戻すときに元の設定を使う。
     void SetSky(SkyMode mode);

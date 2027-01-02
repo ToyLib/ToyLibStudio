@@ -96,19 +96,23 @@ struct SceneViewer::Session
     EnvironmentEditor environmentEditor;
     // 補間の残り時間と秒の端数も含めて退避する。
     TimeOfDaySystem pausedClock;
+    EnvironmentSnapshot pausedEnvironment;
     std::string editorPreset{"Default"};
     std::string runtimePreset;
 
     static bool SwitchPresetKeepingPreview(Application& app, EnvironmentEditing& env, const std::string& id)
     {
         const auto clock = *app.GetTimeOfDaySystem();
-        const auto weather = env.Runtime().CurrentWeather();
+        const auto snapshot = app.GetEnvironmentSystem()->Capture();
         if (!env.OpenPresetForEditing(id))
         {
             return false;
         }
         *app.GetTimeOfDaySystem() = clock;
-        env.Runtime().Apply(false, weather);
+        auto preview = snapshot;
+        preview.settings = app.GetEnvironmentSystem()->Settings();
+        preview.settings.weather.type = snapshot.settings.weather.type;
+        app.GetEnvironmentSystem()->Restore(preview);
         return true;
     }
 
@@ -129,7 +133,8 @@ struct SceneViewer::Session
         return true;
     }
 
-    void RestorePhaseEnvironment(Application& app, const TimeOfDaySystem& snapshot)
+    void RestorePhaseEnvironment(Application& app, const TimeOfDaySystem& snapshot,
+                                 const EnvironmentSnapshot& environment)
     {
         const auto* phase = owner->Phases().State();
         if (!phase)
@@ -146,7 +151,16 @@ struct SceneViewer::Session
             clock.SetTimeScale(scale);
         }
         auto* system = app.GetEnvironmentSystem();
-        if (phase->weather && system->Settings().weather.type != *phase->weather)
+        // 編集用の設定を適用して消えた補間を、標準天候への復帰中も含めて再開する。
+        if (environment.transition.RemainingSeconds() > 0.f && system->WeatherFadeRemaining() == 0.f &&
+            phase->weather.value_or(system->Settings().weather.type) == environment.settings.weather.type)
+        {
+            auto restored = environment;
+            restored.settings = system->Settings();
+            restored.settings.weather.type = environment.settings.weather.type;
+            system->Restore(restored);
+        }
+        else if (phase->weather && system->Settings().weather.type != *phase->weather)
         {
             system->SetWeather(*phase->weather, system->Settings().weather.intensity);
         }

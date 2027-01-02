@@ -89,7 +89,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`Environment/EnvironmentState.h`](../../../ToyLib/include/Environment/EnvironmentState.h) | `SpaceDomeSettings`, `SkyMode`, `LightingMode`, `EnvironmentSettings`, `EnvironmentState` | 個別 |
-| [`Environment/EnvironmentSystem.h`](../../../ToyLib/include/Environment/EnvironmentSystem.h) | `EnvironmentSystem` | 直接 |
+| [`Environment/EnvironmentSystem.h`](../../../ToyLib/include/Environment/EnvironmentSystem.h) | `EnvironmentSnapshot`, `EnvironmentSystem` | 直接 |
 | [`Environment/GroundPlaneComponent.h`](../../../ToyLib/include/Environment/GroundPlaneComponent.h) | `GroundPlanePlacement`, `GroundPlaneComponent` | 直接 |
 | [`Environment/OceanComponent.h`](../../../ToyLib/include/Environment/OceanComponent.h) | `OceanComponent` | 直接 |
 | [`Environment/OceanHeightMap.h`](../../../ToyLib/include/Environment/OceanHeightMap.h) | `OceanHeightMap` | 直接 |
