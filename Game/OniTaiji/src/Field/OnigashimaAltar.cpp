@@ -1,4 +1,3 @@
-#include "KitScenario/Cutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/CameraManager.h"
@@ -40,6 +39,34 @@ void OnigashimaScene::DefineWorld()
             RequestChange("Title");
             return;
         }
+        if (scenario == "AltarCaptive" || scenario == "AltarReveal")
+        {
+            const bool reveal = scenario == "AltarReveal";
+            const char* actor = reveal ? "AltarMaster" : "Grandfather";
+            const auto handle = PlacedPrefab(actor);
+            auto* subject = handle.Resolve();
+            if (subject && reveal)
+            {
+                toy::kit::FaceTowardPointXZ(*subject, mPlayer->GetPosition());
+            }
+            if (!subject || !Dialogue() || !Dialogue()->PlaySolo(scenario, {actor, handle}))
+            {
+                toy::LogError("Onigashima: cannot play %s", scenario.c_str());
+                RequestChange("Title");
+                return;
+            }
+            toy::kit::FaceTowardPointXZ(*mPlayer, subject->GetPosition());
+            if (reveal)
+            {
+                sound::kDarkMist.Play(GetApp());
+                PlayParticle("ShadowBurst", subject->GetPosition());
+            }
+            return;
+        }
+        if (scenario == "AltarConfrontation")
+        {
+            RallyGuardians();
+        }
         const auto first = farewell ? PlacedPrefab("AltarMaster") : mPlayer->GetTargetHandle();
         toy::kit::DialogueShotDesc shot;
         if (farewell)
@@ -73,14 +100,6 @@ void OnigashimaScene::DefineWorld()
 std::string OnigashimaScene::AltarObjective() const
 {
     const float time = mIslandCut.Phase() == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
-    if (Phases().Current() == "IslandAltarCaptive")
-    {
-        return mDirection.cuts.at("Captive").CaptionAt(time);
-    }
-    if (Phases().Current() == "IslandAltarReveal")
-    {
-        return mDirection.cuts.at("Reveal").CaptionAt(time);
-    }
     if (Phases().Current() == "IslandAltarTruth")
     {
         return NearBonds() ? "A　お爺さんの縄をほどく" : "祭壇の正面へ行き、お爺さんの縄をほどこう";
@@ -143,45 +162,6 @@ void OnigashimaScene::UpdateAltar(float dt)
             EmitSignal("OniTaiji.MasterYields");
         }
         return;
-    }
-    if (phase != "IslandAltarCaptive" && phase != "IslandAltarReveal")
-    {
-        return;
-    }
-    const bool reveal = phase == "IslandAltarReveal";
-    auto* camera = GetApp()->GetCameraManager();
-    auto* master = PlacedPrefab("AltarMaster").Resolve();
-    if (reveal && !master)
-    {
-        return;
-    }
-    if (mIslandCut.BeginPhase(Phases().Current()))
-    {
-        const auto& shot = mDirection.cuts.at(reveal ? "Reveal" : "Captive").shots.at(0);
-        const auto origin = reveal ? master->GetPosition() : altar;
-        if (reveal)
-        {
-            toy::kit::FaceTowardPointXZ(*master, mPlayer->GetPosition());
-            sound::kDarkMist.Play(GetApp());
-            PlayParticle("ShadowBurst", master->GetPosition());
-        }
-        toy::kit::FaceTowardPointXZ(*mPlayer, origin + toy::kit::cutscene::ShotOffset(shot.target));
-        toy::kit::cutscene::StageShot(mIslandCut, shot, origin);
-        mIslandCut.Wait(shot.duration);
-    }
-    if (!mIslandCut.Update(dt, *camera, mIslandView))
-    {
-        return;
-    }
-    if (!reveal)
-    {
-        EmitSignal("OniTaiji.MasterAppears");
-    }
-    else
-    {
-        RallyGuardians();
-        toy::kit::cutscene::CancelView(*camera, mIslandView);
-        EmitSignal("OniTaiji.MasterRevealed");
     }
 }
 

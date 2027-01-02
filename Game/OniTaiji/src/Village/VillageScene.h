@@ -224,7 +224,7 @@ private:
     void BeginSupper();
     toy::kit::cutscene::Cutscene mSupper;
     void ReceiveDumplings();
-    bool NearCoastRoad() const;
+    bool InCoastExit() const;
     void UpdateDeparture(float dt);
     struct DepartureState
     {

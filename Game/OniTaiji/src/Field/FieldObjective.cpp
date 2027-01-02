@@ -5,19 +5,75 @@
 
 namespace onitaiji {
 
+namespace
+{
+// 演出字幕の「話者名＋かぎ括弧」を取り出す。前後の地名、残数、操作案内は目標欄に残す。
+std::string ExtractSpeech(std::string& objective)
+{
+    constexpr std::string_view kSpace = "　";
+    constexpr std::string_view kClose = "」";
+    std::string message;
+    while (true)
+    {
+        const auto open = objective.find("「");
+        if (open == std::string::npos)
+        {
+            break;
+        }
+        const auto separator = objective.rfind(kSpace, open);
+        const auto start = separator == std::string::npos ? 0 : separator + kSpace.size();
+        const auto close = objective.find(kClose, open);
+        if (start == open || close == std::string::npos)
+        {
+            break;
+        }
+        const auto end = close + kClose.size();
+        const auto rest = std::string_view(objective).substr(end);
+        if (!rest.empty() && !rest.starts_with(kSpace))
+        {
+            break;
+        }
+        if (!message.empty())
+        {
+            message += '\n';
+        }
+        message.append(objective, start, end - start);
+        if (rest.empty())
+        {
+            objective.erase(start == 0 ? 0 : separator);
+        }
+        else
+        {
+            objective.erase(start, end + kSpace.size() - start);
+        }
+    }
+    return message;
+}
+}
+
 void FieldScene::BindObjectiveHUD()
 {
     BindObjectiveText();
-    Hud().ShowTextWhen("Objective", [this](auto&)
+    const auto visible = [this]()
     {
         return !mGroupFailed && mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
             && (!Dialogue() || !Dialogue()->IsPlaying());
+    };
+    Hud().ShowTextWhen("Objective", [visible](auto&) { return visible(); });
+    Hud().BindText("Objective", [this, visible]()
+    {
+        auto objective = mObjectiveText && visible() ? mObjectiveText() : std::string{};
+        if (auto* dialogue = Dialogue())
+        {
+            dialogue->SetCaption(ExtractSpeech(objective));
+        }
+        return objective;
     });
 }
 
 void FieldScene::BindObjectiveText()
 {
-    Hud().BindText("Objective", [this]() -> std::string
+    mObjectiveText = [this]() -> std::string
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
@@ -121,7 +177,7 @@ void FieldScene::BindObjectiveText()
             return text;
         }
         return {};
-    });
+    };
 }
 
 void FieldScene::UpdateStagePeach()

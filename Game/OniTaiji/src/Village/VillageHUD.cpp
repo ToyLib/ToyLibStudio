@@ -52,7 +52,7 @@ void VillageScene::BindObjectiveText()
         }
         return keys;
     });
-    Hud().BindText("Objective", [this]() -> std::string
+    mObjectiveText = [this]() -> std::string
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
@@ -90,8 +90,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageCoastRoad")
         {
-            return NearCoastRoad() ? "［" + ButtonLabel(toy::Button::A) + "］三獣と海岸へ出発する" :
-                "きびだんごを六つ受け取った　祠を背に、村の入口へ向かおう";
+            return "きびだんごを六つ受け取った　祠を背に、村の出口から海岸へ向かおう";
         }
         if (phase == "VillageDeparture")
         {
@@ -316,7 +315,7 @@ void VillageScene::BindObjectiveText()
             return "石灯籠をたどり、村の奥の祠を調べよう";
         }
         return {};
-    });
+    };
 }
 
 } // namespace onitaiji

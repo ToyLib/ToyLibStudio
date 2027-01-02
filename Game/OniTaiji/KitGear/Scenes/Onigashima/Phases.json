@@ -55,15 +55,17 @@
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarCaptive": {
+      "events": [{"trigger": "PhaseStart", "scenario": "AltarCaptive"}],
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present"},
-      "transitions": [{"event": "OniTaiji.MasterAppears", "next": "IslandAltarReveal"}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "AltarCaptive"}, "next": "IslandAltarReveal"}],
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarReveal": {
+      "events": [{"trigger": "PhaseStart", "scenario": "AltarReveal"}],
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
-      "transitions": [{"event": "OniTaiji.MasterRevealed", "next": "IslandAltarConfrontation"}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "AltarReveal"}, "next": "IslandAltarConfrontation"}],
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarConfrontation": {

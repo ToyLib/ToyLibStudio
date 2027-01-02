@@ -25,6 +25,7 @@ public:
         ScenarioPlayer::Present present;
         std::function<void()> close;
         bool choices{};
+        MessageBoxActor* box{};
     };
 
     DialogueController(IScene& scene, DialogueShot& shot, Display display);
@@ -40,6 +41,9 @@ public:
     bool PrepareReturnView(OrbitCameraComponent& orbit, std::string_view eyeMarker, std::string_view targetMarker);
     bool Supports(const std::string& eventID) const;
     bool IsPlaying() const { return mShot.IsPlaying() || mPlayer.IsWaiting(); }
+    // 通常会話を優先し、空文字で自動送りの字幕を消す。
+    void SetCaption(const std::string& text);
+    const std::string& Caption() const { return mCaption; }
     void Cancel();
 
 private:
@@ -47,6 +51,7 @@ private:
     IScene& mScene;
     DialogueShot& mShot;
     Display mDisplay;
+    std::string mCaption;
     ScenarioPlayer mPlayer;
 };
 

@@ -117,13 +117,6 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "VillageCoastRoad" && input.Pressed(toy::Button::A) &&
-        !input.Down(toy::Button::L2) && NearCoastRoad())
-    {
-        blockInput();
-        EmitSignal("OniTaiji.LeaveVillage");
-        return;
-    }
     if (phase == "SilentVillage" && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
     {
         if (const auto clue = NearbyClue())

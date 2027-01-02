@@ -78,6 +78,7 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    std::function<std::string()> mObjectiveText;
     void HideStatus();
     void BlockCommandInput();
     void PreparePhaseStart(const std::string& phase) override;

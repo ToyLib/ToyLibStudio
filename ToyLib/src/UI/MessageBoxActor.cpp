@@ -95,6 +95,13 @@ void MessageBoxActor::SetTextInsets(Vector2 start, Vector2 end, Vector2 offset)
 
 int MessageBoxActor::PreviewMessage(const std::string& text)
 {
+    // 通常会話のフェードアウト後も、入力を受けない字幕は定位置に不透明で表示する。
+    for (auto* visual : GetAllComponents<VisualComponent>())
+    {
+        visual->SetAlphaMultiplier(1.f);
+    }
+    const auto rect = GetRect();
+    SetPosition(Vector3(rect.pos.x, rect.pos.y, GetPosition().z));
     SetEnabled(true);
     mText->SetMessage(text);
     mText->FinishTyping();

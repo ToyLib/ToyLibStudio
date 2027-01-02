@@ -47,7 +47,7 @@ void CoastScene::OnCharactersPlaced()
 
 void CoastScene::BindObjectiveText()
 {
-    Hud().BindText("Objective", [this]() -> std::string
+    mObjectiveText = [this]() -> std::string
     {
         const auto& phase = Phases().Current();
         if (phase == "ShoreClear")
@@ -80,7 +80,7 @@ void CoastScene::BindObjectiveText()
             return "黒潮の浜　犬丸「桃太郎、海の色が……。島の方から、あの霧の匂いがする」";
         }
         return "黒潮の浜　朱の幟を目印に、桟橋の舟を見に行こう";
-    });
+    };
 }
 
 void CoastScene::Update(float dt)

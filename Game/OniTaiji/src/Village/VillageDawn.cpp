@@ -157,11 +157,11 @@ void VillageScene::UpdateWelcome(float dt)
     mReturnCut.Update(dt, *camera, mDeparture.mView);
 }
 
-bool VillageScene::NearCoastRoad() const
+bool VillageScene::InCoastExit() const
 {
-    const auto* road = FindMarker("CoastRoad");
-    return mPlayer && road && mDeparture.mReceived &&
-        toy::kit::NearXZ(mPlayer->GetPosition(), road->position, 3.5f);
+    const auto* exit = FindMarker("CoastExit");
+    return mPlayer && exit && mDeparture.mReceived &&
+        toy::kit::NearXZ(mPlayer->GetPosition(), exit->position, 3.5f);
 }
 
 void VillageScene::UpdateDeparture(float dt)

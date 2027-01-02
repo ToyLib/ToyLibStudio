@@ -22,6 +22,10 @@ F9 で Onigashima の IslandAltarAwakened を選ぶと、残り HP が半分の�
 
 ## 上陸から降下までの演出
 
-鬼ヶ島の Direction.json で Landing（舟と浜）、GateOpening（鬼門の印）、Captive（祭壇）、Reveal（師匠）、Rupture（縄と封印）、Descent（封印）を各配置からの相対座標で指定する。Rupture の第2ショットは揺れと災いの上昇に合わせて補正し、同じ視点を Descent に引き継ぐ。桃の使用、師匠との会話・戦闘、縄をほどく操作はフェーズ側で進行を待つ。
+祭壇でお爺さんを見つけてから師匠と対峙するまでは、シナリオ AltarCaptive、AltarReveal、AltarConfrontation を順に再生する。各セリフは決定操作で進む。
+
+フィールド共通の `Dialogue()->Caption()` は現在の自動送りのセリフを返す。演出字幕と戦闘中の掛け声は 話者名「本文」 の形式で記述し、同じ行に地名や操作案内を含める場合は全角スペースで区切る。セリフは通常会話と同じ `DialogueBox`に、地名や操作案内は目標欄に表示する。
+
+鬼ヶ島の Direction.json で Landing（舟と浜）、GateOpening（鬼門の印）、Rupture（縄と封印）、Descent（封印）を各配置からの相対座標で指定する。Rupture の第2ショットは揺れと災いの上昇に合わせて補正し、同じ視点を Descent に引き継ぐ。桃の使用、師匠との会話・戦闘、縄をほどく操作はフェーズ側で進行を待つ。
 
 通常の `--dawn` と `--coast-combat` は作品の最大 HP と遷移率をそのまま使い、実行中の値と照合する。専用技の再現用に `--battle-arts` と `--battle-arts-evade` だけはテスト用コピーで最大 HP を 1200、遷移率を 50% に固定する。境界だけを確認する場合は `--battle-boundaries` を使う。

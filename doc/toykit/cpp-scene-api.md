@@ -115,6 +115,8 @@ protected:
 
 ## 会話
 
+`Dialogue()->SetCaption(text)` は標準 HUD の `DialogueBox` に入力を占有せずに1ページの字幕を表示します。空文字で消去し、`Caption()` で表示中の字幕を取得します。通常会話が始まると字幕は解除されます。会話中と閉じる演出中は更新を受け付けないため、表示したい間は毎フレーム呼び出します。
+
 `RegisterScenario(ScenarioDesc)` はシーンごとに台本を登録します。フェーズの Scene Slot、`RegisterScenarioSlot()`、`DialogueController::Play()` はまず登録済みのイベント ID を探し、未登録の ID だけファイルから探します。全台本を登録すれば Scenarios ディレクトリは不要です。シーンを退出すると登録が解除されます。
 
 演出の途中で会話を開始する場合は、`DefineUI()` で `PrepareStagedDialogue()` を呼びます。Layout の配役と固定カメラを準備できると、シナリオ ID を受け取って開始の成否を返す関数が得られます。準備失敗時は空の関数です。関数はシーンを参照するため、アンロード時に破棄してください。[序章と終幕](../../Game/OniTaiji/src/StoryScene.cpp) は PhaseStart の通知まで待ち、夜は照明と配役を切り替えてから同じフレームで会話を開始します。

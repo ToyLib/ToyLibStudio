@@ -210,6 +210,10 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
     mDialogueVisibleInLayout = layout.Find(StandardHud::DialogueBox) != nullptr;
     if (!mDialogueVisibleInLayout)
     {
+        if (mDialogue)
+        {
+            mDialogue->SetCaption({});
+        }
         if (mDialogue && mDialogue->IsPlaying())
         {
             mDialogue->Cancel();
@@ -243,7 +247,7 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
     message->AttachChoiceList(list);
     auto* shot = CreateActor<DialogueShot>();
     DialogueController::Display display{
-        ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, true};
+        ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, true, message};
     mDialogue = std::make_unique<DialogueController>(*this, *shot, std::move(display));
 }
 

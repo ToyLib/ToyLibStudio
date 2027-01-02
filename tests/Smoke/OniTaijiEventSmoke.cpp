@@ -1,3 +1,4 @@
+#include "UI/MessageTextComponent.h"
 #include <fstream>
 #include "KitGameplay/Encounter/BossEncounter.h"
 #include "KitCore/Save/SaveSlot.h"
@@ -361,6 +362,24 @@ int main(int argc, char** argv)
     CHECK(restored.AllPurified() && restored.Inspected("BlackPetals") && restored.ShadowOniDefeated());
     auto& flow = app.GetGameFlow();
     auto* actors = app.GetActorManager();
+    const auto fieldMessage = [actors](IScene* scene)
+    {
+        CHECK(scene->Hud().Text("Objective")->GetText().find("「") == std::string::npos);
+        std::string text;
+        for (auto handle : actors->ActorsWith<toy::MessageTextComponent>())
+        {
+            auto* box = dynamic_cast<toy::MessageBoxActor*>(handle.Resolve());
+            if (box && box->IsEnabled())
+            {
+                CHECK(text.empty() && !box->IsOpen());
+                auto* body = box->GetComponent<toy::MessageTextComponent>();
+                CHECK(body->IsVisible() && body->GetAlphaMultiplier() == 1.f && body->GetPageCount() == 1);
+                text = body->GetText();
+                std::erase(text, '\n');
+            }
+        }
+        return text;
+    };
     auto* ui = app.GetUIStack();
     // 本編と同じ順に入力、イベント配送、接地判定、UI 更新を進める。
     float stepTime = .05f;
@@ -755,7 +774,7 @@ int main(int argc, char** argv)
             // 入場直後に 1 フレーム進めている。
             if (subtitles.contains(frame + 1))
             {
-                CHECK(village->Hud().Text("Objective")->GetText() == subtitles.at(frame + 1));
+                CHECK(fieldMessage(village) == subtitles.at(frame + 1));
             }
             if (frame == frameAt((fall + land) * .5f))
             {
@@ -915,7 +934,7 @@ int main(int argc, char** argv)
             CHECK(delta.y > 1.f && delta.y < 1.5f && delta.z > .5f && delta.z < .9f);
         }
         CHECK(carried->GetPosition().z > startZ + 5.f);
-        CHECK(home->Hud().Text("Objective")->GetText().find("この桃") != std::string::npos);
+        CHECK(fieldMessage(home).find("この桃") != std::string::npos);
         auto visible = [&](const char* id)
         {
             return home->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
@@ -925,7 +944,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 465; ++i)
         {
             step();
-            memory |= home->Hud().Text("Objective")->GetText().find("川で拾った桃") != std::string::npos;
+            memory |= fieldMessage(home).find("川で拾った桃") != std::string::npos;
             opening |= visible("PeachLeft") && visible("PeachRight") && !visible("CarriedPeach");
         }
         CHECK(home->Phases().Current() == "VillageReturnNewborn" && memory && opening);
@@ -958,7 +977,7 @@ int main(int argc, char** argv)
         advance(330);
         CHECK(home->Phases().Current() == "VillageReturnFinalName");
         advance(325);
-        CHECK(home->Hud().Text("Objective")->GetText().find("名前は") != std::string::npos);
+        CHECK(fieldMessage(home).find("名前は") != std::string::npos);
         advance(80);
         CHECK(home->Phases().Current() == "VillageReturnFinalCredits");
         CHECK(home->PlacedPrefab("InumaruCompanion").Resolve()->GetPosition().y > 100.f);
@@ -966,7 +985,7 @@ int main(int argc, char** argv)
         CHECK(home->Phases().Current() == "VillageReturnFinalSpring");
         CHECK(!visible("SwaddledBaby") && !visible("LittleHorns"));
         advance(75);
-        CHECK(home->Hud().Text("Objective")->GetText().find("お稽古") != std::string::npos);
+        CHECK(fieldMessage(home).find("お稽古") != std::string::npos);
         advance(630);
         CHECK(home->Phases().Current() == "VillageReturnFinalTale" && ui->IsGamePaused());
         for (int i = 0; i < 200 && home->Phases().Current() == "VillageReturnFinalTale"; ++i)
@@ -1427,7 +1446,7 @@ int main(int argc, char** argv)
                 }
                 if (subtitles.contains(frame))
                 {
-                    CHECK(village->Hud().Text("Objective")->GetText() == subtitles.at(frame));
+                    CHECK(fieldMessage(village) == subtitles.at(frame));
                 }
                 if (frame == steamFrame - 2 || frame == steamFrame + 2)
                 {
@@ -2440,8 +2459,17 @@ int main(int argc, char** argv)
         CHECK(dawn->Phases().Current() == "VillageCoastRoad" && app.Items().Count("Kibidango") == 6);
         confirm();
         CHECK(!ui->IsGamePaused() && app.Items().Count("Kibidango") == 6);
-        move(Vector3(0, 0, 14));
+        const auto road = dawn->FindMarker("CoastRoad")->position;
+        const auto coastExit = dawn->FindMarker("CoastExit")->position;
+        move(road);
         confirm();
+        CHECK(dawn->Phases().Current() == "VillageCoastRoad" && hero->IsMovable());
+        for (int i = 0; i < 80 && dawn->Phases().Current() == "VillageCoastRoad"; ++i)
+        {
+            hero->WalkToward(coastExit, 5.f, stepTime);
+            step();
+        }
+        CHECK(hero->GetPosition().z >= coastExit.z - 3.5f);
         CHECK(dawn->Phases().Current() == "VillageDeparture" && !dawn->AllowsPause());
         for (int i = 0; i < 25; ++i)
         {
@@ -2481,7 +2509,7 @@ int main(int argc, char** argv)
         }
         CHECK(hero->IsGrounded() && (hero->GetPosition() - pier).Length() < 1.f);
         CHECK(boat->GetPosition().y != y && surf->GetPosition().z != z);
-        CHECK(coast->Hud().Text("Objective")->GetText().find("犬丸") != std::string::npos);
+        CHECK(fieldMessage(coast).find("犬丸") != std::string::npos);
         CHECK(coast->Phases().Current() == "BlackTide" && !coast->AllowsPause());
         CHECK(enemies().empty() && app.GetCameraManager()->HasTemporaryView());
         auto* lead = coast->PlacedPrefab("SurfCenter").Resolve();
@@ -2622,6 +2650,7 @@ int main(int argc, char** argv)
         CHECK(hero->GetPosition().z < beach.z - 1.f);
         CHECK(island->Phases().Current() == "Landed" && enemies().empty());
         CHECK(island->FindMarker("ScentBreak"));
+        CHECK(fieldMessage(island).find("鬼門の方") != std::string::npos);
         CHECK(island->Hud().Text("Objective")->GetText().find("青い光") != std::string::npos);
         for (int i = 0; i < 180 && island->Phases().Current() == "Landed"; ++i)
         {
@@ -2706,11 +2735,22 @@ int main(int argc, char** argv)
         {
             step();
         }
+        CHECK(island->Phases().Current() == "IslandAltarCaptive");
+        for (int i = 0; i < 120 && island->Phases().Current() == "IslandAltarCaptive"; ++i)
+        {
+            confirm();
+        }
+        step();
         CHECK(island->Phases().Current() == "IslandAltarReveal" && !island->AllowsPause());
         CHECK(island->PlacedPrefab("AltarMaster").Resolve() && app.GetCameraManager()->HasTemporaryView());
         for (int i = 0; i < 400 && island->Phases().Current() == "IslandAltarReveal"; ++i)
         {
             step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarReveal");
+        for (int i = 0; i < 120 && island->Phases().Current() == "IslandAltarReveal"; ++i)
+        {
+            confirm();
         }
         CHECK(island->Phases().Current() == "IslandAltarConfrontation");
         CHECK(enemies().empty());
@@ -3567,7 +3607,7 @@ int main(int argc, char** argv)
             lastX = pos.x;
             const auto& text = river->Hud().Text("Objective")->GetText();
             sawPeach |= pos.x > upstream.x + 2.f && pos.x < -4.f && text.find("ドンブラコ") != std::string::npos;
-            sawSeal |= text.find("首輪") != std::string::npos && std::abs(fruit.Resolve()->GetRotation().y) < .1f;
+            sawSeal |= fieldMessage(river).find("首輪") != std::string::npos && std::abs(fruit.Resolve()->GetRotation().y) < .1f;
         }
         CHECK(sawPeach && sawSeal && river->Phases().Current() == "MarkedPeach");
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !ui->IsGamePaused());
@@ -3766,7 +3806,7 @@ int main(int argc, char** argv)
         step();
         CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "PromiseKept");
         CHECK(companion.Resolve() && !ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
-        CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
+        CHECK(fieldMessage(village).find("羅刹丸") != std::string::npos);
         auto startDefense = [&]()
         {
             checkParty({"Momotaro"});

@@ -29,22 +29,6 @@
       ],
       "cues": {"Break": 1.4}
     },
-    "Captive": {
-      "captionLines": ["桃太郎「お爺さん！」", "お爺さん「桃太郎……いかん、わしに近づくな！」", "？？？「……その子なら、必ず来ると言ったろう」"],
-      "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2"], "requireCaptions": true},
-      "shots": [
-        {"eye": [-1.6, 3.55, 6], "target": [0, 3.15, 0], "blend": 0.65, "duration": 8.4}
-      ],
-      "cues": {"Caption1": 2.4, "Caption2": 5.6}
-    },
-    "Reveal": {
-      "captionLines": ["桃太郎「……師匠？」", "師匠「よく来たな、桃太郎」"],
-      "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}, "captions": ["Caption1"], "requireCaptions": true},
-      "shots": [
-        {"eye": [-1, 3, 6], "target": [0, 2.35, 0], "blend": 0.65, "duration": 5.5}
-      ],
-      "cues": {"Caption1": 2.3}
-    },
     "Rupture": {
       "captionLines": ["桃太郎「爺さま、今、ほどくからね」", "お爺さん「この音……！　桃太郎、下がれ！」", "師匠「いかん……島の底の封印が！」", "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」"],
       "rules": {"shotCount": 2, "required": ["Guard", "Untie", "Rescue", "Break", "Rise", "Roar"], "order": ["@0", "Guard", "Untie", "@1", "Rescue", "Break", "Rise", "Roar"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3"], "basePreviewOnly": true, "requireCaptions": true},

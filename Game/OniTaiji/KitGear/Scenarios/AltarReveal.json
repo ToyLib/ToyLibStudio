@@ -1,0 +1,29 @@
+{
+  "eventID": "AltarReveal",
+  "start": "recognize",
+  "nodes": [
+    {
+      "id": "recognize",
+      "speaker": "桃太郎",
+      "camera": {
+        "position": "AltarClose",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "offset": [
+            0,
+            2.35,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "text": "……師匠？",
+      "next": "welcome"
+    },
+    {
+      "id": "welcome",
+      "speaker": "師匠",
+      "text": "よく来たな、桃太郎"
+    }
+  ]
+}

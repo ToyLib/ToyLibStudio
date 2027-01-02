@@ -61,7 +61,7 @@ FinalSpring は子ども、庭、犬丸、空、縁側、お婆さん、村全�
 
 ## 第三幕の出発
 
-夜明けはお婆さんに話しかけるまで自由に動ける。DawnDumplings が完了して VillageCoastRoad に移ると、きびだんごを一度だけ受け取る。村の Direction.json の Departure は海岸への出口を基準にしたショットで、暗転とシーン遷移は VillageDeparture が管理する。
+夜明けはお婆さんに話しかけるまで自由に動ける。DawnDumplings が完了して VillageCoastRoad に移ると、きびだんごを一度だけ受け取る。受け取り後も村を自由に歩ける。村道（CoastRoad）を通り過ぎ、海岸への出口（CoastExit）の半径3.5以内に入ると、決定操作なしで出発する。村の Direction.json の Departure は海岸への出口を基準にしたショットで、暗転とシーン遷移は VillageDeparture が管理する。
 
 黒潮の浜では Coast の Direction.json の BlackTide が桟橋から沖への視点と影の出現を制御する。中央の影は第2ショットの開始時、左右の影は Flanks の時刻に走り始める。戦闘後に舟を調べると Sailing が始まり、第1ショットの終了で離岸する。座標は停泊位置を基準とし、最後の注視点だけ Horizon を基準とする。
 

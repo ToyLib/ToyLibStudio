@@ -1,0 +1,35 @@
+{
+  "eventID": "AltarCaptive",
+  "start": "call",
+  "nodes": [
+    {
+      "id": "call",
+      "speaker": "桃太郎",
+      "camera": {
+        "position": "AltarCaptive",
+        "lookAt": {
+          "actor": "Grandfather",
+          "offset": [
+            0,
+            1.95,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "text": "お爺さん！",
+      "next": "warning"
+    },
+    {
+      "id": "warning",
+      "speaker": "お爺さん",
+      "text": "桃太郎……いかん、わしに近づくな！",
+      "next": "voice"
+    },
+    {
+      "id": "voice",
+      "speaker": "？？？",
+      "text": "……その子なら、必ず来ると言ったろう"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ void RiverScene::DefineWorld()
 
 void RiverScene::BindObjectiveText()
 {
-    Hud().BindText("Objective", [this]() -> std::string
+    mObjectiveText = [this]() -> std::string
     {
         if (Phases().Current() == "RiverMorningCradle")
         {
@@ -76,7 +76,7 @@ void RiverScene::BindObjectiveText()
             return {};
         }
         return mDirection.cuts.at("BlackDrift").CaptionAt(mDrift.Elapsed());
-    });
+    };
 }
 
 void RiverScene::OnCharactersPlaced()

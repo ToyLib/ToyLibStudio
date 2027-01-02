@@ -1,3 +1,4 @@
+#include "UI/MessageBoxActor.h"
 #include "Utils/Log.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -87,6 +88,7 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
         {
             return false;
         }
+        mCaption.clear();
         mPlayer.Play(mScene.GetEventBus(), mDisplay.present, *scenario, std::move(finished),
             mShot.CameraHandler(mScene, {{first.id, first.target}, {second.id, second.target}}),
             mScene.EnvironmentHandler(), [this](ScenarioPlayer::OnEnd finish) { mShot.Return(std::move(finish)); });
@@ -127,6 +129,7 @@ bool DialogueController::PlaySolo(const std::string& eventID, DialogueActor acto
         {
             return false;
         }
+        mCaption.clear();
         mPlayer.Play(mScene.GetEventBus(), mDisplay.present, *scenario, {},
             mShot.CameraHandler(mScene, {{actor.id, actor.target}}), mScene.EnvironmentHandler(),
             [this](ScenarioPlayer::OnEnd finish) { mShot.Return(std::move(finish)); });
@@ -137,6 +140,24 @@ bool DialogueController::PlaySolo(const std::string& eventID, DialogueActor acto
         Cancel();
         toy::LogError("Scenario %s: %s", eventID.c_str(), error.what());
         return false;
+    }
+}
+
+void DialogueController::SetCaption(const std::string& text)
+{
+    auto* box = mDisplay.box;
+    if (!box || IsPlaying() || box->IsVisible() || mCaption == text)
+    {
+        return;
+    }
+    mCaption = text;
+    if (text.empty())
+    {
+        box->SetEnabled(false);
+    }
+    else if (box->PreviewMessage(text) > 1)
+    {
+        LogError("DialogueBox caption exceeds one page: %s", text.c_str());
     }
 }
 

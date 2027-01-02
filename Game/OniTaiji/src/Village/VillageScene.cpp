@@ -394,6 +394,11 @@ void VillageScene::Update(float dt)
     {
         mDeparture.mDawn.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView);
     }
+    if (Phases().Current() == "VillageCoastRoad" && InCoastExit())
+    {
+        EmitSignal("OniTaiji.LeaveVillage");
+        return;
+    }
     if (Phases().Current() == "VillageDeparture")
     {
         UpdateDeparture(dt);
