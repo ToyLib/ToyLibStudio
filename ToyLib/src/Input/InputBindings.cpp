@@ -1,5 +1,4 @@
 #include "InputBindings.h"
-#include "Input/InputPreview.h"
 #include "Utils/Log.h"
 #include "Utils/JsonHelper.h"
 
@@ -274,9 +273,5 @@ bool InputBindings::Down(const InputState& state, Button button) const
 }
 
 } // namespace detail
-PadButton InputPreview::ParseButton(const std::string& name)
-{
-    return detail::ParseCode<PadButton>(name);
-}
 
 } // namespace toy

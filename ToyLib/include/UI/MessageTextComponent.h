@@ -29,7 +29,7 @@ namespace toy {
 // ・SetTextBoxSize / SetPadding / SetLineGapPx でレイアウト条件を設定
 // ・SetMessage(text) で BuildPages して 1ページ目を表示開始
 // ・文字送りは Actor が Component の OnUpdate を呼ぶたびに進む。
-// ・Aキー等で FinishTyping() / NextPage() を呼ぶのは “上位（Actor/Scene）” の責務
+// ・決定入力で FinishTyping() / NextPage() を呼ぶのは “上位（Actor/Scene）” の責務
 //==============================================================
 class MessageTextComponent : public TextSpriteComponent
 {

@@ -14,10 +14,10 @@
 
 ## まず一つの操作を追う
 
-| 担当 | ジャンプする場合 | ロックを解除する場合（B） |
+| 担当 | ジャンプする場合 | ロックを解除する場合（手順 B） |
 |---|---|---|
 | State Machine | 現在は Battle | 現在は Battle |
-| Behavior | South ボタンの押下を見て Jump を要求 | East ボタンの押下を見て Release を要求 |
+| Behavior | South ボタンの押下を見て Jump を要求 | Cancel の押下を見て Release を要求 |
 | Action | ジャンプを実行できるか判定して実行 | キャラクターのロックを解除 |
 | 次の状態判定 | ロックが続いていれば Battle のまま | 解除条件を満たしたら Field へ移る |
 
@@ -55,7 +55,9 @@
 | South を押した瞬間 | ToyKit.Jump | なし |
 | L1 / R1 | ToyKit.SelectTarget | 入力情報 |
 | L2 | ToyKit.LockTarget | なし |
-| East | ToyKit.ReleaseTarget | なし |
+| ロック中に Cancel | ToyKit.ReleaseTarget | なし |
+
+既定では South がジャンプと Cancel を兼ねる。ロック中は解除を優先し、その入力ではジャンプや対象切り替えを行わない。
 
 生成時に全状態の Behavior の依存を集め、同じ Action は一度だけ装備する。Character JSON に actions を書く作業はない。**Try** は単体確認用。入力や標的を必要とする一連の操作は本編で試す。
 
@@ -85,7 +87,7 @@ local Battle = {}
 
 function Battle:onInput(ctx, input)
     ctx:request("ToyKit.Move", input)
-    if input:pressed("East") then
+    if input:pressed("Cancel") then
         ctx:request("ToyKit.ReleaseTarget")
     elseif input:pressed("L2") then
         ctx:request("ToyKit.LockTarget")
@@ -133,7 +135,7 @@ class ReleaseAction final : public toy::kit::InstantAction
 
 ### 2　Battle の Behavior から要求する
 
-RequiredActions にこの Behavior が使う ID を列挙する。East ボタンは解除専用とし、同じ入力で対象の切り替えを要求しない。Field は Kit 標準の入力処理を再利用する。
+RequiredActions にこの Behavior が使う ID を列挙する。Battle では Cancel でロックを解除し、同じ入力で対象の切り替えを要求しない。Field は Kit 標準の入力処理を再利用する。
 
 ```cpp
 class CodeBattle final : public toy::kit::Behavior
@@ -149,10 +151,14 @@ class CodeBattle final : public toy::kit::Behavior
                const toy::InputState& input) override
     {
         ctx.Request("ToyKit.Move", &input);
-        if (input.Pressed(toy::Button::South))
-            ctx.Request("ToyKit.Jump");
-        if (input.Pressed(toy::Button::East))
+        if (input.Pressed(toy::InputAction::Cancel) && ctx.body.IsTargetLocked())
+        {
             ctx.Request("Sample.Release");
+        }
+        else if (input.Pressed(toy::Button::South))
+        {
+            ctx.Request("ToyKit.Jump");
+        }
     }
 };
 ```
@@ -204,7 +210,7 @@ class CodeHero final : public toy::kit::CharacterModule
 ## 本編での確認と切り分け
 
 1. [シーンへの組み込みと配置](character-workflow.md) に従い、レイアウトの `player.type` に作成した ID を指定する。ロック可能な敵を近くに配置する。キャラクターを保存しただけでは既存のシーンの Player は入れ替わらない。
-2. シーンを作り直すかゲームを再起動する。探索中に移動と A のジャンプを試し、L1 または R1 で敵をロックする。Battle で選んだ実装の操作を試し、解除後に Field の操作に戻ることを確認する。
+2. シーンを作り直すかゲームを再起動する。探索中に移動と South のジャンプを試し、L1 または R1 で敵をロックする。Battle で選んだ実装の操作を試し、解除後に Field の操作に戻ることを確認する。
 3. **Play** は下書き、**Test Character** は保存済みの行動定義を使う。手動遷移は状態ごとの動作確認に使い、実際のロック条件や技の判定は本編でも確認する。
 
 | 困ったとき | 確認する順番 |

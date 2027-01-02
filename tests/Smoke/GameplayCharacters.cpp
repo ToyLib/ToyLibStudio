@@ -331,7 +331,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     CHECK(!registry.actions.contains("OniTaiji.Sweep") && !registry.actions.contains("OniTaiji.OverheadSmash"));
     CHECK(!registry.actions.contains("OniTaiji.Overhead") && !registry.actions.contains("OniTaiji.FuryCombo"));
     CHECK(registry.status.read && registry.status.initialize);
-    // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
+    // ロック中の標準操作は Cancel → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
         auto control = ResolveBehavior(resolver, {"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
         rt::ActionController controller;
@@ -343,7 +343,10 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
             CHECK(result != rt::ActionResult::Unavailable);
             if (id != "ToyKit.Move") requests.push_back(id);
         };
-        control->Input(ctx, toy::InputState::FromPressed({Button::East, Button::L2, Button::R1}));
+        CHECK(body.TryLockOnTarget());
+        control->Input(ctx, toy::InputState::FromPressed({Button::East}));
+        CHECK(requests.empty() && body.IsTargetLocked());
+        control->Input(ctx, toy::InputState::FromPressed({Button::Cancel, Button::South, Button::L2, Button::R1}));
         control->Input(ctx, toy::InputState::FromPressed({Button::L2, Button::R1}));
         control->Input(ctx, toy::InputState::FromPressed({Button::L1}));
         CHECK(requests == (std::vector<std::string>{"ToyKit.ReleaseTarget", "ToyKit.LockTarget", "ToyKit.SelectTarget"}));
@@ -459,10 +462,6 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         markerHud.SetLockOnMarkers(markers, *app.GetAssetManager());
         markerHud.SetLockOnObserver(&test.Body());
     }
-    if (!draft)
-    {
-        CheckPlayerInputRequests(*app.GetAssetManager(), test.Body(), momotaro);
-    }
     // 床のないプレビューで飛行中も射手と標的の高さを固定する。
     if (auto* gravity = test.Body().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
         gravity->SetTickEnabled(false);
@@ -479,6 +478,10 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     renderer->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 3, -6), Vector3(0, 1, 3), Vector3::UnitY));
     renderer->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
     CHECK(test.Body().HasSensorHit());
+    if (!draft)
+    {
+        CheckPlayerInputRequests(*app.GetAssetManager(), test.Body(), momotaro);
+    }
     TargetSelector lowest{.policy = TargetPolicy::LowestHp};
     auto* target = dynamic_cast<Character*>(lowest.Select(test.Body()).Resolve());
     CHECK(target && target->GetStatus() && target->GetStatus()->hp == 100);

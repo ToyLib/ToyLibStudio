@@ -112,6 +112,7 @@ void PlayerControls()
         std::vector<Button> pressed;
         bool held = false;
         bool Pressed(Button b) const { return std::ranges::find(pressed, b) != pressed.end(); }
+        bool Pressed(toy::InputAction action) const { return Pressed(toy::ActionButton(action)); }
         bool Down(Button b) const { return b == Button::L2 && held; }
     };
     struct Player
@@ -150,17 +151,23 @@ void PlayerControls()
     StandardPlayerInput(body, Buttons{}, motions, [] { return false; });
     CHECK(body.clip == motions.battleIdle);
     StandardPlayerInput(body, Buttons{{Button::East}}, motions, [] { return false; });
-    CHECK(body.clip == motions.idle);
+    CHECK(body.locked && body.clip == motions.battleIdle);
+    const Buttons shared{{Button::South, Button::Cancel}};
+    StandardPlayerInput(body, shared, motions, [] { return false; });
+    CHECK(!body.locked && body.jumps == 0 && body.clip == motions.idle);
+    StandardPlayerInput(body, shared, motions, [] { return false; });
+    CHECK(body.jumps == 1 && body.clip == motions.jump);
+    body.velocity = 0;
     body.moving = true;
     body.locked = true;
     int actions = 0;
     auto action = [&] { ++actions; return true; };
-    const Buttons b{{Button::East}}, attack{{Button::East}, true};
+    const Buttons cancel{{Button::Cancel}}, attack{{Button::Cancel}, true};
     StandardPlayerInput(body, attack, motions, [] { return false; });
     CHECK(!body.locked && body.clip == motions.run);
     body.locked = true;
     body.stopped = true;
-    StandardPlayerInput(body, b, motions, action);
+    StandardPlayerInput(body, cancel, motions, action);
     CHECK(!body.locked && actions == 0);
     body.stopped = false;
     StandardPlayerInput(body, Buttons{{Button::R1, Button::South}}, motions, action);
@@ -169,7 +176,7 @@ void PlayerControls()
     StandardPlayerInput(body, Buttons{}, motions, action);
     CHECK(actions == 1 && body.clip == motions.jump); // 独自技の開始後に移動で上書きしない
     body.defeated = true;
-    StandardPlayerInput(body, b, motions, action);
+    StandardPlayerInput(body, cancel, motions, action);
     CHECK(body.locked && actions == 1);
 }
 

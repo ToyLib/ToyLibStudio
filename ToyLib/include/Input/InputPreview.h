@@ -21,7 +21,6 @@ public:
     std::string GamepadLabel(InputAction action) const;
     static Key PressedKey(const SDL_Event& event);
     static PadButton PressedButton(const SDL_Event& event);
-    static PadButton ParseButton(const std::string& name);
 
 private:
     InputState mState{};

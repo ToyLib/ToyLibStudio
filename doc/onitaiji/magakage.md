@@ -24,7 +24,7 @@
 
 [鬼ヶ島の演出データ](../../Game/OniTaiji/KitGear/Scenes/Onigashima/Direction.json) の CoreExpose から CoreOffer で核、羅刹丸の魂、左手の印と師匠の動きを調整します。手の寄りは手のひら、引きは桃太郎の位置、申し出は二人の中点を基準にします。会話の開始は Phases.json が管理します。
 
-MercyRaise が終わると「刀を納める」の入力を待ちます。A を離して押し直すまで進まず、L2＋A では納刀しません。
+MercyRaise が終わると「刀を納める」の入力を待ちます。決定ボタンを離して押し直すまで進みません。L2 を押している間は決定しても納刀しません。
 MercyRelease の二番目のショットは影が消えた瞬間の手の位置を使います。FarewellGift の Receive で、きびだんごを一つ消費します。
 帰村フラグは FarewellHome の開始時に立て、暗転と場面転換は KitScenario/Phase に任せます。
 

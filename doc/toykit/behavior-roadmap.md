@@ -616,7 +616,7 @@ void Hero::RegisterStates()
 ```
 
 - HeroField は RegisterBehaviors に登録し、Lua の宣言と実装をゲームに置く。既存の状態を選ぶと遷移と設定値は保持される。新しい Behavior と設定が合わない場合は Parameters で更新する。新しい ID を指定すると状態を追加できる。On で追加した遷移は既存の遷移より後に評価される。Reset は優先される。
-- Player は標準で移動、A のジャンプ、L2 のロック、L1 と R1 の切替、B の解除を提供する。攻撃や魔法はゲーム側の Behavior で追加する。[MomotaroStateMachine](../../Game/OniTaiji/src/Momotaro.cpp) は既存の条件 ID をコンストラクタで指定し、Field と Battle の実装を C++ で差し替える。
+- Player は標準で移動、South のジャンプ、L2 のロック、L1 と R1 の切替、Cancel のロック解除を提供する。攻撃や魔法はゲーム側の Behavior で追加する。[MomotaroStateMachine](../../Game/OniTaiji/src/Momotaro.cpp) は既存の条件 ID をコンストラクタで指定し、Field と Battle の実装を C++ で差し替える。
 - 巡回は NPC 用の NpcPatrolStateMachine と敵用の PatrolStateMachine を選べる。経路がない場合は待機する。敵用の帰還と仲間の追従には Kit 標準の Lua プリセットを使用する。Enemy と Companion は戦闘設定を持つキャラクターで使用する。
 - [Designer の操作](designers/character.md)で展開した JSON は独立したコピー。元のプリセットやゲーム側の Configure の変更は自動反映されない。
 

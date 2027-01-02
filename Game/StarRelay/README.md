@@ -23,7 +23,7 @@ cmake --build --preset debug-run
 
 Windows は `tools\Scripts\build-windows.cmd` でビルドし、`.\build\ninja\Debug\GameApp.exe --game StarRelay` で起動します。
 
-矢印キーか左スティックで移動し、V（Y）で磁石、Z（A）でジャンプします。移動か磁石で計測開始。トゲに触れると残り時間が3秒減ります。25秒以内に星を8個集め、中央の師匠の近くで Z（A）を押すとクリアです。
+矢印キーか左スティックで移動し、V（North）で磁石、決定（既定は Z / East）でジャンプします。移動か磁石で計測開始。トゲに触れると残り時間が3秒減ります。25秒以内に星を8個集め、中央の師匠の近くで 決定（既定は Z / East）を押すとクリアです。
 
 ## 最初に変更するところ
 
@@ -64,7 +64,7 @@ Windows は `tools\Scripts\build-windows.cmd` でビルドし、`.\build\ninja\D
 
 ## C++ でフェーズを切り替える
 
-[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunPhases(starCount)` で星集め（Collect）と配達（Deliver）を定義し、`SetPhases()` で登録します。星を拾うたびに `Item.Collected` を発行し、星の個数に達すると中央に師匠が登場します。制限時間内に師匠に近づき、A ボタンで星を渡します。
+[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunPhases(starCount)` で星集め（Collect）と配達（Deliver）を定義し、`SetPhases()` で登録します。星を拾うたびに `Item.Collected` を発行し、星の個数に達すると中央に師匠が登場します。制限時間内に師匠に近づき、決定ボタンで星を渡します。
 
 ## 師匠の出迎えを試す
 

@@ -20,7 +20,7 @@
 
 - [現行サービス](../../Game/StarRelay/Scenes/RelayScene.h) の契約を先にテストする。ラウンド終了後と再使用待ちは拒否。成功時はラウンド開始、効果1.5秒、再使用待ち5秒、効果音1回。移動・ジャンプとの併用を維持する。
 - 初版は自身へ即時適用する型付き定義にする。効果ID、説明、利用ロールを解決し、既存のサービス要求経路を使う。効果の寿命・再適用・シーン終了時の破棄は提供元が管理する。ToyKit の GameplayEffect は現在 HP・MP 回復用。磁石専用の列挙値は追加しない。
-- [StarRelay の MakeToby](../../Game/StarRelay/Scenes/RunScene.cpp) は C++、[Gear の Toby](../../Game/StarRelayGear/KitGear/Characters/Toby.json) はデータで定義する。両方とも StarRelay.Pulse へ接続。プレイヤー限定、各 Magnet ID、Y 入力、C++ と Lua の要求を維持する。
+- [StarRelay の MakeToby](../../Game/StarRelay/Scenes/RunScene.cpp) は C++、[Gear の Toby](../../Game/StarRelayGear/KitGear/Characters/Toby.json) はデータで定義する。両方とも StarRelay.Pulse へ接続。プレイヤー限定、各 Magnet ID、North 入力、C++ と Lua の要求を維持する。
 - 作品のサービス一覧を Designer が参照できるか先に確認する。未提供時は診断し、プレビューから本番シーンの効果を呼ばない。専用 MagnetAction 2件と登録を削除し、生成API・サンプル説明・両作品のスモークテストを更新する。
 
 ## 2. Wait

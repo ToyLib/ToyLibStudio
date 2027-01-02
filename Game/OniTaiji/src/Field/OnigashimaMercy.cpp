@@ -331,7 +331,7 @@ void OnigashimaScene::UpdateMercy(float dt)
             {
                 toy::kit::cutscene::StageShot(mIslandCut, shot, focus);
             }
-            // 選択中は刀を止め、ProcessInput の A 入力だけで次へ進む。
+            // 選択中は刀を止め、ProcessInput の決定入力だけで次へ進む。
             if (raising || sheathe)
             {
                 mIslandCut.Wait(shot.duration);

@@ -267,7 +267,7 @@ Designer で作成した Lua Behavior は各ゲームの `KitGear/Scripts/Behavi
 
 OniTaiji の Momotaro は Field と Battle に個別の Lua を割り当てている。**Inspector** で Field を選び、**Lua → OniTaiji.Momotaro.Field** を選ぶと [Momotaro_Field.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) のコピーを編集できる。Battle は **Lua → OniTaiji.Momotaro.Battle** で [Momotaro_Battle.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) に切り替える。**Play** は下書きを使うので、保存せずに **Reload** すると元の割り当てに戻る。
 
-Lua の `input:pressed` は押した瞬間、`input:down` は押している間に真になる。L2 を押しながら X・B・Y を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに B を押すとロックを解除する。
+Lua の `input:pressed` は押した瞬間、`input:down` は押している間に真になる。L2 を押しながら South・East・North を同時に押すと、回復・剣攻撃・火球の順で一つだけ選ぶ。L2 を押さずに Cancel を押すとロックを解除する。
 
 ### Lua テンプレートから作る
 

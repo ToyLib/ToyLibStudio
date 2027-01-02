@@ -72,7 +72,6 @@ void RunInputSettingsTests()
         event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
         event.gbutton.button = SDL_GAMEPAD_BUTTON_SOUTH;
         CHECK(InputPreview::PressedButton(event) == PadButton::South);
-        CHECK(InputPreview::ParseButton("South") == PadButton::South);
 
         SDL_VirtualJoystickDesc desc{};
         SDL_INIT_INTERFACE(&desc);

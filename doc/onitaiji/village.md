@@ -44,7 +44,7 @@ MorningSendoff のカメラと三獣の動きは並行して進み、14 秒で�
 
 [清流の Direction.json](../../Game/OniTaiji/KitGear/Scenes/River/Direction.json) の MorningDrift は
 川上を映す 1.2 秒、桃を追う 7 秒、浅瀬での寄り 1.7 秒の順です。最初は川上、追従中は実の中心を原点にします。
-0.75 秒かけて視点を戻すと散策を再開できます。桃の近くで A を押すと、浅瀬を基準とする MorningCradle が始まります。
+0.75 秒かけて視点を戻すと散策を再開できます。桃の近くで決定ボタンを押すと、浅瀬を基準とする MorningCradle が始まります。
 桃を持ち帰った記録は 8.5 秒の演出が終わった時点で更新します。
 
 帰村後は [村の Direction.json](../../Game/OniTaiji/KitGear/Scenes/Village/Direction.json) の Peach から

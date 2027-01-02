@@ -165,15 +165,17 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             void Input(BehaviorContext& ctx, const InputState& input) override
             {
                 ctx.Request("ToyKit.Move", &input);
+                // 既定では South がジャンプとキャンセルを兼ねる。ロック中は解除を優先する。
+                if (input.Pressed(InputAction::Cancel) && ctx.body.IsTargetLocked())
+                {
+                    ctx.Request("ToyKit.ReleaseTarget");
+                    return;
+                }
                 if (input.Pressed(Button::South))
                 {
                     ctx.Request("ToyKit.Jump");
                 }
-                if (input.Pressed(Button::East))
-                {
-                    ctx.Request("ToyKit.ReleaseTarget");
-                }
-                else if (input.Pressed(Button::L2))
+                if (input.Pressed(Button::L2))
                 {
                     ctx.Request("ToyKit.LockTarget");
                 }
