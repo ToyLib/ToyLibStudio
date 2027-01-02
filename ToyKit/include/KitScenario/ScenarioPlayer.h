@@ -36,13 +36,13 @@ public:
               OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
 
 private:
-    void Show(EventBus& bus, const std::string& id);
-    void Advance(EventBus& bus, const ScenarioRoute& route);
+    void Show(EventBus& bus, const std::string& id, std::optional<ScenarioSelection> selection = {});
+    void Advance(EventBus& bus, const std::string& id, int index);
 
     ScenarioDesc mScenario;
     Present mPresent;
     std::shared_ptr<Decide> mPending;
-    std::function<void(const ScenarioRoute&)> mOnEnd;
+    std::function<void(ScenarioSelection)> mOnEnd;
     OnCamera mOnCamera;
     OnEnvironment mOnEnvironment;
 };

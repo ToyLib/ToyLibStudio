@@ -3,6 +3,8 @@
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "KitScenario/Phase/PhaseHistory.h"
+#include "KitScenario/ScenarioPlayer.h"
+#include "KitScenario/ScenarioJson.h"
 #include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
 #include "Launcher/LauncherWindow.h"
@@ -272,6 +274,34 @@ void RunLaunchModeTests()
             CHECK(last.location.line() == sourceLine);
             CHECK(std::filesystem::path(last.location.file_name()).filename() == "LaunchModeTests.cpp");
             CHECK(kit::gear::ImGuiSystem::Get(game)->CanEditScenes());
+            CHECK(!last.event.scenario);
+
+            // 同じイベントを発行する選択肢でも、決定した位置を遅延配送後まで保持する。
+            const auto scenario = kit::ParseScenario(R"({"eventID":"Talk","start":"ask","nodes":[
+                {"id":"ask","text":"Choose","choices":[{"text":"A","event":"Test.Done"},
+                {"text":"B","event":"Test.Done"}]}]})");
+            auto& bus = flow.GetEventBus();
+            bus.Registry().Register({"Test.Done"});
+            kit::ScenarioPlayer::OnEnd deferred;
+            const auto first = history->Records().size();
+            {
+                kit::ScenarioPlayer player;
+                player.Play(bus, [](const auto&, auto decide) { decide(1); }, scenario, {}, {}, {},
+                            [&](auto finish) { deferred = std::move(finish); });
+            }
+            CHECK(deferred);
+            deferred();
+            bus.Dispatch();
+            const auto& records = history->Records();
+            CHECK(records.size() == first + 4);
+            CHECK(records[first].event.scenario->lineID == "ask");
+            CHECK(records[first + 1].event.scenario->eventID == "Talk");
+            CHECK(records[first + 2].event.name == "Scenario.Finished");
+            const auto& emitted = records.back();
+            CHECK(emitted.event.name == "Test.Done" && emitted.event.payload.empty());
+            CHECK(emitted.event.scenario && emitted.event.scenario == records[first + 2].event.scenario);
+            CHECK(emitted.event.scenario->selection->index == 1 && emitted.event.scenario->selection->choice == "B");
+            CHECK(std::filesystem::path(emitted.location.file_name()).filename() == "ScenarioPlayer.cpp");
         }
         game.ShutdownGame();
         app.reset();

@@ -653,6 +653,48 @@ void IntegratedWorkspace()
     CHECK(talk.view == View::Scene && talk.phases.selected == "Exploration");
     auto line = jump("OniTaiji.GoSnow", "MasterTalk.json", nullptr);
     CHECK(talk.view == View::Scenario && talk.Nodes()[talk.selected].id == line);
+    // 師匠の選択肢から発行した通知と、分岐後に表示された行の両方から移動できる。
+    {
+        EventBus bus;
+        bus.Registry() = talk.project.CurrentEvents();
+        std::shared_ptr<const ScenarioTrace> emitted, shown;
+        auto signal = bus.ConnectSlot("OniTaiji.GoSnow", [&](const Event& e) { emitted = e.scenario; });
+        auto display = bus.ConnectSlot("Scenario.LineShown", [&](const Event& e) { shown = e.scenario; });
+        ScenarioPlayer player;
+        for (int choice : {0, 1})
+        {
+            player.Play(bus, [choice](const ScenarioLine& row, auto decide)
+            {
+                decide(row.choices.empty() ? 0 : choice);
+            }, talk.doc.data.Build(), {});
+            bus.Dispatch();
+        }
+        CHECK(emitted && emitted->lineID == "offer" && emitted->selection->index == 0);
+        CHECK(shown && shown->lineID == "later" && shown->selection->index == 1);
+        Workspace live(game, "Definitions/Scenarios/SnowMasterTalk.json");
+        live.Nodes().front().text += "!";
+        Jump node{.target = Jump::Target::Scenario, .scenario = shown};
+        live.FollowLive(node);
+        CHECK(live.pending && live.doc.Dirty());
+        auto confirm = std::exchange(live.pending, {});
+        confirm();
+        CHECK(!live.error && live.doc.data.eventID == "MasterTalk" && live.Nodes()[live.selected].id == "later");
+        CHECK(live.centerScenario && live.focusRoute == -1);
+        live.FollowLive({.target = Jump::Target::ScenarioRoute, .scenario = shown});
+        CHECK(live.Nodes()[live.selected].id == "offer" && live.focusRoute == 1);
+        live.FollowLive({.target = Jump::Target::ScenarioRoute, .scenario = emitted});
+        CHECK(live.focusRoute == 0);
+        ImGui::NewFrame();
+        live.Draw();
+        ImGui::Render();
+        CHECK(!live.centerScenario && live.focusRoute == -1);
+        CHECK(live.scenarioEditor.inspector.highlightedRoute == 0);
+        live.Nodes()[live.selected].choices[0] += "!";
+        live.FollowLive({.target = Jump::Target::ScenarioRoute, .scenario = emitted});
+        CHECK(live.error && live.doc.Dirty() && !live.pending && live.focusRoute == -1);
+        live.FollowLive(node);
+        CHECK(!live.error && live.doc.Dirty() && live.Nodes()[live.selected].id == "later");
+    }
     // 同じフェーズ名でもシーンを区別し、保存前のトリガーも絞り込みに含める。
     const auto field = game / "KitGear/Scenes/Field";
     const auto snow = game / "KitGear/Scenes/Snow";

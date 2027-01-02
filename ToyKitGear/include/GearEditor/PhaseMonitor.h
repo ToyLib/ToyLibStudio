@@ -11,12 +11,13 @@ namespace gear
 {
 struct PhaseJump
 {
-    enum class Target { Event, Progress, Transition };
+    enum class Target { Event, Progress, Transition, Scenario, ScenarioRoute };
     Target target{};
     std::string name;
     std::string scene{};
     int index{-1};
     PhaseTransition route{};
+    std::shared_ptr<const ScenarioTrace> scenario{};
 };
 
 class PhaseMonitor

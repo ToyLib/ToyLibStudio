@@ -10,6 +10,36 @@ struct ScenarioInspector
     using View = Navigation::View;
 
     RenameDialog renameNode;
+    int highlightedNode{-1}, highlightedRoute{-1};
+    double highlightUntil{};
+
+    void RouteHeading(int index, bool choice)
+    {
+        const bool focus = nav.focusRoute == index;
+        if (focus)
+        {
+            highlightedNode = nav.selected;
+            highlightedRoute = index;
+            highlightUntil = ImGui::GetTime() + 3.0;
+        }
+        const bool highlight = nav.selected == highlightedNode && index == highlightedRoute &&
+                               ImGui::GetTime() < highlightUntil;
+        const auto color = highlight ? toy::kit::gear::theme::Accent() : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
+        if (choice)
+        {
+            ImGui::TextColored(color, Tr("CHOICE %d"), index + 1);
+        }
+        else
+        {
+            ImGui::TextColored(color, "%s", Tr("NEXT"));
+        }
+        if (focus)
+        {
+            ImGui::SetScrollHereY(.15f);
+            nav.focusRoute = -1;
+        }
+    }
+
     void Route(toy::kit::ScenarioRoute& route)
     {
         const auto& registry = nav.eventPanel.Registry();
@@ -287,12 +317,7 @@ struct ScenarioInspector
         Camera(node);
         if (node.choices.empty())
         {
-            ImGui::TextDisabled("%s", Tr("NEXT"));
-            if (nav.focusRoute == 0)
-            {
-                ImGui::SetScrollHereY(.15f);
-            }
-            nav.focusRoute = -1;
+            RouteHeading(0, false);
             Route(node.routes.front());
         }
         else
@@ -303,12 +328,7 @@ struct ScenarioInspector
             {
                 ImGui::PushID(i);
                 ImGui::Separator();
-                ImGui::TextDisabled(Tr("CHOICE %d"), i+1);
-                if (i == nav.focusRoute)
-                {
-                    ImGui::SetScrollHereY(.15f);
-                    nav.focusRoute = -1;
-                }
+                RouteHeading(i, true);
                 ImGui::SameLine();
                 if (ImGui::RadioButton(Label("Default"), node.defaultChoice == i))
                 {

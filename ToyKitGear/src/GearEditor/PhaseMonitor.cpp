@@ -1,5 +1,6 @@
 #include "GearEditor/PhaseMonitor.h"
 #include "GearUI/Theme.h"
+#include "KitScenario/ScenarioDesc.h"
 #include "KitCore/Flow/GameFlow.h"
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -312,15 +313,20 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
     ImGui::SeparatorText("イベント履歴  /  新しい順");
     ImGui::TextDisabled("%zu / %zu 件   選択で詳細を固定", records.size(), PhaseHistory::kCapacity);
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##search", "イベント名・シーン・フェーズ", &mSearch);
+    ImGui::InputTextWithHint("##search", "イベント・シーン・フェーズ・台本・ノード", &mSearch);
     ImGui::Checkbox("遷移候補・値の変化のみ", &mRelevantOnly);
     ImGui::BeginChild("Records");
     for (auto it = records.rbegin(); it != records.rend(); ++it)
     {
         const auto& row = *it;
         const auto& state = row.decision.state;
-        if (!mSearch.empty() && row.event.name.find(mSearch) == std::string::npos &&
-            row.scene.find(mSearch) == std::string::npos && state.phase.find(mSearch) == std::string::npos)
+        const auto& trace = row.event.scenario;
+        const auto matches = [&](const std::string& value)
+        {
+            return value.find(mSearch) != std::string::npos;
+        };
+        if (!mSearch.empty() && !matches(row.event.name) && !matches(row.scene) && !matches(state.phase) &&
+            !(trace && (matches(trace->eventID) || matches(trace->lineID))))
         {
             continue;
         }
@@ -341,6 +347,10 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
         {
             mPinned = row;
             selected = &*mPinned;
+        }
+        if (trace)
+        {
+            ImGui::TextWrapped("%s / %s", trace->eventID.c_str(), trace->lineID.c_str());
         }
         ImGui::TextWrapped("%s / %s   %s", row.scene.c_str(), state.phase.c_str(), Outcome(row).c_str());
         ImGui::Separator();
@@ -372,6 +382,27 @@ void PhaseMonitor::Draw(PhaseHistory& history, const EventRegistry& registry, Ga
             ImGui::SetItemTooltip("%s:%u\n%s", location.file_name(), location.line(), location.function_name());
             const auto path = std::string_view(location.file_name());
             ImGui::TextWrapped("%s:%u", path.substr(path.find_last_of("/\\") + 1).data(), location.line());
+        }
+        if (const auto& trace = record.event.scenario)
+        {
+            ImGui::TextWrapped("%s / %s", trace->eventID.c_str(), trace->lineID.c_str());
+            if (ImGui::SmallButton("シナリオのノード"))
+            {
+                request = PhaseJump{.target = PhaseJump::Target::Scenario, .scenario = trace};
+            }
+            const auto& selection = trace->selection;
+            if (selection && (selection->choice || selection->route.next.empty()))
+            {
+                if (selection->choice)
+                {
+                    ImGui::TextWrapped("%s  #%d  %s", selection->lineID.c_str(), selection->index + 1,
+                                       selection->choice->c_str());
+                }
+                if (ImGui::SmallButton(selection->choice ? "選択肢の設定" : "終了時の設定"))
+                {
+                    request = PhaseJump{.target = PhaseJump::Target::ScenarioRoute, .scenario = trace};
+                }
+            }
         }
         const auto& source = record.event.source;
         if (source.instanceId || !source.definitionId.empty() || !source.placementId.empty())

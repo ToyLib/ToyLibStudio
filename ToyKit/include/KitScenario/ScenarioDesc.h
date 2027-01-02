@@ -16,6 +16,22 @@ struct ScenarioRoute
     std::optional<EventEmissionDesc> emission;
 };
 
+// 通知の配送時には別の行・台本を再生している場合があるため、決定時の設定を保持する。
+struct ScenarioSelection
+{
+    std::string lineID;
+    int index{};
+    std::optional<std::string> choice;
+    ScenarioRoute route;
+};
+
+struct ScenarioTrace
+{
+    std::string eventID;
+    std::string lineID;
+    std::optional<ScenarioSelection> selection{};
+};
+
 struct ScenarioCamera
 {
     bool operator==(const ScenarioCamera&) const = default;

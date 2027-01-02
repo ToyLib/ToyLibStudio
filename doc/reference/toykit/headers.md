@@ -195,7 +195,7 @@
 | [`KitScenario/Phase/PhaseHistory.h`](../../../ToyKit/include/KitScenario/Phase/PhaseHistory.h) | `PhaseRouteState`, `PhaseSnapshot`, `PhaseDecision`, `PhaseRecord`, `PhaseHistory` | 個別 |
 | [`KitScenario/Phase/PhaseJson.h`](../../../ToyKit/include/KitScenario/Phase/PhaseJson.h) | — | 直接 |
 | [`KitScenario/ScenarioCatalog.h`](../../../ToyKit/include/KitScenario/ScenarioCatalog.h) | `ScenarioCatalog` | 直接 |
-| [`KitScenario/ScenarioDesc.h`](../../../ToyKit/include/KitScenario/ScenarioDesc.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc` | 直接 |
+| [`KitScenario/ScenarioDesc.h`](../../../ToyKit/include/KitScenario/ScenarioDesc.h) | `ScenarioRoute`, `ScenarioSelection`, `ScenarioTrace`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc` | 直接 |
 | [`KitScenario/ScenarioDocument.h`](../../../ToyKit/include/KitScenario/ScenarioDocument.h) | `ScenarioNode`, `ScenarioDocument` | 直接 |
 | [`KitScenario/ScenarioJson.h`](../../../ToyKit/include/KitScenario/ScenarioJson.h) | `ScenarioEntry`, `ResolvedScenarios` | 直接 |
 | [`KitScenario/ScenarioPlayer.h`](../../../ToyKit/include/KitScenario/ScenarioPlayer.h) | `ScenarioPlayer` | 直接 |

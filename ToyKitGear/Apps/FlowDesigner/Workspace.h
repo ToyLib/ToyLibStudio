@@ -17,6 +17,14 @@ struct Workspace : Navigation
         using Target = toy::kit::gear::PhaseJump::Target;
         using Paths = toy::kit::DefinitionPaths;
         showHistory = false;
+        if (jump.target == Target::Scenario || jump.target == Target::ScenarioRoute)
+        {
+            if (jump.scenario)
+            {
+                FollowScenario(*jump.scenario, jump.target == Target::ScenarioRoute);
+            }
+            return;
+        }
         if (jump.target != Target::Transition)
         {
             eventPanel.FocusDefinition(jump.name, jump.target == Target::Progress);
@@ -190,10 +198,15 @@ struct Workspace : Navigation
         {
             ImGui::BeginChild("Canvas",{-right-ImGui::GetStyle().ItemSpacing.x,0},false,
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+            const bool focusNode = centerScenario && focusRoute < 0;
             scenarioEditor.canvas.Draw();
             ImGui::EndChild();
             ImGui::SameLine();
             ImGui::BeginChild("Inspector",{0,0},true);
+            if (focusNode)
+            {
+                ImGui::SetScrollY(0.f);
+            }
             scenarioEditor.inspector.Draw();
             ImGui::EndChild();
         }

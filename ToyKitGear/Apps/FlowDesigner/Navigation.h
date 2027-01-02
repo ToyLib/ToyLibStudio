@@ -68,6 +68,7 @@ struct Navigation
     std::string status, filter;
     bool error{};
     int selected{}, focusRoute{-1};
+    bool centerScenario{};
     std::vector<ImVec2> positions;
     ImVec2 pan{24, 24};
     float zoom{1};
@@ -128,6 +129,8 @@ struct Navigation
 
     void Select(int index)
     {
+        centerScenario = false;
+        focusRoute = -1;
         selected = index;
     }
 
@@ -387,6 +390,59 @@ struct Navigation
                 tree.scope = ScenarioScope::All;
                 status = Tr("Enter text and save to create the scenario.");
             }
+        });
+    }
+
+    void FollowScenario(const toy::kit::ScenarioTrace& trace, bool route)
+    {
+        const bool replace = doc.file.empty() || doc.data.eventID != trace.eventID;
+        ConfirmReplace(replace && doc.Dirty(), [this, trace, route, replace]
+        {
+            // 同じ台本なら編集中の内容を維持し、別の台本は検証後に交換する。
+            toy::kit::ScenarioFile next;
+            if (replace)
+            {
+                const auto scenarios = ReadScenarios(project.Paths());
+                const auto it = std::ranges::find_if(scenarios.files, [&](const auto& entry)
+                {
+                    return entry.error.empty() && entry.id == trace.eventID;
+                });
+                if (it == scenarios.files.end())
+                {
+                    throw std::runtime_error(std::string(Tr("Missing scenario")) + "  " + trace.eventID);
+                }
+                next.Open(project.Paths(), it->file);
+            }
+            const auto& data = (replace ? next : doc).data;
+            const auto* selection = route && trace.selection ? &*trace.selection : nullptr;
+            const auto& id = selection ? selection->lineID : trace.lineID;
+            const int index = data.Find(id);
+            if (data.eventID != trace.eventID || index < 0 || (route && !selection))
+            {
+                throw std::runtime_error("履歴と一致するノードがありません。 " + trace.eventID + " / " + id);
+            }
+            if (selection)
+            {
+                const auto& node = data.nodes[index];
+                const auto i = static_cast<size_t>(selection->index);
+                if (i >= node.routes.size() || node.routes[i] != selection->route ||
+                    (selection->choice ? i >= node.choices.size() || node.choices[i] != *selection->choice
+                                       : !node.choices.empty()))
+                {
+                    throw std::runtime_error("履歴と一致する分岐がありません。 " + trace.eventID + " / " + id);
+                }
+            }
+            if (replace)
+            {
+                Load(std::move(next));
+            }
+            Select(index);
+            centerScenario = true;
+            focusRoute = selection ? selection->index : -1;
+            view = View::Scenario;
+            fromPhase = false;
+            tree.scope = ScenarioScope::All;
+            revealBranch = false;
         });
     }
 

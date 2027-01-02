@@ -45,12 +45,19 @@ void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario,
     Cancel();
     mPresent = std::move(present);
     mScenario = std::move(scenario);
-    mOnEnd = [&bus, id = mScenario.eventID, done = std::move(onEnd), defer = std::move(defer)](const ScenarioRoute& route) {
-        auto finish = [&bus, id, route, done] {
-            bus.EmitSignal(Events::Scenario::Finished, {{"eventID", id}});
-            if (route.emission)
+    mOnEnd = [&bus, id = mScenario.eventID, done = std::move(onEnd), defer = std::move(defer)](ScenarioSelection selection)
+    {
+        auto trace = std::make_shared<const ScenarioTrace>(ScenarioTrace{id, selection.lineID, std::move(selection)});
+        auto finish = [&bus, trace, done]
+        {
+            auto finished = bus.Registry().Make(Events::Scenario::Finished, {{"eventID", trace->eventID}});
+            finished.scenario = trace;
+            bus.EmitSignal(std::move(finished));
+            if (const auto& emission = trace->selection->route.emission)
             {
-                bus.EmitSignal(*route.emission);
+                auto event = bus.Registry().Make(*emission);
+                event.scenario = trace;
+                bus.EmitSignal(std::move(event));
             }
             if (done)
             {
@@ -68,11 +75,13 @@ void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario,
     };
     mOnCamera = std::move(onCamera);
     mOnEnvironment = std::move(onEnvironment);
-    bus.EmitSignal(Events::Scenario::Started, {{"eventID",mScenario.eventID}});
+    auto started = bus.Registry().Make(Events::Scenario::Started, {{"eventID", mScenario.eventID}});
+    started.scenario = std::make_shared<const ScenarioTrace>(ScenarioTrace{mScenario.eventID, mScenario.start});
+    bus.EmitSignal(std::move(started));
     Show(bus, mScenario.start);
 }
 
-void ScenarioPlayer::Show(EventBus& bus, const std::string& id)
+void ScenarioPlayer::Show(EventBus& bus, const std::string& id, std::optional<ScenarioSelection> selection)
 {
     // 行の表示前に環境と視点を切り替える。環境の切り替え失敗は記録し、会話は続行する。
     const auto& line = mScenario.lines.at(id);
@@ -86,11 +95,14 @@ void ScenarioPlayer::Show(EventBus& bus, const std::string& id)
         mOnCamera(*line.camera);
     }
     // Hide() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
-    mPending = std::make_shared<Decide>([this, &bus, &line](int index) {
+    mPending = std::make_shared<Decide>([this, &bus, id](int index)
+    {
         mPending.reset();
-        Advance(bus, line.routes.at(index));
+        Advance(bus, id, index);
     });
-    bus.EmitSignal(Events::Scenario::LineShown, {{"eventID", mScenario.eventID}, {"lineId", id}});
+    auto shown = bus.Registry().Make(Events::Scenario::LineShown, {{"eventID", mScenario.eventID}, {"lineId", id}});
+    shown.scenario = std::make_shared<const ScenarioTrace>(ScenarioTrace{mScenario.eventID, id, std::move(selection)});
+    bus.EmitSignal(std::move(shown));
     mPresent(line, [pending = std::weak_ptr(mPending)](int index) {
         if (auto decide = pending.lock(); decide && *decide)
         {
@@ -100,11 +112,23 @@ void ScenarioPlayer::Show(EventBus& bus, const std::string& id)
     });
 }
 
-void ScenarioPlayer::Advance(EventBus& bus, const ScenarioRoute& route)
+void ScenarioPlayer::Advance(EventBus& bus, const std::string& id, int index)
 {
-    if (!route.next.empty())
+    const auto& line = mScenario.lines.at(id);
+    const auto& route = line.routes.at(index);
+    if (!route.next.empty() && line.choices.empty())
     {
         Show(bus, route.next);
+        return;
+    }
+    ScenarioSelection selection{id, index, {}, route};
+    if (!line.choices.empty())
+    {
+        selection.choice = line.choices.at(index);
+    }
+    if (!route.next.empty())
+    {
+        Show(bus, route.next, std::move(selection));
         return;
     }
     mOnCamera = {};
@@ -113,7 +137,7 @@ void ScenarioPlayer::Advance(EventBus& bus, const ScenarioRoute& route)
     auto done = std::move(mOnEnd);
     if (done)
     {
-        done(route);
+        done(std::move(selection));
     }
 }
 

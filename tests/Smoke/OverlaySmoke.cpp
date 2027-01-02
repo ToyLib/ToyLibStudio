@@ -4,6 +4,8 @@
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
 #include "KitScenario/Phase/PhaseHistory.h"
+#include "KitScenario/ScenarioPlayer.h"
+#include "KitScenario/ScenarioJson.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "KitCore/Flow/GameFlow.h"
 #include "UI/UIStack.h"
@@ -561,7 +563,10 @@ struct OverlaySmoke final : toy::Application
             CHECK(flow.IsSceneReady() && flow.CurrentScene()->Phases().Current() == "Evening");
             CHECK(flow.CurrentRegisteredID() == "Lobby" && !GetUIStack()->IsGamePaused());
             PressEditorKey(SDL_SCANCODE_F10, SDL_SCANCODE_LSHIFT);
-            flow.EmitSignal("Scenario.Finished", {{"eventID", "LiveTest"}});
+            toy::kit::ScenarioPlayer player;
+            auto script = toy::kit::ParseScenario(R"({"eventID":"LiveTest","start":"offer","nodes":[
+                {"id":"offer","text":"Choose","choices":[{"text":"Yes"},{"text":"No"}]}]})");
+            player.Play(flow.GetEventBus(), [](const auto&, auto decide) { decide(1); }, std::move(script), {});
             flow.GetEventBus().Dispatch();
             break;
         }
@@ -570,7 +575,11 @@ struct OverlaySmoke final : toy::Application
             CHECK(gui->HasToolWindow() && !GetUIStack()->IsGamePaused());
             const auto history = flow.WatchPhases();
             CHECK(!history->Records().empty());
-            CHECK(history->Records().back().decision.state.phase == "Evening");
+            const auto& last = history->Records().back();
+            CHECK(last.decision.state.phase == "Evening");
+            CHECK(last.event.name == "Scenario.Finished" && last.event.scenario);
+            CHECK(last.event.scenario->lineID == "offer" && last.event.scenario->selection->choice == "No");
+            CHECK(std::filesystem::path(last.location.file_name()).filename() == "ScenarioPlayer.cpp");
             PressEditorKey(SDL_SCANCODE_F10, SDL_SCANCODE_RSHIFT);
             break;
         }

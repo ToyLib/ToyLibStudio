@@ -39,6 +39,13 @@ struct ScenarioCanvas
             return ImVec2(origin.x + nav.pan.x + x * nav.zoom, origin.y + nav.pan.y + y * nav.zoom);
         };
         constexpr float width = 280;
+        if (nav.centerScenario)
+        {
+            const auto& pos = nav.positions.at(nav.selected);
+            nav.pan = {size.x * .5f - (pos.x + width * .5f) * nav.zoom,
+                       size.y * .5f - (pos.y + nav.Height(nav.selected) * .5f) * nav.zoom};
+            nav.centerScenario = false;
+        }
         if (ImGui::IsItemHovered() && io.MouseWheel != 0)
         {
             const float old = nav.zoom;
