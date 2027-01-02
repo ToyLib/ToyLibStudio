@@ -100,6 +100,16 @@ void QuitShortcut()
     event.key.mod = SDL_KMOD_LSHIFT;
     CHECK(!toy::IsQuitShortcut(event));
     event.key.mod = SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT;
+    CHECK(!toy::IsQuitShortcut(event));
+    event.key.mod = SDL_KMOD_LCTRL | SDL_KMOD_RSHIFT;
+    CHECK(!toy::IsQuitShortcut(event));
+    event.key.mod = SDL_KMOD_RCTRL | SDL_KMOD_LSHIFT;
+    CHECK(!toy::IsQuitShortcut(event));
+    event.key.mod = SDL_KMOD_CTRL | SDL_KMOD_RSHIFT;
+    CHECK(!toy::IsQuitShortcut(event));
+    event.key.mod = SDL_KMOD_RCTRL | SDL_KMOD_SHIFT;
+    CHECK(!toy::IsQuitShortcut(event));
+    event.key.mod = SDL_KMOD_RCTRL | SDL_KMOD_RSHIFT;
     CHECK(toy::IsQuitShortcut(event));
     event.key.mod = SDL_KMOD_RCTRL | SDL_KMOD_RSHIFT | SDL_KMOD_CAPS;
     CHECK(toy::IsQuitShortcut(event));
@@ -109,9 +119,9 @@ void QuitShortcut()
     event.type = SDL_EVENT_KEY_UP;
     CHECK(!toy::IsQuitShortcut(event));
     event.type = SDL_EVENT_KEY_DOWN;
-    event.key.mod = SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT | SDL_KMOD_RALT;
+    event.key.mod = SDL_KMOD_RCTRL | SDL_KMOD_RSHIFT | SDL_KMOD_RALT;
     CHECK(!toy::IsQuitShortcut(event));
-    event.key.mod = SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT | SDL_KMOD_LGUI;
+    event.key.mod = SDL_KMOD_RCTRL | SDL_KMOD_RSHIFT | SDL_KMOD_LGUI;
     CHECK(!toy::IsQuitShortcut(event));
     event.key.mod = SDL_KMOD_LGUI | SDL_KMOD_LSHIFT;
     CHECK(!toy::IsQuitShortcut(event));

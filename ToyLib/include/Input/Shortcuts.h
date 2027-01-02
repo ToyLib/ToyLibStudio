@@ -4,7 +4,7 @@
 
 namespace toy {
 
-// Ctrl+Shift+Q と macOS の Command+Q は初回押下だけを受け付ける。
+// 右Ctrl+右Shift+Q と macOS の Command+Q は初回押下だけを受け付ける。
 inline bool IsQuitShortcut(const SDL_Event& event)
 {
     if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || event.key.key != SDLK_Q)
@@ -19,16 +19,15 @@ inline bool IsQuitShortcut(const SDL_Event& event)
         return false;
     }
 
-    const bool ctrl = (mods & SDL_KMOD_CTRL) != 0;
-    const bool shift = (mods & SDL_KMOD_SHIFT) != 0;
+    const auto ctrlShift = mods & (SDL_KMOD_CTRL | SDL_KMOD_SHIFT);
     const bool gui = (mods & SDL_KMOD_GUI) != 0;
 #if defined(__APPLE__)
     if (gui)
     {
-        return !ctrl && !shift;
+        return ctrlShift == 0;
     }
 #endif
-    return ctrl && shift && !gui;
+    return !gui && ctrlShift == (SDL_KMOD_RCTRL | SDL_KMOD_RSHIFT);
 }
 
 } // namespace toy
